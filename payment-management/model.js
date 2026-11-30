@@ -199,6 +199,29 @@
     if(!issues.length) issues.push(...routingIssues(next));
     return {next,issues:[...new Set(issues)]};
   }
+
+  function campaignTemplateIssues(data, draft) {
+    const issues = [];
+    const source = get(data.templates, draft.sourceId);
+    const name = typeof draft.name === 'string' ? draft.name.trim() : '';
+    if (!source || source.sourceId || source.site !== draft.site) {
+      issues.push('请选择本站的标准模板作为复制来源');
+    }
+    if (!name || name.length > 60) issues.push('请输入 1–60 个字符的模板名称');
+    else if (data.templates.some(t => t.site === draft.site && t.name.toLowerCase() === name.toLowerCase())) {
+      issues.push('本站已有同名模板，请修改名称');
+    }
+    const skus = Array.isArray(draft.skus) ? draft.skus : [];
+    if (!skus.length) issues.push('请至少选择一个商品');
+    else if (new Set(skus).size !== skus.length || skus.some(id => get(data.skus, id)?.site !== draft.site)) {
+      issues.push('请选择本站已有商品，每个商品只能添加一次');
+    }
+    if (typeof draft.recommendedSku !== 'string' || (draft.recommendedSku && !skus.includes(draft.recommendedSku))) {
+      issues.push('请从已选商品中设置推荐商品');
+    }
+    return issues;
+  }
+
   function checkLink(data, form) {
     const issues=[], site=get(data.sites,form.site),template=get(data.templates,form.template);
     if(!form.name?.trim()) issues.push('请填写链接名称');
@@ -286,7 +309,7 @@
     }
     return {next,issues:[...new Set(issues)]};
   }
-  const api={seed,copy,get,providers,linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault,checkSkuPSPs,checkSkuPayment};
+  const api={seed,copy,get,providers,linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,campaignTemplateIssues,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault,checkSkuPSPs,checkSkuPayment};
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.PSPModel=api;
 })(typeof window==='object'?window:globalThis);

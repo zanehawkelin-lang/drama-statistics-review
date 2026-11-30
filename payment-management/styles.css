@@ -162,3 +162,56 @@
 @media(max-width:720px){.page-scope-bar{gap:8px;padding:11px 13px}.page-scope-bar .page-site-field{flex:1 1 100%;max-width:none}.page-scope-info{flex:1 1 100%;font-size:11px}}
 .payment-current .panel-head{margin-bottom:12px}.payment-current-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.payment-current-row .default-provider{padding:0;min-width:0}.payment-current-row>.actions{justify-content:flex-end}.payment-current>.hint{margin-top:14px}.payment-current .payment-methods{margin:16px 0 0}.payment-routing-hint{padding-top:12px;border-top:1px solid #edf0f5}.payment-providers>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}.payment-providers>summary::-webkit-details-marker{display:none}.payment-providers>summary strong{font-size:14px;font-weight:600;margin-right:14px}.payment-providers>summary:focus-visible{outline:2px solid var(--primary);outline-offset:5px}.payment-providers[open]>summary{margin-bottom:18px}.payment-providers[open]>summary>.hint{font-size:0}.payment-providers[open]>summary>.hint:after{content:"收起 PSP 管理";font-size:12px}.rule-list-hint{margin-bottom:15px}
 @media(max-width:720px){.payment-current-row{gap:14px}.payment-current-row>.actions{justify-content:flex-start}.payment-current-row .btn{font-size:12px;padding:4px 11px}.payment-providers>summary>span:first-child{display:flex;flex-direction:column;gap:2px}.payment-providers>summary strong{margin-right:0}}
+
+.link-template-picker {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  align-items:center;
+  gap:10px;
+}
+.link-template-picker select {min-width:0}
+.campaign-modal {width:710px}
+.campaign-modal .campaign-source {margin-bottom:16px}
+.campaign-skus {margin-top:19px}
+.campaign-skus h3 {font-size:13px;font-weight:600;margin-bottom:3px}
+.campaign-sku-list {margin-top:10px;border:1px solid var(--line);border-radius:10px}
+.campaign-sku {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 150px;
+  align-items:center;
+  gap:6px 12px;
+  padding:6px 12px;
+}
+.campaign-sku + .campaign-sku {border-top:1px solid var(--line)}
+.campaign-sku-selected {background:#f9f8ff}
+.campaign-sku:first-child {border-radius:9px 9px 0 0}
+.campaign-sku:last-child {border-radius:0 0 9px 9px}
+.campaign-sku:only-child {border-radius:9px}
+.campaign-sku-choice {
+  display:grid;
+  align-items:center;
+  grid-template-columns:16px minmax(0,1fr) max-content;
+  gap:10px;
+  min-height:40px;
+  cursor:pointer;
+  font-size:12px;
+}
+.campaign-sku-choice input {width:16px;height:16px;margin:0;accent-color:var(--primary)}
+.campaign-sku-choice strong,.campaign-sku-choice small {display:block;overflow-wrap:anywhere}
+.campaign-sku-choice small {font-size:11px;color:#657083}
+.campaign-price {font-size:12px;color:#535e72;font-variant-numeric:tabular-nums}
+.campaign-sku-actions {display:flex;justify-content:flex-end;gap:4px}
+.campaign-sku-actions .btn-link {min-height:30px}
+.campaign-sku-actions .btn-link:disabled {color:#9298a6;background:transparent}
+.campaign-recommend {min-width:59px}
+.campaign-recommend[aria-pressed=true] {color:#5140ce;background:#eeebff}
+.campaign-check .alert {margin:12px 0 0}
+.campaign-check .alert-success {color:#397125}
+.campaign-check .alert-info {color:#534691}
+.campaign-check .alert-error {color:#a23f35}
+.sku-card h4 .tag {vertical-align:middle}
+@media(max-width:540px){
+  .campaign-sku {grid-template-columns:minmax(0,1fr);gap:0;padding:6px 10px}
+  .campaign-sku-actions .btn-link {min-height:32px}
+  .link-template-picker .btn {font-size:12px;padding-inline:10px}
+}

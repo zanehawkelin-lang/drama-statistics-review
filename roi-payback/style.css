@@ -1,0 +1,217 @@
+:root {
+  color-scheme: only light;
+  --page: #f2f5fb;
+  --header: #f5f9fe;
+  --blue: #2b75fb;
+  --tint: #e1f0ff;
+  --ink: #303133;
+  --text: #606266;
+  --muted: #737780;
+  --border: #dcdfe6;
+  --line: #ebeef5;
+  --font: Avenir, Helvetica, Arial, "Microsoft Yahei", "PingFang SC", sans-serif;
+}
+html, body { margin: 0; padding: 0; color-scheme: only light; background: var(--page); }
+#roi-app, #roi-app *, #roi-app *::before, #roi-app *::after { box-sizing: border-box; }
+#roi-app {
+  --rail: 190px;
+  display: grid;
+  grid-template: "head head" 68px "side main" minmax(0, 1fr) / var(--rail) minmax(0, 1fr);
+  width: 100%; min-width: 1000px; height: 100vh; height: 100dvh; min-height: 480px;
+  background: var(--page); color: var(--ink); font: 14px/1.5 var(--font); text-align: left;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; color-scheme: only light;
+}
+#roi-app.side-closed { --rail: 76px; }
+#roi-app [hidden], #roi-app dialog:not([open]) { display: none !important; }
+#roi-app i[data-icon] { width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+#roi-app i[data-icon] svg { width: 100%; height: 100%; display: block; }
+#roi-app :is(input, select, button) { font-family: var(--font); }
+#roi-app :is(input, select) { color: var(--text); color-scheme: only light; }
+#roi-app a { text-decoration: none; color: inherit; }
+#roi-app h2, #roi-app h3, #roi-app dl, #roi-app p { margin: 0; }
+#roi-app h2 { font-size: 16px; font-weight: 600; }
+#roi-app h3 { font-size: 15px; }
+#roi-app button, #roi-app .control, #roi-app .jump input {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 32px; padding: 0 15px; margin: 0;
+  border: 1px solid var(--border); border-radius: 20px;
+  background-color: #fff; color: var(--text);
+  font-size: 14px; line-height: 1; white-space: nowrap;
+}
+#roi-app button, #roi-app select { cursor: pointer; }
+#roi-app button:not(:disabled):hover { color: var(--blue); border-color: #b5d2ff; background-color: #f3f8ff; }
+#roi-app button.primary, #roi-app .pager button[aria-current="page"] { color: white; background: var(--blue); border-color: var(--blue); }
+#roi-app button.primary:hover { color: white; background: #4d8cfc; }
+#roi-app button:disabled { color: #bcc0c8; cursor: not-allowed; }
+#roi-app .round { width: 32px; padding: 0; border-radius: 50%; }
+#roi-app .small { width: 24px; height: 24px; }
+#roi-app .small i { width: 12px; height: 12px; }
+#roi-app :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#roi-app .link { height: auto; min-height: 24px; border: none; background: transparent; color: var(--blue); padding: 0 3px; }
+#roi-app .navbar {
+  grid-area: head; z-index: 3; display: flex; align-items: center; min-width: 0;
+  background: var(--header); color: var(--ink); border-radius: 0 0 20px 20px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 10%);
+}
+#roi-app .brand { display: flex; flex: 0 0 333px; align-items: center; padding: 15px 20px; white-space: nowrap; }
+#roi-app .brand img { width: 28px; height: 28px; object-fit: contain; }
+#roi-app .brand-rule { height: 14px; width: 1px; background: #dcdfe6; margin: 0 12px; }
+#roi-app .brand strong { font-size: 18px; line-height: 21px; font-weight: 700; }
+#roi-app .brand small { margin-left: 8px; padding: 0 6px; line-height: 18px; font-size: 12px; border: 1px solid #d9e7f7; background: #eaf3ff; color: #4773a5; border-radius: 10px; }
+#roi-app .centers { flex: 1; display: flex; justify-content: center; align-items: center; min-width: 0; }
+#roi-app .centers a { padding: 0 20px; margin-right: 12px; height: 36px; line-height: 36px; font-size: 16px; white-space: nowrap; border-radius: 20px; color: #17191c; }
+#roi-app .centers a:hover, #roi-app .sidebar a:hover { background: #eaf1fa; }
+#roi-app .centers .selected, #roi-app .sidebar .selected { color: var(--blue); background: var(--tint); font-weight: 600; }
+#roi-app .global-tools { flex: 0 0 282px; display: flex; align-items: center; justify-content: flex-end; padding: 12px 16px; gap: 12px; }
+#roi-app .global-tools button { border-color: transparent; }
+#roi-app .global-tools .top-search { justify-content: flex-start; width: 110px; padding: 0 12px; color: #767a81; }
+#roi-app .avatar { width: 40px; height: 40px; display: grid; place-items: center; }
+#roi-app .avatar img { width: 30px; height: 30px; border-radius: 50%; background: #d5d8de; padding: 2px; }
+#roi-app .sidebar { grid-area: side; min-height: 0; position: relative; padding: 20px 0 54px 20px; }
+#roi-app .sidebar nav { max-height: 100%; overflow: auto; padding-right: 1px; scrollbar-width: thin; }
+#roi-app .sidebar a { display: flex; align-items: center; height: 40px; margin-bottom: 5px; padding: 0 16px; gap: 5px; border-radius: 20px; white-space: nowrap; }
+#roi-app .sidebar a:last-child { margin-bottom: 0; }
+#roi-app .sidebar i[data-icon] { width: 24px; height: 18px; }
+#roi-app .sidebar i[data-icon] svg { width: 18px; }
+#roi-app #collapse-side { position: absolute; left: 35px; bottom: 15px; border: 0; color: #909399; }
+#roi-app #collapse-side i { width: 12px; }
+#roi-app.side-closed .sidebar a { padding: 0; width: 55px; justify-content: center; }
+#roi-app.side-closed .sidebar a span { display: none; }
+#roi-app.side-closed #collapse-side i, #roi-app .is-collapsed #collapse-filter i { transform: rotate(180deg); }
+#roi-app main { grid-area: main; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px; gap: 20px; }
+#roi-app .filter-card, #roi-app .report-card { background: #fff; border-radius: 20px; }
+#roi-app .filter-card { flex: none; padding: 20px; position: relative; }
+#roi-app #filters { display: grid; grid-template-columns: min(40%, 400px) minmax(112px, 240px) minmax(105px, 176px) minmax(172px, 1fr); gap: 16px; align-items: end; margin: 0; }
+#roi-app .field { display: flex; min-width: 0; flex-direction: column; gap: 8px; line-height: 22px; font-size: 14px; color: var(--text); }
+#roi-app .control { width: 100%; min-width: 0; }
+#roi-app select.control {
+  appearance: none; display: block; padding: 0 32px 0 14px; font-weight: 400;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23909399' stroke-linecap='round' d='m1.5 4 4.5 4.5L10.5 4'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+#roi-app select option { color: #303133; background: white; }
+#roi-app .date-trigger { padding: 0 10px; gap: 0; text-align: center; font-weight: 400; }
+#roi-app .date-trigger i { color: #909399; }
+#roi-app .date-trigger span { flex: 1; }
+#roi-app .date-trigger em { font-style: normal; }
+#roi-app .date-trigger::after { content: ""; width: 15px; }
+#roi-app .form-buttons, #roi-app .table-tools { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+#roi-app .form-buttons button { min-width: 80px; }
+#roi-app #collapse-filter { position: absolute; inset: 50% -12px auto auto; transform: translateY(-50%); color: #909399; }
+#roi-app .filter-card.is-collapsed { padding: 10px 20px; }
+#roi-app #filter-summary { justify-content: flex-start; padding: 0 4px; width: 100%; border: none; font-size: 13px; color: var(--text); }
+#roi-app .report-card, #roi-app #rows-view { min-height: 0; min-width: 0; flex: 1; display: flex; flex-direction: column; }
+#roi-app .report-card { padding: 20px; overflow: hidden; }
+#roi-app .toolbar { flex: none; display: flex; align-items: center; gap: 16px; padding: 0 5px 20px; height: 52px; }
+#roi-app .view-switch { display: inline-flex; padding: 2px; border-radius: 18px; background: #f3f5f8; }
+#roi-app .view-switch button { height: 28px; padding: 0 14px; color: var(--text); background: transparent; border: 0; }
+#roi-app .view-switch button[aria-pressed=true] { background: #fff; color: var(--blue); box-shadow: 0 1px 4px #20385020; font-weight: 600; }
+#roi-app .toolbar-note, #roi-app .chart-note { color: var(--muted); font-size: 12px; }
+#roi-app .toolbar-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#roi-app .table-tools { margin-left: auto; }
+#roi-app .table-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #cdd2db transparent; border-radius: 8px; }
+#roi-app table { width: 100%; border-spacing: 0; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+#roi-app #results { table-layout: fixed; font-size: 14px; }
+#roi-app #results th, #roi-app #results td { padding: 12px 8px; white-space: nowrap; line-height: 23px; text-overflow: ellipsis; overflow: hidden; }
+#roi-app #results th { position: sticky; top: 0; z-index: 2; height: 47px; background: #fafafa; color: #777b82; font-weight: 600; }
+#roi-app #results td { border-bottom: 1px solid var(--line); background: white; }
+#roi-app #table-body tr:hover td { background: #f5f7fa; }
+#roi-app #table-summary td { background: #f2f7ff; color: #37526e; font-weight: 600; }
+#roi-app #table-summary td.summary-payback { color: #245ec0; }
+#roi-app .sort-button { color: inherit; background: transparent; border: 0; padding: 0; border-radius: 3px; height: 23px; font-size: 14px; font-weight: 600; }
+#roi-app .sort-mark { display: flex; flex-direction: column; gap: 2px; margin-left: 2px; }
+#roi-app .sort-mark::before, #roi-app .sort-mark::after { content: ""; display: block; border-left: 4px solid transparent; border-right: 4px solid transparent; }
+#roi-app .sort-mark::before { border-bottom: 4px solid #b4b7bd; }
+#roi-app .sort-mark::after { border-top: 4px solid #b4b7bd; }
+#roi-app [aria-sort=ascending] .sort-mark::before { border-bottom-color: var(--blue); }
+#roi-app [aria-sort=descending] .sort-mark::after { border-top-color: var(--blue); }
+#roi-app .recovered, #roi-app .positive { color: #287346; }
+#roi-app .not-yet { color: #7f5c30; }
+#roi-app .empty { text-align: center; padding: 36px 12px !important; color: var(--muted); }
+#roi-app .pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; height: 52px; padding-top: 20px; color: var(--text); }
+#roi-app .pager select { width: 128px; margin-right: 8px; }
+#roi-app .pager button { width: 32px; padding: 0; border: 0; background: #f4f6fa; }
+#roi-app #page-buttons { display: flex; gap: 8px; }
+#roi-app #page-count { margin-left: 12px; }
+#roi-app .jump { display: inline-flex; gap: 8px; align-items: center; margin-left: 6px; }
+#roi-app .jump input { appearance: textfield; width: 56px; padding: 0 5px; text-align: center; }
+#roi-app .jump input::-webkit-inner-spin-button { -webkit-appearance: none; }
+#roi-app .floating, #roi-app dialog { background: #fff; color: var(--ink); color-scheme: only light; border: 1px solid #dcdfe6; box-shadow: 0 6px 22px rgb(24 38 62 / 17%); }
+#roi-app .floating { position: fixed; z-index: 8; border-radius: 12px; max-width: calc(100vw - 16px); overflow: auto; padding: 14px 16px; }
+#roi-app .date-panel { width: 368px; }
+#roi-app .column-panel { width: 280px; }
+#roi-app .pop-heading, #roi-app .pop-footer, #roi-app .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#roi-app .pop-heading { margin-bottom: 10px; }
+#roi-app .pop-heading strong { font-size: 16px; }
+#roi-app .column-options label { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 5px; cursor: pointer; color: var(--ink); }
+#roi-app .column-options label:hover { background: #f4f8ff; }
+#roi-app .column-options input { width: 15px; height: 15px; accent-color: var(--blue); }
+#roi-app .column-options small { margin-left: auto; color: #727783; font-size: 12px; }
+#roi-app .pop-footer { justify-content: flex-end; padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--line); }
+#roi-app .date-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#roi-app .date-inputs label { font-size: 13px; color: var(--text); }
+#roi-app .date-inputs input { margin-top: 3px; width: 100%; height: 32px; padding: 0 6px; border: 1px solid var(--border); background: #fff; border-radius: 6px; font-size: 14px; }
+#roi-app .calendar-caption { text-align: center; margin: 14px 0 6px; font-weight: 600; }
+#roi-app .calendar { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+#roi-app .calendar > span { height: 26px; font-size: 12px; color: var(--muted); }
+#roi-app .calendar button { border: 0; padding: 0; height: 29px; border-radius: 5px; }
+#roi-app .calendar .within { background: #eff5ff; }
+#roi-app .calendar .endpoint { color: white; background: var(--blue); }
+#roi-app #date-hint { margin-right: auto; font-size: 12px; color: var(--text); }
+#roi-app dialog[open] { display: flex; flex-direction: column; position: fixed; padding: 0; margin: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); width: 580px; border-radius: 14px; overflow: hidden; font: 15px/1.65 var(--font); }
+#roi-app dialog::backdrop { background: rgb(15 26 44 / 34%); }
+#roi-app dialog.drawer { top: 0; right: 0; bottom: 0; left: auto; width: clamp(440px, 34vw, 560px); height: 100dvh; max-height: 100dvh; max-width: 100vw; margin: 0; border-radius: 14px 0 0 14px; }
+#roi-app .dialog-heading { flex: none; background: #fff; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+#roi-app .dialog-heading h2 { font-size: 18px; }
+#roi-app .dialog-body { padding: 16px 20px 22px; overflow: auto; overscroll-behavior: contain; }
+#roi-app .dialog-body dt { font-weight: 600; margin: 12px 0 3px; }
+#roi-app .dialog-body dt:first-child { margin-top: 0; }
+#roi-app .dialog-body dd { margin: 0; color: #4d535d; }
+#roi-app .drawer h3 { margin: 18px 0 8px; }
+#roi-app .detail-summary { padding: 13px 16px; border-radius: 12px; background: #eff5ff; }
+#roi-app .detail-summary strong { display: block; font-size: 20px; color: #255db7; }
+#roi-app .detail-summary p { margin-top: 4px; font-size: 14px; color: var(--text); }
+#roi-app .detail-stats { padding: 14px 0; display: flex; gap: 30px; border-bottom: 1px solid var(--line); }
+#roi-app .detail-stats small, #roi-app .trend-stats small { display: block; font-size: 13px; color: var(--text); }
+#roi-app .mini { font-size: 14px; }
+#roi-app .mini th, #roi-app .mini td { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+#roi-app .mini th { background: #fafafa; }
+#roi-app .mix { display: grid; grid-template-columns: 90px 1fr 90px; align-items: center; gap: 10px; font-size: 14px; margin: 6px 0; }
+#roi-app .mix b { text-align: right; }
+#roi-app .bar { height: 6px; border-radius: 3px; overflow: hidden; background: #eef1f5; }
+#roi-app .bar i { display: block; height: 100%; background: #76a7fb; }
+#roi-app #trend-view { min-height: 0; overflow: auto; }
+#roi-app .trend-stats { display: grid; grid-template-columns: repeat(4,1fr); padding: 12px 0 16px; border-bottom: 1px solid var(--line); }
+#roi-app .trend-stats div { padding: 0 18px; border-left: 1px solid var(--line); }
+#roi-app .trend-stats div:first-child { border: 0; }
+#roi-app .trend-stats strong { font-size: 20px; }
+#roi-app .chart-panel, #roi-app .distribution { padding: 18px 10px 8px; }
+#roi-app .chart-heading { display: flex; align-items: center; justify-content: space-between; }
+#roi-app .legend { display: inline-flex; gap: 6px; align-items: center; color: var(--text); font-size: 12px; }
+#roi-app .legend i, #roi-app .legend b { width: 17px; border-top: 2px solid var(--blue); }
+#roi-app .legend b { border-top: 2px dashed #9c7836; margin-left: 8px; }
+#roi-app #chart { position: relative; min-height: 230px; }
+#roi-app #chart svg { display: block; width: 100%; height: 230px; overflow: visible; }
+#roi-app #chart text { font: 12px var(--font); fill: #545c68; }
+#roi-app .chart-tip { position: absolute; z-index: 1; pointer-events: none; color: #fff; background: #344052; padding: 5px 9px; border-radius: 6px; font-size: 13px; }
+#roi-app #distribution { margin-top: 8px; display: flex; gap: 10px; }
+#roi-app .quick-search { width: 480px; }
+#roi-app #search-text { display: block; background: white; padding: 0 14px; }
+#roi-app #search-results { display: grid; margin-top: 10px; }
+#roi-app #search-results :is(a, button) { min-height: 34px; border: 0; border-radius: 6px; display: flex; align-items: center; justify-content: flex-start; padding: 0 10px; font-weight: 400; }
+#roi-app #search-results :is(a, button):hover { background: #f1f6ff; color: var(--blue); }
+#roi-app #toast:not(:empty) { position: fixed; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; color: #fff; background: #344052; font-size: 14px; }
+@media (max-width: 1150px) {
+  #roi-app .centers a { padding: 0 14px; margin-right: 6px; }
+  #roi-app .global-tools { flex-basis: 240px; gap: 8px; }
+}
+#roi-app #table-summary td { position: sticky; top: 47px; z-index: 1; }
+#roi-app .column-panel { display: flex; flex-direction: column; overflow: hidden; }
+#roi-app .column-options { min-height: 0; overflow: auto; }
+#roi-app .column-panel .pop-heading, #roi-app .column-panel .pop-footer { flex-shrink: 0; }
+#roi-app #csv-data { display: block; width: 100%; height: 170px; margin-top: 10px; padding: 10px; resize: vertical; white-space: pre; color: var(--ink); background: white; border: 1px solid var(--border); border-radius: 8px; font: 13px/1.6 ui-monospace, monospace; }
+#roi-app #copy-hint { margin-right: auto; font-size: 13px; }
+/* The published document sizes its frame to content. The standalone app fills the real viewport. */
+#roi-app[data-page-preview] { height: clamp(800px, calc(54.7619vw - 5.47619px), 960px); }
+
+#roi-app a[aria-disabled="true"] { color: #777b82; cursor: default; }
+#roi-app .sidebar a[aria-disabled="true"]:hover, #roi-app .centers a[aria-disabled="true"]:hover { background: transparent; }

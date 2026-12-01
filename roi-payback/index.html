@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
+  <meta name="description" content="查看模拟投放批次的回本周期、累计充值和回收趋势。"><meta name="theme-color" content="#f5f9fe">
+  <title>ROI数据统计 · 投放回本 | DramaVideo Backend</title>
+  <link rel="icon" href="assets/brand.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<div id="roi-app">
+  <header class="navbar">
+    <a class="brand" href="../" target="_blank" rel="noopener noreferrer">
+      <img src="assets/brand.png" alt="" width="28" height="28">
+      <span class="brand-rule"></span><strong>DramaVideo Backend</strong><small>v1.5.8</small>
+    </a>
+    <nav class="centers" aria-label="后台中心">
+      <a href="../" target="_blank" rel="noopener noreferrer">首页</a>
+      <a href="../payment-management/#products" target="_blank" rel="noopener noreferrer">业务中心</a>
+      <a class="selected" href="#report">投放中心</a>
+      <a aria-disabled="true" title="此模块未包含在公开演示中" target="_blank" rel="noopener noreferrer">账号中心</a>
+    </nav>
+    <div class="global-tools">
+      <button id="open-search" class="top-search" aria-haspopup="dialog" aria-label="搜索报表和菜单"><i data-icon="search"></i>搜索</button>
+      <button class="round" data-columns title="列设置" aria-label="打开列设置" aria-expanded="false" aria-controls="column-panel"><i data-icon="sliders"></i></button>
+      <button id="guide" class="round" title="指标口径" aria-haspopup="dialog" aria-label="指标口径"><i data-icon="document"></i></button>
+      <a class="avatar" aria-disabled="true" title="此模块未包含在公开演示中" target="_blank" rel="noopener noreferrer" aria-label="账号中心（演示未开放）"><img src="assets/brand.png" width="30" height="30" alt=""></a>
+    </div>
+  </header>
+
+  <aside class="sidebar" aria-label="投放中心菜单">
+    <nav id="side-menu">
+      <a aria-disabled="true" title="此模块未包含在公开演示中"><i data-icon="screen"></i><span>投放广告管理</span></a>
+      <a href="../payment-management/#links"><i data-icon="send"></i><span>推广链接管理</span></a>
+      <a href="../payment-management/#templates"><i data-icon="wallet"></i><span>充值模板管理</span></a>
+      <a href="../payment-management/#products"><i data-icon="coins"></i><span>充值产品管理</span></a>
+      <a aria-disabled="true" title="此模块未包含在公开演示中"><i data-icon="bars"></i><span>投放数据统计</span></a>
+      <a href="../"><i data-icon="video"></i><span>剧目数据统计</span></a>
+      <a href="#report" class="selected" aria-current="page"><i data-icon="trend"></i><span>ROI数据统计</span></a>
+      <a aria-disabled="true" title="此模块未包含在公开演示中"><i data-icon="user"></i><span>用户数据统计</span></a>
+    </nav>
+    <button id="collapse-side" class="round small" title="收起侧栏" aria-label="收起侧栏" aria-expanded="true" aria-controls="side-menu"><i data-icon="collapse"></i></button>
+  </aside>
+
+  <main id="report" aria-label="ROI数据统计">
+    <section class="filter-card" aria-label="筛选设置">
+      <form id="filters" aria-label="查询条件">
+        <div class="field"><label id="range-label" for="date-trigger">投放日期</label>
+          <button id="date-trigger" class="control date-trigger" type="button" aria-expanded="false" aria-controls="date-panel" aria-labelledby="range-label range-from range-to">
+            <i data-icon="calendar"></i><span id="range-from">2026-10-01</span><em>–</em><span id="range-to">2026-10-31</span>
+          </button>
+        </div>
+        <label class="field">观察窗口<select id="horizon" class="control"><option value="7">7 天</option><option value="14">14 天</option><option value="30" selected>30 天</option></select></label>
+        <label class="field">回本状态<select id="status" class="control"><option value="all">全部</option><option value="yes">已回本</option><option value="no">未回本</option></select></label>
+        <div class="form-buttons"><button id="reset-filters" type="button"><i data-icon="reset"></i>重置</button><button id="run-query" class="primary" type="button"><i data-icon="search"></i>搜索</button></div>
+      </form>
+      <button id="filter-summary" type="button" hidden></button>
+      <button id="collapse-filter" type="button" class="round small" aria-label="收起筛选条件" aria-controls="filters" aria-expanded="true" title="收起筛选条件"><i data-icon="chevron-up"></i></button>
+    </section>
+
+    <section class="report-card" aria-label="投放回本报表">
+      <div class="toolbar">
+        <div class="view-switch" role="group" aria-label="报表视图">
+          <button id="rows-tab" aria-pressed="true">回本明细</button>
+          <button id="trend-tab" aria-pressed="false">回收趋势</button>
+        </div>
+        <span class="toolbar-note" id="report-note">演示数据</span>
+        <div class="table-tools" id="table-tools">
+          <button data-columns aria-expanded="false" aria-controls="column-panel"><i data-icon="sliders"></i>列设置</button>
+          <button id="export"><i data-icon="download"></i>导出</button>
+        </div>
+      </div>
+      <section id="rows-view" aria-label="回本明细">
+        <div class="table-scroll" id="table-scroll" tabindex="0" aria-label="投放回本明细表">
+          <table id="results">
+            <colgroup id="table-cols"></colgroup>
+            <thead id="table-head"></thead>
+            <tbody id="table-summary"></tbody>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+        <nav class="pager" aria-label="明细分页">
+          <select class="control" id="page-size" aria-label="每页条数"><option value="10">10条/页</option><option value="20">20条/页</option><option value="40">40条/页</option></select>
+          <button id="previous" class="round" aria-label="上一页"><i data-icon="left"></i></button>
+          <span id="page-buttons"></span>
+          <button id="next" class="round" aria-label="下一页"><i data-icon="right"></i></button>
+          <span id="page-count"></span>
+          <label class="jump">前往<input id="jump-page" type="number" min="1" value="1" aria-label="跳转页码">页</label>
+        </nav>
+      </section>
+
+      <section id="trend-view" hidden aria-label="回收趋势">
+        <div class="trend-stats" id="trend-stats"></div>
+        <section class="chart-panel"><div class="chart-heading"><h2>累计回收曲线</h2><span class="legend"><i></i>累计回收率<b></b>100% 回本线</span></div><div id="chart"></div><p class="chart-note" id="chart-note"></p></section>
+        <section class="distribution"><h2>批次回本分布</h2><div id="distribution"></div></section>
+      </section>
+    </section>
+  </main>
+
+  <section id="date-panel" class="floating date-panel" hidden aria-label="选择投放日期">
+    <div class="pop-heading"><strong>投放日期</strong><button type="button" class="link" id="whole-month">选择全月</button></div>
+    <div class="date-inputs"><label>开始日期<input id="date-start" type="date" min="2026-10-01" max="2026-10-31"></label><label>结束日期<input id="date-end" type="date" min="2026-10-01" max="2026-10-31"></label></div>
+    <div class="calendar-caption">2026 年 10 月</div>
+    <div id="calendar" class="calendar" role="group" aria-label="2026 年 10 月"></div>
+    <div class="pop-footer"><span id="date-hint" role="status"></span><button type="button" id="apply-dates" class="primary">确定</button></div>
+  </section>
+  <section id="column-panel" class="floating column-panel" aria-label="列设置" hidden>
+    <div class="pop-heading"><strong>列设置</strong><button type="button" class="link" id="default-columns">恢复默认</button></div>
+    <div id="column-options" class="column-options"></div>
+    <div class="pop-footer"><button type="button" id="cancel-columns">取消</button><button type="button" id="apply-columns" class="primary">确定</button></div>
+  </section>
+
+  <dialog id="definitions" aria-labelledby="definitions-title">
+    <header class="dialog-heading"><h2 id="definitions-title">指标口径</h2><button class="close" data-close aria-label="关闭指标口径"><i data-icon="close"></i>关闭</button></header>
+    <dl class="dialog-body">
+      <dt>投放批次和观察窗口</dt><dd>同一天投放且有广告消耗的用户归为一批，投放当天记为 D1。公开演示使用 2026 年 10 月的模拟数据。25 个示例投放批次均包含 D30 记录，零消耗日期不参与汇总。</dd>
+      <dt>首次回本周期</dt><dd>同批用户的累计充值首次达到该批广告消耗所用的天数。D1 至 D7 有逐日记录，之后只有 D14 和 D30。若 D14 尚未回本、D30 已回本，记为第 15–30 天回本。</dd>
+      <dt>累计充值与回收率</dt><dd>累计充值包含整剧购买、金币充值、VIP 非订阅和 VIP 订阅。回收率为累计充值除以广告消耗。金额单位为 USD，按充值毛额计算，未扣退款、拒付和支付手续费。</dd>
+      <dt>整体回本与批次占比</dt><dd>汇总行先加总所选投放日的消耗和各日累计充值，再找首次回本节点。已回本批次占比为窗口内已回本的批次数除以所选有消耗批次数。状态筛选只影响明细和导出。</dd>
+      <dt>回收差额</dt><dd>累计充值减广告消耗。负值表示尚差的金额，正值表示已超出的金额。</dd>
+    </dl>
+  </dialog>
+  <dialog id="detail" class="drawer" aria-labelledby="detail-title">
+    <header class="dialog-heading"><h2 id="detail-title">批次详情</h2><button class="close" data-close aria-label="关闭批次详情"><i data-icon="close"></i>关闭</button></header>
+    <div id="detail-body" class="dialog-body"></div>
+  </dialog>
+  <dialog id="quick-search" class="quick-search" aria-labelledby="search-title">
+    <header class="dialog-heading"><h2 id="search-title">搜索报表和菜单</h2><button class="close" data-close aria-label="关闭搜索"><i data-icon="close"></i>关闭</button></header>
+    <div class="dialog-body"><input id="search-text" class="control" type="search" aria-label="搜索关键字" placeholder="输入菜单或报表名称"><div id="search-results"></div></div>
+  </dialog>
+  <dialog id="csv-preview" aria-labelledby="csv-title">
+    <header class="dialog-heading"><h2 id="csv-title">导出明细</h2><button class="close" data-close aria-label="关闭导出"><i data-icon="close"></i>关闭</button></header>
+    <div class="dialog-body"><p id="csv-count"></p><textarea id="csv-data" readonly aria-label="可复制的 CSV 数据"></textarea><div class="pop-footer"><span id="copy-hint" role="status"></span><button id="copy-csv" class="primary">复制 CSV</button></div></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+</body>
+</html>

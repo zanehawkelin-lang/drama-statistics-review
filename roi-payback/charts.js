@@ -2,13 +2,13 @@
 
 function renderRecoveryChart(container, total, horizon) {
   if (!total.cost) {
-    container.innerHTML = '<p class="empty">所选日期内没有广告消耗</p>';
+    container.innerHTML = '<p class="empty">当前筛选范围内还没有观察满所选窗口的批次</p>';
     return;
   }
   const width = Math.max(300, container.clientWidth);
   const height = 230, left = 54, right = width - 48, top = 22, bottom = 196;
-  const points = checkpoints.filter(day => day <= horizon).map((day, i) => ({
-    day, amount: total.values[i], rate: total.values[i] * 100 / total.cost
+  const points = total.values.slice(0, horizon).map((amount, index) => ({
+    day: index + 1, amount, rate: amount * 100 / total.cost
   }));
   const max = Math.max(100, ...points.map(point => point.rate));
   const step = max <= 160 ? 25 : Math.pow(10, Math.floor(Math.log10(max))) / 2;
@@ -24,13 +24,12 @@ function renderRecoveryChart(container, total, horizon) {
   const outline = points.map(p => `${x(p.day)},${y(p.rate)}`).join(' ');
   const segments = points.slice(1).map((p, i) => {
     const prev = points[i];
-    const dash = p.day - prev.day > 1 ? 'stroke-dasharray="6 4"' : '';
-    return `<path d="M${x(prev.day)} ${y(prev.rate)} L${x(p.day)} ${y(p.rate)}" stroke="#2b75fb" stroke-width="2.5" ${dash}/>`;
+    return `<path d="M${x(prev.day)} ${y(prev.rate)} L${x(p.day)} ${y(p.rate)}" stroke="#2b75fb" stroke-width="2.5"/>`;
   });
   const days = horizon === 7 ? [1,2,3,4,5,6,7] : horizon === 14 ? [1,3,5,7,14] : [1,3,7,14,30];
   const ticks = days.map(day => `<text x="${x(day)}" y="218" text-anchor="middle">D${day}</text>`);
-  const circles = points.map((p, i) => `<g tabindex="0" role="img" aria-label="D${p.day} 回收率 ${percent(p.amount,total.cost)}" data-point="${i}"><circle cx="${x(p.day)}" cy="${y(p.rate)}" r="4" stroke="#2b75fb" stroke-width="2" fill="white"/><circle cx="${x(p.day)}" cy="${y(p.rate)}" r="10" fill="transparent"/></g>`);
-  container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="D1 到 D${horizon} 累计回收率">
+  const circles = points.map((p, i) => `<g tabindex="0" role="img" aria-label="D${p.day} 回本率 ${percent(p.amount,total.cost)}" data-point="${i}"><circle cx="${x(p.day)}" cy="${y(p.rate)}" r="4" stroke="#2b75fb" stroke-width="2" fill="white"/><circle cx="${x(p.day)}" cy="${y(p.rate)}" r="10" fill="transparent"/></g>`);
+  container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="D1 到 D${horizon} 累计回本率">
     ${grid.join('')}<polygon points="${left},${bottom} ${outline} ${right},${bottom}" fill="#eaf3ff" opacity=".66"/>
     <path d="M${left} ${y(100)} H${right}" stroke="#9c7836" stroke-dasharray="5 4"/>
     <text x="${left-8}" y="${y(100)+4}" text-anchor="end">100%</text>

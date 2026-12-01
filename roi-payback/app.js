@@ -8,18 +8,22 @@
   const defaultFilters = { start: startOfMonth, end: endOfMonth, horizon: 30, status: 'all' };
   const state = { ...defaultFilters, page: 1, size: 10, sort: 'date', ascending: false, view: 'rows' };
   const columns = [
-    { id: 'date', label: '投放日期', fixed: true },
-    { id: 'cost', label: '广告消耗' },
-    { id: 'period', label: '首次回本周期', fixed: true },
-    { id: 'revenue', label: '累计充值' },
-    { id: 'roi', label: '回收率' },
-    { id: 'gap', label: '回收差额' },
-    { id: 'd1', label: 'D1 回收率' },
-    { id: 'd7', label: 'D7 回收率' },
-    { id: 'action', label: '操作', fixed: true }
+    {id: 'date', label: '投放日期', width: 116, fixed: true},
+    {id: 'payers', label: '新增充值用户', width: 115},
+    {id: 'revenue', label: '累计充值', width: 105},
+    {id: 'cost', label: '成本', width: 98},
+    {id: 'roi', label: '累计回本率', width: 104},
+    {id: 'period', label: '首次回本', width: 103, fixed: true},
+    {id: 'gap', label: '回收差额', width: 108, optional: true}
   ];
-  const allColumnIds = columns.map(column => column.id);
-  const storageKey = 'jd-h5.roi.columns.v1';
+  const dailyOptions = [
+    {id: 'amount', label: '当日充值', fixed: true},
+    {id: 'dailyRate', label: '回 · 累计回本率'},
+    {id: 'gain', label: '增 · 较上日变化（百分点）'}
+  ];
+  const options = [...columns, ...dailyOptions];
+  const defaultColumnIds = options.filter(option => !option.optional).map(option => option.id);
+  const storageKey = 'jd-h5.roi.columns.v2';
   let visibleColumns = readColumns();
   let draftColumns = [...visibleColumns];
   let draftRange = { start: startOfMonth, end: endOfMonth };
@@ -30,108 +34,138 @@
   function readColumns() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (Array.isArray(saved)) return columns.filter(c => c.fixed || saved.includes(c.id)).map(c => c.id);
-    } catch { /* Embedded previews can disable browser storage. */ }
-    return [...allColumnIds];
-  }
-
-  function columnLabel(id) {
-    const label = columns.find(c => c.id === id).label;
-    return ['roi', 'gap'].includes(id) ? 'D' + state.horizon + ' ' + label : label;
-  }
-
-  function activeColumns() {
-    return columns.filter(c => visibleColumns.includes(c.id) && !(c.id === 'd7' && state.horizon === 7 && visibleColumns.includes('roi')));
-  }
-
-  function selectedRows() {
-    return batches.filter(r => r.date >= state.start && r.date <= state.end);
-  }
-
-  function metrics(row) {
-    const i = checkpoints.indexOf(state.horizon);
-    const period = firstRecovery(row.values, row.cost, state.horizon);
-    return { period, revenue: row.values[i], roi: row.cost ? row.values[i] / row.cost : 0, gap: row.values[i] - row.cost };
+      if (Array.isArray(saved)) return options.filter(c => c.fixed || saved.includes(c.id)).map(c => c.id);
+      const legacy = JSON.parse(localStorage.getItem('jd-h5.roi.columns.v1'));
+      if (Array.isArray(legacy)) {
+        const shared = ['cost', 'revenue', 'roi', 'gap'];
+        return options.filter(c => shared.includes(c.id) ? legacy.includes(c.id) : !c.optional).map(c => c.id);
+      }
+    } catch { /* Column preferences are optional when browser storage is unavailable. */ }
+    return [...defaultColumnIds];
   }
 
   function sortValue(row, key) {
-    switch (key) {
-      case 'date': return row.day;
-      case 'cost': return row.cost;
-      case 'd1': return row.values[0] / row.cost;
-      case 'd7': return row.values[6] / row.cost;
-      case 'period': return metrics(row).period?.hi ?? Infinity;
-      default: return metrics(row)[key];
-    }
+    if (key === 'date') return row.day;
+    if (key === 'payers' || key === 'cost') return row[key];
+    return cohortMetrics(row, state.horizon)[key];
   }
 
   function filteredRows() {
-    return selectedRows()
-      .filter(r => state.status === 'all' || Boolean(metrics(r).period) === (state.status === 'yes'))
+    return batches.filter(row => row.date >= state.start && row.date <= state.end)
+      .filter(row => state.status === 'all' || cohortMetrics(row, state.horizon).status === state.status)
       .sort((a,b) => {
-        const difference = sortValue(a, state.sort) - sortValue(b, state.sort);
-        return (state.ascending ? difference : -difference) || b.day - a.day;
+        const left = sortValue(a, state.sort);
+        const right = sortValue(b, state.sort);
+        if (left === null || right === null) return Number(left === null) - Number(right === null) || b.day - a.day;
+        return (state.ascending ? left - right : right - left) || b.day - a.day;
       });
   }
 
-  function periodLabel(row) {
-    const period = metrics(row).period;
-    if (!row.cost) return '—';
-    return period ? '第 ' + periodText(period) + ' 天回本' : '截至 D' + state.horizon + ' 未回本';
-  }
-
   function signedMoney(cents) {
-    if (!cents) return currency(0);
-    return (cents > 0 ? '+' : '−') + currency(Math.abs(cents));
+    return (cents > 0 ? '+' : cents < 0 ? '−' : '') + currency(Math.abs(cents));
   }
 
-  function dataCell(row, key, summary) {
-    const m = metrics(row);
-    switch (key) {
-      case 'date': return summary ? '整体汇总' : row.date;
-      case 'cost': return currency(row.cost);
-      case 'period': return '<span class="' + (summary ? '' : m.period ? 'recovered' : 'not-yet') + '">' + periodLabel(row) + '</span>';
-      case 'revenue': return currency(m.revenue);
-      case 'roi': return percent(m.revenue, row.cost);
-      case 'gap': return signedMoney(m.gap);
-      case 'd1': return percent(row.values[0], row.cost);
-      case 'd7': return percent(row.values[6], row.cost);
-      case 'action': return summary ? '—' : '<button class="link" data-day="' + row.day + '" aria-haspopup="dialog" aria-label="查看 ' + row.date + ' 批次详情">详情</button>';
+  function dayMarkup(day, point, isFirst) {
+    const tip = point.count === undefined ? '' : '，已观察到本日的批次 ' + point.count + ' 个，成本 ' + currency(point.cost);
+    const amount = '<span class="day-amount">' + currency(point.amount) +
+      (isFirst ? '<small class="hit-flag" aria-label="首次回本">回本</small>' : '') + '</span>';
+    const rate = visibleColumns.includes('dailyRate') ? '<span class="daily-rate"><i>回</i>' + percent(point.cumulative, point.cost) + '</span>' : '';
+    let growth = '';
+    if (visibleColumns.includes('gain')) {
+      const lift = dailyLift(day, point.amount, point.cost);
+      const value = (lift > 0 ? '+' : '') + lift.toFixed(2);
+      growth = '<span class="daily-gain' + (lift > 0 ? ' increased' : '') + '" title="较上日变化 ' + value + ' 个百分点' + tip + '"><i>增</i>' + value + '<small> pp</small></span>';
     }
+    return '<div class="day-values">' + amount + rate + growth + '</div>';
+  }
+
+  function baseCell(field, row, stats, total) {
+    const summary = Boolean(total);
+    let value;
+    switch (field) {
+      case 'date':
+        value = summary ? '合计<small class="cell-note">' + total.count + ' 个批次</small>'
+          : '<button class="date-detail" data-detail="' + row.day + '" aria-label="查看 ' + row.date + ' 批次详情">' + row.date + '</button>';
+        break;
+      case 'payers': value = row.payers; break;
+      case 'revenue': value = currency(stats.revenue); break;
+      case 'cost': value = currency(row.cost); break;
+      case 'roi': value = percent(stats.revenue, row.cost); break;
+      case 'gap': value = signedMoney(stats.revenue - row.cost); break;
+      case 'period':
+        if (summary) {
+          const group = total.mature;
+          const label = group.period ? '第 ' + group.period + ' 天' : group.count ? '未回本' : '—';
+          value = '<span class="group-period" title="合计回本周期仅统计完整观察 ' + state.horizon + ' 天的批次">' + label +
+            '<small class="cell-note">满窗 ' + group.count + ' 批</small></span>';
+        } else if (stats.period) {
+          value = '<button class="payback-link" data-jump="' + row.day + '" data-observation="' + stats.period + '" title="定位到首次回本日" aria-label="定位 ' + row.date + ' 第 ' + stats.period + ' 日的首次回本">第 ' + stats.period + ' 天</button>';
+        } else {
+          const status = stats.status === 'pending' ? '观察中' : '未回本';
+          value = '<span class="period-status">' + status + '</span><small class="cell-note">已观察 ' + stats.lastDay + ' 天</small>';
+        }
+        break;
+    }
+    return '<td class="base-cell' + (field === 'date' ? ' pin-date' : '') + '">' + value + '</td>';
+  }
+
+  function cohortTableRow(row, fields) {
+    const stats = cohortMetrics(row, state.horizon);
+    const cells = fields.map(c => baseCell(c.id, row, stats, null));
+    for (let day = 1; day <= state.horizon; day++) {
+      if (day > stats.lastDay) {
+        cells.push('<td class="future" aria-label="第 ' + day + ' 日尚未到达" title="尚未到第 ' + day + ' 日">—</td>');
+        continue;
+      }
+      const point = {amount: dayAmount(row, day - 1), cumulative: row.values[day - 1], cost: row.cost};
+      const isFirst = day === stats.period;
+      const attrs = isFirst ? ' class="first-payback" id="hit-' + row.day + '" tabindex="-1" title="首次回本 · ' + row.date + ' 第 ' + day + ' 日"' : '';
+      cells.push('<td' + attrs + '>' + dayMarkup(day, point, isFirst) + '</td>');
+    }
+    return '<tr>' + cells.join('') + '</tr>';
+  }
+
+  function summaryTableRow(total, fields) {
+    if (!total.count) return '';
+    const cells = fields.map(c => baseCell(c.id, total, total, total));
+    total.days.forEach((point, index) => {
+      if (!point.count) {
+        cells.push('<td class="future" title="没有批次已到此日">—</td>');
+      } else {
+        cells.push('<td title="已到第 ' + (index + 1) + ' 日的 ' + point.count + ' 个批次，成本 ' + currency(point.cost) + '">' +
+          dayMarkup(index + 1, point, false) + '</td>');
+      }
+    });
+    return '<tr>' + cells.join('') + '</tr>';
   }
 
   function renderTable() {
-    const fields = activeColumns();
-    if (!fields.some(c => c.id === state.sort)) {
-      state.sort = 'date';
-      state.ascending = false;
-    }
+    const fields = columns.filter(c => visibleColumns.includes(c.id));
+    if (!fields.some(c => c.id === state.sort)) { state.sort = 'date'; state.ascending = false; }
     const rows = filteredRows();
     const pages = Math.max(1, Math.ceil(rows.length / state.size));
     state.page = Math.max(1, Math.min(pages, state.page));
     const offset = (state.page - 1) * state.size;
-    byId('results').style.minWidth = Math.max(450, fields.length * 107 - 20) + 'px';
-    byId('table-cols').innerHTML = fields.map(({id}) => {
-      const width = {date: '130px', period: '16%', action: '72px'}[id];
-      return width ? '<col style="width:' + width + '">' : '<col>';
-    }).join('');
-    byId('table-head').innerHTML = '<tr>' + fields.map(({id}) => {
-      const label = columnLabel(id);
-      if (id === 'action') return '<th scope="col">操作</th>';
+    const dayWidth = 118;
+    const days = Array.from({length: state.horizon}, (_, i) => i + 1);
+    byId('results').style.width = (fields.reduce((sum, col) => sum + col.width, 0) + days.length * dayWidth) + 'px';
+    byId('table-cols').innerHTML = [...fields.map(c => c.width), ...days.map(() => dayWidth)]
+      .map(width => '<col style="width:' + width + 'px">').join('');
+    const headers = fields.map(({id, label}) => {
       const order = id === state.sort ? (state.ascending ? 'ascending' : 'descending') : 'none';
-      return '<th scope="col" aria-sort="' + order + '"><button class="sort-button" data-sort="' + id + '" aria-label="按' + label + '排序">' + label + '<span class="sort-mark" aria-hidden="true"></span></button></th>';
-    }).join('') + '</tr>';
-
-    function cells(row, summary) {
-      return '<tr>' + fields.map(({id}) => {
-        const cls = summary && id === 'period' ? ' class="summary-payback"' : '';
-        return '<td' + cls + '>' + dataCell(row, id, summary) + '</td>';
-      }).join('') + '</tr>';
+      return '<th scope="col" class="' + (id === 'date' ? 'pin-date' : '') + '" aria-sort="' + order + '"><button class="sort-button" data-sort="' + id +
+        '" aria-label="按' + label + '排序">' + label + '<span class="sort-mark" aria-hidden="true"></span></button></th>';
+    });
+    for (const day of days) headers.push('<th scope="col" title="第 ' + day + ' 日的新增充值、累计回本率和较上日变化">第' + day + '日充值</th>');
+    byId('table-head').innerHTML = '<tr>' + headers.join('') + '</tr>';
+    if (rows.length) {
+      byId('table-body').innerHTML = rows.slice(offset, offset + state.size).map(r => cohortTableRow(r, fields)).join('');
+      byId('table-summary').innerHTML = summaryTableRow(summarizeCohorts(rows, state.horizon), fields);
+    } else {
+      byId('table-body').innerHTML = '';
+      byId('table-summary').innerHTML = '';
     }
-    const cohort = selectedRows();
-    byId('table-summary').innerHTML = cohort.length ? cells(sumRows(cohort), true) : '';
-    byId('table-body').innerHTML = rows.length ? rows.slice(offset, offset + state.size).map(r => cells(r, false)).join('') :
-      '<tr><td class="empty" colspan="' + fields.length + '">当前筛选条件下没有投放批次</td></tr>';
+    byId('table-empty').hidden = rows.length > 0;
     byId('page-count').textContent = '共 ' + rows.length + ' 条';
     byId('page-buttons').innerHTML = Array.from({length: pages}, (_, i) => {
       const page = i + 1;
@@ -145,25 +179,23 @@
   }
 
   function renderTrend() {
-    const cohort = selectedRows();
-    const total = sumRows(cohort);
-    const m = metrics(total);
-    const paid = cohort.filter(r => metrics(r).period).length;
+    const total = summarizeCohorts(filteredRows(), state.horizon);
+    const group = total.mature;
+    const rate = group.count ? (group.period ? '第 ' + group.period + ' 天' : '未回本') : '—';
     const values = [
-      ['整体首次回本周期', periodLabel(total)], ['广告消耗', currency(total.cost)],
-      ['D' + state.horizon + ' 累计充值', currency(m.revenue)], ['已回本批次占比', percent(paid, cohort.length)]
+      ['完整观察批次回本周期', rate], ['广告成本', currency(total.cost)],
+      ['累计充值', currency(total.revenue)], ['已回本批次', total.states.yes + ' / ' + total.count]
     ];
     byId('trend-stats').innerHTML = values.map(([label,value]) => '<div><small>' + label + '</small><strong>' + value + '</strong></div>').join('');
-    renderRecoveryChart(byId('chart'), total, state.horizon);
-    byId('chart-note').textContent = state.horizon === 7 ? 'D1 为投放当天，各点均为实测值。' : 'D1 为投放当天。D7、D14、D30 之间的虚线连接相邻观测点。';
-    byId('distribution').innerHTML = '<button data-status="yes">已回本 ' + paid + ' 批</button><button data-status="no">未回本 ' + (cohort.length - paid) + ' 批</button>';
+    renderRecoveryChart(byId('chart'), group, state.horizon);
+    byId('chart-note').textContent = '曲线覆盖已观察满 ' + state.horizon + ' 天的 ' + group.count + ' 个批次，每天使用同一组广告成本。';
+    byId('distribution').innerHTML = Object.entries(total.states).map(([key,count]) =>
+      '<button data-status="' + key + '"' + (count ? '' : ' disabled') + '>' + statusNames[key] + ' ' + count + ' 批</button>').join('');
   }
 
   function refresh() {
-    const rows = selectedRows();
-    const n = rows.filter(r => metrics(r).period).length;
-    byId('report-note').textContent = '演示数据　·　USD　·　已回本 ' + n + ' / ' + rows.length + ' 批';
-    byId('filter-summary').textContent = '投放日期　' + state.start + ' 至 ' + state.end + '　　观察窗口　' + state.horizon + ' 天　　回本状态　' + ({all:'全部',yes:'已回本',no:'未回本'})[state.status];
+    byId('report-note').textContent = '演示数据 · 截至 ' + reportAsOf + ' · USD';
+    byId('filter-summary').textContent = '投放日期　' + state.start + ' 至 ' + state.end + '　　观察窗口　' + state.horizon + ' 天　　回本状态　' + statusNames[state.status];
     renderTable();
     if (state.view === 'trend') renderTrend();
   }
@@ -229,8 +261,12 @@
   document.addEventListener('scroll', positionPanel, true);
 
   function renderColumnSettings() {
-    byId('column-options').innerHTML = columns.map(({id,fixed}) =>
-      '<label><input type="checkbox" value="' + id + '"' + (draftColumns.includes(id) ? ' checked' : '') + (fixed ? ' disabled' : '') + '><span>' + columnLabel(id) + '</span>' + (fixed ? '<small>固定</small>' : '') + '</label>'
+    const groups = [['汇总列', columns], ['每日格内显示', dailyOptions]];
+    byId('column-options').innerHTML = groups.map(([heading, items]) =>
+      '<fieldset><legend>' + heading + '</legend>' + items.map(({id, label, fixed}) =>
+        '<label><input type="checkbox" value="' + id + '"' + (draftColumns.includes(id) ? ' checked' : '') +
+        (fixed ? ' disabled' : '') + '><span>' + label + '</span>' + (fixed ? '<small>固定</small>' : '') + '</label>'
+      ).join('') + '</fieldset>'
     ).join('');
   }
   app.querySelectorAll('[data-columns]').forEach(button => button.addEventListener('click', () => {
@@ -239,7 +275,7 @@
     renderColumnSettings();
     togglePanel(byId('column-panel'), button, byId('column-options').querySelector('input:not(:disabled)'));
   }));
-  byId('default-columns').onclick = () => { draftColumns = [...allColumnIds]; renderColumnSettings(); };
+  byId('default-columns').onclick = () => { draftColumns = [...defaultColumnIds]; renderColumnSettings(); };
   byId('cancel-columns').onclick = () => closePanel(true);
   byId('apply-columns').onclick = () => {
     visibleColumns = [...byId('column-options').querySelectorAll('input:checked')].map(input => input.value);
@@ -313,6 +349,7 @@
   function applyFilters() {
     closePanel();
     Object.assign(state, draftRange, { horizon: Number(byId('horizon').value), status: byId('status').value, page: 1 });
+    byId('table-scroll').scrollLeft = 0;
     refresh();
   }
   byId('run-query').onclick = applyFilters;
@@ -326,7 +363,7 @@
     byId('status').value = defaultFilters.status;
     draftRange = { start: startOfMonth, end: endOfMonth };
     Object.assign(state, defaultFilters, { page: 1, sort: 'date', ascending: false });
-    syncDateButton(); refresh();
+    syncDateButton(); byId('table-scroll').scrollLeft = 0; refresh();
   };
 
   byId('collapse-side').onclick = event => {
@@ -376,26 +413,48 @@
   }
   byId('guide').onclick = () => showDialog('definitions');
   function showDetail(row) {
-    const m = metrics(row);
-    const i = checkpoints.indexOf(state.horizon);
-    const prior = m.period ? checkpoints.indexOf(m.period.lo - 1) : -1;
-    let evidence = '截至 D' + state.horizon + ' 已回收 ' + percent(m.revenue, row.cost) + '。';
-    if (m.period) evidence = m.period.lo === m.period.hi
-      ? 'D' + m.period.hi + ' 首次达到 100% 回收率。'
-      : 'D' + (m.period.lo - 1) + ' 回收率为 ' + percent(row.values[prior],row.cost) + '，D' + m.period.hi + ' 达到 ' + percent(row.values[checkpoints.indexOf(m.period.hi)],row.cost) + '。';
-    const progress = checkpoints.slice(0,i+1).map((day,j) => '<tr><td>D' + day + '</td><td>' + currency(row.values[j]) + '</td><td>' + percent(row.values[j],row.cost) + '</td></tr>').join('');
-    const labels = ['整剧购买','金币充值','VIP 非订阅','VIP 订阅'];
-    const mix = row.mix[state.horizon].map((cents,j) => ({cents,label:labels[j]})).sort((a,b) => b.cents-a.cents).map(({cents,label}) =>
-      '<div class="mix"><span>' + label + '</span><div class="bar"><i style="width:' + (100*cents/(m.revenue||1)) + '%"></i></div><b>' + currency(cents) + '</b></div>').join('');
+    const stats = cohortMetrics(row, state.horizon);
+    const gap = stats.gap;
+    let evidence;
+    if (stats.period) {
+      const hit = stats.period - 1;
+      const before = hit ? '前一天累计回本率为 ' + percent(row.values[hit - 1], row.cost) + '，' : '';
+      evidence = before + '第 ' + stats.period + ' 日达到 ' + percent(row.values[hit], row.cost) + '。';
+    } else {
+      evidence = '已观察到第 ' + stats.lastDay + ' 日，累计回本率 ' + percent(stats.revenue, row.cost) + '。';
+    }
+    const progress = row.values.slice(0, stats.lastDay).map((value, index) => {
+      const first = index + 1 === stats.period;
+      return '<tr' + (first ? ' class="detail-hit"' : '') + '><td>第 ' + (index + 1) + ' 日' + (first ? ' · 回本' : '') + '</td><td>' +
+        currency(dayAmount(row, index)) + '</td><td>' + currency(value) + '</td><td>' + percent(value, row.cost) + '</td></tr>';
+    }).join('');
+    const labels = ['整剧购买', '金币充值', 'VIP 非订阅', 'VIP 订阅'];
+    const mix = splitDemoRevenue(stats.revenue, row.day)
+      .map((amount, i) => ({amount, label: labels[i]})).sort((a,b) => b.amount - a.amount)
+      .map(({amount,label}) => '<div class="mix"><span>' + label + '</span><div class="bar"><i style="width:' +
+        (100 * amount / (stats.revenue || 1)) + '%"></i></div><b>' + currency(amount) + '</b></div>').join('');
     byId('detail-title').textContent = row.date + ' 批次详情';
-    byId('detail-body').innerHTML = '<div class="detail-summary"><small>首次回本周期</small><strong>' + periodLabel(row) + '</strong><p>' + evidence + '</p></div>' +
-      '<div class="detail-stats"><div><small>广告消耗</small><b>' + currency(row.cost) + '</b></div><div><small>' + (m.gap >= 0 ? '超出广告消耗' : '距离回本还差') + '</small><b>' + currency(Math.abs(m.gap)) + '</b></div></div>' +
-      '<h3>回收进度</h3><table class="mini"><thead><tr><th>观察日</th><th>累计充值</th><th>回收率</th></tr></thead><tbody>' + progress + '</tbody></table><h3>D' + state.horizon + ' 收入构成</h3>' + mix;
+    byId('detail-body').innerHTML = '<div class="detail-summary"><small>首次回本</small><strong>' + formatPeriod(stats, state.horizon) + '</strong><p>' + evidence + '</p></div>' +
+      '<div class="detail-stats"><div><small>广告成本</small><b>' + currency(row.cost) + '</b></div><div><small>' + (gap >= 0 ? '超出成本' : '距离回本还差') + '</small><b>' + currency(Math.abs(gap)) + '</b></div></div>' +
+      '<h3>逐日回收进度</h3><table class="mini"><thead><tr><th>观察日</th><th>当日充值</th><th>累计充值</th><th>累计回本率</th></tr></thead><tbody>' +
+      progress + '</tbody></table><h3>截至第 ' + stats.lastDay + ' 日的收入构成</h3>' + mix;
     showDialog('detail');
   }
   byId('table-body').onclick = event => {
-    const button = event.target.closest('[data-day]');
-    if (button) showDetail(batches.find(r => r.day === Number(button.dataset.day)));
+    const detail = event.target.closest('[data-detail]');
+    if (detail) {
+      showDetail(batches.find(row => row.day === Number(detail.dataset.detail)));
+      return;
+    }
+    const link = event.target.closest('[data-jump]');
+    if (!link) return;
+    const cell = byId('hit-' + link.dataset.jump);
+    const viewport = byId('table-scroll');
+    const pinned = byId('table-head').querySelector('.pin-date').offsetWidth;
+    const box = cell.getBoundingClientRect();
+    const goal = pinned + (viewport.clientWidth - pinned - box.width) / 2;
+    viewport.scrollLeft += box.left - viewport.getBoundingClientRect().left - goal;
+    cell.focus({preventScroll: true});
   };
 
   const sideLinks = [...byId('side-menu').querySelectorAll('a[href]')];
@@ -407,7 +466,7 @@
   }
   function renderSearch() {
     const query = byId('search-text').value.trim().toLowerCase();
-    const entries = [['回本明细','rows'],['回收趋势','trend'],['指标口径','help']];
+    const entries = [['按天统计','rows'],['回收趋势','trend'],['指标口径','help']];
     const list = byId('search-results');
     list.replaceChildren();
     for (const [title, action] of entries) {
@@ -432,11 +491,7 @@
   byId('export').onclick = () => {
     const rows = filteredRows();
     if (!rows.length) { toast('当前筛选条件下没有可导出的批次'); return; }
-    const lines = [['投放日期','观察窗口（天）','广告消耗（USD）','首次回本周期','累计充值（USD）','回收率','回收差额（USD）','D1 回收率','D7 回收率']];
-    for (const row of rows) {
-      const m = metrics(row);
-      lines.push([row.date,state.horizon,(row.cost/100).toFixed(2),periodLabel(row),(m.revenue/100).toFixed(2),percent(m.revenue,row.cost),(m.gap/100).toFixed(2),percent(row.values[0],row.cost),percent(row.values[6],row.cost)]);
-    }
+    const lines = buildMatrixExport(rows, state.horizon);
     const csv = '\uFEFF' + lines.map(line => line.map(v => '"' + String(v).replaceAll('"','""') + '"').join(',')).join('\r\n');
     if (app.hasAttribute('data-page-preview')) {
       byId('csv-count').textContent = '当前筛选共 ' + rows.length + ' 个投放批次，金额单位为 USD。';
@@ -464,7 +519,7 @@
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(([entry]) => {
     const width = Math.round(entry.contentRect.width);
     if (state.view === 'trend' && width > 0 && width !== chartWidth) {
-      chartWidth = width; renderRecoveryChart(byId('chart'), sumRows(selectedRows()), state.horizon);
+      chartWidth = width; renderRecoveryChart(byId('chart'), summarizeCohorts(filteredRows(), state.horizon).mature, state.horizon);
     }
   }).observe(byId('chart'));
   refresh();

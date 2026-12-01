@@ -7,11 +7,11 @@
   <meta name="description" content="查看模拟投放批次的回本周期、累计充值和回收趋势。"><meta name="theme-color" content="#f5f9fe">
   <title>ROI数据统计 · 投放回本 | DramaVideo Backend</title>
   <link rel="icon" href="assets/brand.png">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="model.js"></script>
+  <link rel="stylesheet" href="style.css?v=4515c7c812">
+  <script defer src="model.js?v=b1d5d9f0e0"></script>
   <script defer src="icons.js"></script>
-  <script defer src="charts.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="charts.js?v=77b3242ed1"></script>
+  <script defer src="app.js?v=2b5a6e8cdb"></script>
 </head>
 <body>
 <div id="roi-app">
@@ -57,7 +57,7 @@
           </button>
         </div>
         <label class="field">观察窗口<select id="horizon" class="control"><option value="7">7 天</option><option value="14">14 天</option><option value="30" selected>30 天</option></select></label>
-        <label class="field">回本状态<select id="status" class="control"><option value="all">全部</option><option value="yes">已回本</option><option value="no">未回本</option></select></label>
+        <label class="field">回本状态<select id="status" class="control"><option value="all">全部</option><option value="yes">已回本</option><option value="pending">观察中</option><option value="no">窗口内未回本</option></select></label>
         <div class="form-buttons"><button id="reset-filters" type="button"><i data-icon="reset"></i>重置</button><button id="run-query" class="primary" type="button"><i data-icon="search"></i>搜索</button></div>
       </form>
       <button id="filter-summary" type="button" hidden></button>
@@ -67,25 +67,27 @@
     <section class="report-card" aria-label="投放回本报表">
       <div class="toolbar">
         <div class="view-switch" role="group" aria-label="报表视图">
-          <button id="rows-tab" aria-pressed="true">回本明细</button>
+          <button id="rows-tab" aria-pressed="true">按天统计</button>
           <button id="trend-tab" aria-pressed="false">回收趋势</button>
         </div>
         <span class="toolbar-note" id="report-note">演示数据</span>
         <div class="table-tools" id="table-tools">
           <button data-columns aria-expanded="false" aria-controls="column-panel"><i data-icon="sliders"></i>列设置</button>
-          <button id="export"><i data-icon="download"></i>导出</button>
+          <button id="export" title="导出当前筛选的所有批次、逐日数据及合计"><i data-icon="download"></i>导出</button>
         </div>
       </div>
-      <section id="rows-view" aria-label="回本明细">
-        <div class="table-scroll" id="table-scroll" tabindex="0" aria-label="投放回本明细表">
-          <table id="results">
+      <section id="rows-view" aria-label="按天统计">
+        <div class="table-scroll" id="table-scroll" role="region" tabindex="0" aria-label="逐日回本明细，可横向滚动" aria-describedby="day-key">
+          <table id="results" aria-label="按投放日期统计逐日充值与回本">
             <colgroup id="table-cols"></colgroup>
             <thead id="table-head"></thead>
-            <tbody id="table-summary"></tbody>
             <tbody id="table-body"></tbody>
+            <tfoot id="table-summary"></tfoot>
           </table>
+          <p class="empty" id="table-empty" role="status" hidden>当前筛选条件下没有投放批次</p>
         </div>
         <nav class="pager" aria-label="明细分页">
+          <span class="day-key" id="day-key">回：累计回本率　增：较上日变化（百分点）</span>
           <select class="control" id="page-size" aria-label="每页条数"><option value="10">10条/页</option><option value="20">20条/页</option><option value="40">40条/页</option></select>
           <button id="previous" class="round" aria-label="上一页"><i data-icon="left"></i></button>
           <span id="page-buttons"></span>
@@ -97,7 +99,7 @@
 
       <section id="trend-view" hidden aria-label="回收趋势">
         <div class="trend-stats" id="trend-stats"></div>
-        <section class="chart-panel"><div class="chart-heading"><h2>累计回收曲线</h2><span class="legend"><i></i>累计回收率<b></b>100% 回本线</span></div><div id="chart"></div><p class="chart-note" id="chart-note"></p></section>
+        <section class="chart-panel"><div class="chart-heading"><h2>完整观察批次的累计回本率</h2><span class="legend"><i></i>累计回本率<b></b>100% 回本线</span></div><div id="chart"></div><p class="chart-note" id="chart-note"></p></section>
         <section class="distribution"><h2>批次回本分布</h2><div id="distribution"></div></section>
       </section>
     </section>
@@ -119,11 +121,11 @@
   <dialog id="definitions" aria-labelledby="definitions-title">
     <header class="dialog-heading"><h2 id="definitions-title">指标口径</h2><button class="close" data-close aria-label="关闭指标口径"><i data-icon="close"></i>关闭</button></header>
     <dl class="dialog-body">
-      <dt>投放批次和观察窗口</dt><dd>同一天投放且有广告消耗的用户归为一批，投放当天记为 D1。公开演示使用 2026 年 10 月的模拟数据。25 个示例投放批次均包含 D30 记录，零消耗日期不参与汇总。</dd>
-      <dt>首次回本周期</dt><dd>同批用户的累计充值首次达到该批广告消耗所用的天数。D1 至 D7 有逐日记录，之后只有 D14 和 D30。若 D14 尚未回本、D30 已回本，记为第 15–30 天回本。</dd>
-      <dt>累计充值与回收率</dt><dd>累计充值包含整剧购买、金币充值、VIP 非订阅和 VIP 订阅。回收率为累计充值除以广告消耗。金额单位为 USD，按充值毛额计算，未扣退款、拒付和支付手续费。</dd>
-      <dt>整体回本与批次占比</dt><dd>汇总行先加总所选投放日的消耗和各日累计充值，再找首次回本节点。已回本批次占比为窗口内已回本的批次数除以所选有消耗批次数。状态筛选只影响明细和导出。</dd>
-      <dt>回收差额</dt><dd>累计充值减广告消耗。负值表示尚差的金额，正值表示已超出的金额。</dd>
+      <dt>投放日期与新增充值用户</dt><dd>同一投放日归因的用户为一批，投放当日记为第 1 日。新增充值用户为当日首次充值且归属此批次的去重人数。成本为该投放日的广告消耗。</dd>
+      <dt>每天一格</dt><dd>第一行是该批用户在这一天新增的充值金额。「回」是截至当天的累计充值 ÷ 该批广告成本，「增」是累计回本率比前一天提升的百分点。第 1 日作为起点，增量记为 0.00 个百分点。</dd>
+      <dt>首次回本</dt><dd>累计充值首次达到广告成本的当天。点击「第几天」可定位到对应日格。充值按 USD 毛额计算，包含整剧购买、金币充值、VIP 非订阅和 VIP 订阅。</dd>
+      <dt>观察进度</dt><dd>本页使用截至 2026-11-02 日终的模拟数据。尚未走完所选窗口且尚未回本时显示「观察中」。日格中的横线表示尚未到该日，已观测但没有充值时显示 $0.00。</dd>
+      <dt>合计与趋势</dt><dd>合计覆盖当前筛选的所有页。每个日列只汇总已到该日的批次，用这些批次的广告成本计算「回」和「增」。合计的首次回本天数和趋势曲线只使用已走完整个观察窗口的同一组批次。</dd>
     </dl>
   </dialog>
   <dialog id="detail" class="drawer" aria-labelledby="detail-title">

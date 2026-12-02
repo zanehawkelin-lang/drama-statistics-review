@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配置充值产品 · DramaVideo Backend</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#363941;background:#f2f5fa;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:white;border:1px solid #d7deeb;border-radius:18px;padding:5px 15px}button:hover{color:#286bff;border-color:#99b9ff}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6694ff;outline-offset:2px}button:disabled{opacity:.42;cursor:default}.primary,.primary:hover{background:#306fff;color:white;border-color:#306fff}.shellhead{height:66px;background:#f7fbff;display:flex;align-items:center;gap:8px;padding:0 23px;box-shadow:0 2px 10px #2337470b;position:relative}.logo{font-size:22px;font-weight:1000;font-style:italic;background:linear-gradient(150deg,#fa0f77 35%,#5725af 70%);color:transparent;background-clip:text}.brand{font-size:18px;font-weight:700;margin-left:11px}.ver{font-size:11px;border-radius:14px;background:#e3efff;color:#3582ee;padding:1px 7px}.topnav{position:absolute;left:43%;display:flex;align-items:center;gap:36px;color:#111;font-size:16px}.selected,.side strong{background:#e2f1ff;color:#2873ff;border-radius:24px;padding:6px 20px}.headtools{margin-left:auto;color:#808896}.workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;padding:20px 20px 20px 0}.side{display:grid;align-content:start;gap:4px;padding-left:14px}.side span,.side strong{padding:10px 16px;white-space:nowrap;font-weight:500}.side strong{font-weight:650}.block{background:white;border-radius:19px;margin-bottom:19px;padding:20px}.chipgroup{display:inline-flex;border:1px solid #d4dbea;border-radius:20px;overflow:hidden}.chipgroup button,.chipgroup span{background:white;border:0;border-radius:0;padding:5px 15px;border-right:1px solid #d4dbea;white-space:nowrap}.chipgroup>:last-child{border:0}.chipgroup .on{background:#3273ff;color:white;font-weight:600}.filters{display:flex;gap:15px;align-items:end}.filters label{flex:1;min-width:0;color:#555;font-size:13px}.filters input,.filters select{display:block;width:100%;margin-top:7px}input,select{background:white;border:1px solid #d5dceb;border-radius:18px;height:32px;padding:0 12px}.scroll{overflow:auto}.toolbar{text-align:right;margin-bottom:18px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}th{background:#f8f9fb;color:#818692;font-weight:600}th,td{padding:12px 10px;text-align:center}th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}td{border-bottom:1px solid #e7ebf3}.outer td{text-align:left;height:132px}.outer th{text-align:left}.outer .name{max-width:210px}.outer .center{text-align:center}.tiny{padding:2px 10px;font-size:12px;white-space:nowrap}.status{color:#519c34}.paging{text-align:right;padding:20px 0 0;color:#7d818b}.paging b{padding:6px 11px;border-radius:50%;background:#3273ff;color:white}
+dialog{border:0;padding:0;color:inherit;border-radius:20px;box-shadow:0 14px 36px #0003}dialog::backdrop{background:rgba(0,0,0,.45)}#panel{width:min(900px,calc(100vw - 32px));height:min(790px,86vh);max-height:calc(100dvh - 24px)}.frame{display:flex;flex-direction:column;height:100%}.titlebar{display:flex;align-items:center;justify-content:space-between;padding:14px 17px 8px}.titlebar h1,.titlebar h2{font-size:18px;font-weight:600;margin:0;color:#303238}.x{border:0;color:#8a8e97;font-size:20px;padding:0 5px}.body{flex:1;min-height:0;overflow:auto;padding:5px 17px 18px}.sectionlabel{display:block;margin-bottom:9px;font-weight:550}.linkrow,.tplrow,.panelhead{display:flex;align-items:center;gap:14px}.linkrow{justify-content:space-between}.linkrow select{width:200px;color:#747d8e}.tplrow{margin:17px 0 16px}.tplrow label{font-weight:550;white-space:nowrap}.tplrow select{width:42%}.textbtn{background:transparent;border:0;color:#246aff;font-weight:600;padding:4px 7px;white-space:nowrap}.audiences{margin-bottom:22px}.audiences button{min-width:118px}.details{table-layout:fixed}.details th:nth-child(1){width:17%}.details th:nth-child(2){width:39%}.details th:nth-child(3){width:23%}.details td{padding:9px 7px;height:58px}.details .offer{text-align:left;padding-left:6.5%}.offer b{font-weight:570}.sub{color:#747983;font-size:13px}.foot{display:flex;align-items:center;gap:10px;padding:12px 17px 16px}.foot small{margin-right:auto;color:#677087}.hint{font-size:12px;color:#727b89}.editbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}.editbar button:last-child{margin-left:auto}.editlist{list-style:none;padding:0}.editlist li{border-bottom:1px solid #e7ebf3;padding:11px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.product{min-width:185px;flex:1}.editlist input,.editlist select{width:130px}.editlist button{padding:3px 8px}.secondary{width:min(440px,calc(100vw - 35px));padding:18px}.secondary h2{font-size:17px;margin:0 0 12px}.choices{display:grid;gap:7px}.choices button{text-align:left;padding:8px 13px;border-radius:8px}.secondary .foot{padding:16px 0 0}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#242b3a;color:#fff;padding:8px 18px;border-radius:20px;z-index:1}[hidden]{display:none!important}
+@media(max-width:850px){.workspace{grid-template-columns:145px minmax(0,1fr)}.filters{flex-wrap:wrap}.filters label{min-width:100px}.topnav{display:none}.outer{min-width:780px}}
+@media(max-width:620px){.side,.headtools{display:none}.workspace{display:block;padding:10px}.body,.foot{padding-inline:12px}.audiences button{min-width:0;padding:6px 10px}.linkrow,.tplrow{flex-wrap:wrap;gap:6px}.linkrow select,.tplrow select{width:auto;max-width:100%}.details{font-size:12px}.details .offer{padding-left:3px}.details th,.details td{padding:7px 3px}.foot small{max-width:50%}.editlist{font-size:13px}.audiences{margin-bottom:12px}}
+</style></head>
+<body>
+<header class="shellhead"><span class="logo">D</span><span class="brand">DramaVideo Backend</span><span class="ver">v1.5.3</span><div class="topnav"><span>首页</span><span>业务中心</span><b class="selected">投放中心</b></div><small class="headtools">⌕　搜索　　　♧　　　▤　　　◉</small></header>
+<div class="workspace"><aside class="side"><span>▱　投放广告管理</span><strong>➤　推广链接管理</strong><span>▣　充值模板管理</span><span>▱　充值产品管理</span><span>▥　投放数据统计</span><span>▣　剧目数据统计</span><span>▧　ROI数据统计</span><span>♙　用户数据统计</span></aside>
+<main><div class="block"><div class="chipgroup"><span>默认渠道</span><span class="on">Facebook</span><span>AppLovin</span><span>Snapchat</span><span>Pinterest</span></div></div>
+<form class="block filters" id="search"><label>所属应用<select><option>DramaVideo</option></select></label><label>链接名称<input id="nameFilter" placeholder="请输入链接名称"></label><label>推广语言<select><option>英语</option></select></label><label>链接配置-跳转短剧<input id="dramaFilter" placeholder="请输入短剧名称"></label><button type="reset">重置</button><button class="primary">搜索</button></form>
+<section class="block"><div class="toolbar"><span>推广链接管理</span></div><div class="scroll"><table class="outer"><thead><tr><th>链接ID</th><th>链接名称</th><th>推广链接</th><th>推广语言</th><th>链接配置</th><th>充值面板</th><th>链接状态</th></tr></thead><tbody id="links"></tbody></table></div><div class="paging">10条/页　　 ‹　 <b>1</b>　 ›　 <span id="count"></span></div></section></main></div>
+<dialog id="panel" aria-labelledby="title"><div class="frame"><header class="titlebar"><h1 id="title">配置充值产品</h1><button class="x" aria-label="关闭" data-do="close">×</button></header>
+<div class="body"><span class="sectionlabel">链接名称</span><div class="linkrow"><span id="linkTitle"></span><select id="importer" aria-label="导入模板"></select></div>
+<div class="tplrow"><label for="activeTpl">充值模板</label><select id="activeTpl"></select><button class="textbtn" data-do="pick">选择模板</button><button class="textbtn" data-do="copy">复制后调整</button></div>
+<span class="sectionlabel">面板配置</span><div id="audiences" class="chipgroup audiences" aria-label="面板配置"></div>
+<div id="contents"></div></div><footer class="foot"><small id="note" role="status">保存后仅应用到当前链接</small><button data-do="close">取消</button><button class="primary" data-do="save">保存</button></footer></div></dialog>
+<dialog class="secondary" id="chooser" aria-labelledby="chooseTitle"><h2 id="chooseTitle"></h2><div class="choices" id="choices"></div><div class="foot"><small></small><button data-do="dismiss">取消</button></div></dialog>
+<output id="toast" class="toast" hidden></output>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const links=[
+ [650,'HY-20261126-假离婚协议-WW-VC_+8/直客1户','I Signed His Fake Divorce and Made It Final'],
+ [644,'HY-20261126-假离婚协议-T1-VC_-5/2户','I Signed His Fake Divorce and Made It Final'],
+ [642,'FB-11.26-The Day I Left, the World Fell Apart (706)-ID695-37595-XiaoWang','The Day I Left, the World Fell Apart']];
+const products=[
+ ['week','会员产品','$11.99 = 7天会员（自动续费）','$21.99','👑 New User Offer'],
+ ['month','会员产品','$19.99 = 30天会员（自动续费）','$39.99','🔥 Most Popular'],
+ ['quarter','会员产品','$39.99 = 91天会员（自动续费）','$79.99','🔥 Most Popular'],
+ ['year','会员产品','$89.99 = 365天会员（自动续费）','$179.99','💎 Best Value'],
+ ['series','单本解锁产品','$19.99 = 解锁单本短剧全章','',''],
+ ['seriesPromo','单本解锁产品','$9.99 = 解锁单本短剧全章','','🔥 Most Popular']];
+const catalog=new Map(products.map(p=>[p[0],p]));
+const clone=x=>JSON.parse(JSON.stringify(x));
+const audienceNames={general:'通用面板',unpaid:'未付费用户',paid:'已付费用户'};
+function items(ids){return ids.map(id=>({id,label:catalog.get(id)[4],scope:id==='series'?'其余剧目':id==='seriesPromo'?'当前链接剧目':'全部剧目'}))}
+const standard={name:'标准会员模板',panels:{general:items(['week','month','quarter','year','series']),paid:items(['week','month','quarter','year','series'])}};
+const templates={standard,weekly:{name:'周会员推广模板',panels:{general:items(['week','month','series'])}},single:{name:'单剧解锁模板',panels:{general:items(['seriesPromo','week'])}}};
+const keyPrefix='jd-h5:promotion-panel-v2:';
+let activeLink,draft,audience,editing,choiceKind,timer;
+function stored(id){try{const x=JSON.parse(localStorage.getItem(keyPrefix+id));if(x&&x.panels&&Array.isArray(x.panels.general))return x;}catch{}return {...clone(standard),name:'当前链接配置'};}
+function renderLinks(){const rows=links.filter(l=>l[1].toLowerCase().includes($('nameFilter').value.trim().toLowerCase())&&l[2].toLowerCase().includes($('dramaFilter').value.trim().toLowerCase()));
+ $('links').innerHTML=rows.map(([id,name,drama])=>`<tr><td class="center">${id}</td><td class="name">${esc(name)}</td><td>facebook · referral_link_id=${id}</td><td>英语（en）</td><td>跳转页面：播放页<br>跳转短剧：${esc(drama)} · 第 1 集</td><td><button class="tiny" data-open="${id}">查看面板</button></td><td class="status">● 投放中</td></tr>`).join('')||'<tr><td colspan="7" class="center">暂无匹配的推广链接</td></tr>';
+ $('count').textContent='共 '+rows.length+' 条';}
+function openPanel(id){activeLink=links.find(l=>l[0]===id);if(!activeLink)return;draft=stored(id);audience='paid';editing=false;$('linkTitle').textContent=activeLink[1]+'　（'+id+'）';render();$('panel').showModal();}
+function options(first){return '<option value="">'+esc(first)+'</option>'+Object.entries(templates).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join('');}
+function selectTemplate(key,copy){if(!templates[key])return;draft=clone(templates[key]);editing=copy;if(copy)draft.name+=' · 链接副本';render();}
+function panelItems(){return draft.panels[audience]??draft.panels.general}
+function writable(){return draft.panels[audience]??=(clone(draft.panels.general))}
+function render(){
+ $('activeTpl').innerHTML=options(draft.name);$('importer').innerHTML=options('请选择导入模板');
+ $('audiences').innerHTML=Object.entries(audienceNames).map(([k,v])=>`<button class="${audience===k?'on':''}" aria-pressed="${audience===k}" data-aud="${k}">${v}</button>`).join('');
+ const inherited=!draft.panels[audience];const rows=panelItems();
+ const hint=inherited?'<p class="hint">此人群沿用通用面板。</p>':'';
+ $('contents').innerHTML=hint+(editing?editor(rows):`<table class="details"><thead><tr><th>产品类型</th><th>充值产品</th><th>产品标签</th><th>展示范围</th></tr></thead><tbody>${rows.map(x=>{
+ const p=catalog.get(x.id);return `<tr><td>${p[1]}</td><td class="offer"><b>${p[2]}</b>${p[3]?'<div class="sub">原价: '+p[3]+'</div>':''}</td><td>${esc(x.label)||'—'}</td><td>${esc(x.scope)}</td></tr>`}).join('')}</tbody></table>`);
+ $('note').textContent='保存后仅应用到当前链接';}
+function editor(rows){return `<div class="editbar"><b>${audienceNames[audience]}</b>${audience!=='general'&&draft.panels[audience]?'<button class="textbtn" data-do="inherit">沿用通用面板</button>':''}<button class="textbtn" data-do="add">＋ 添加产品</button></div><ul class="editlist">${rows.map((x,i)=>{
+ const p=catalog.get(x.id);return `<li><div class="product"><b>${p[2]}</b><div class="sub">${p[1]}</div></div><input aria-label="产品标签" maxlength="60" data-label="${i}" value="${esc(x.label)}" placeholder="产品标签">${p[1]==='单本解锁产品'?`<select aria-label="展示范围" data-scope="${i}">${['其余剧目','当前链接剧目'].map(v=>`<option ${v===x.scope?'selected':''}>${v}</option>`).join('')}</select>`:''}
+ <button aria-label="上移" data-move="-1" data-i="${i}" ${i===0?'disabled':''}>↑</button><button aria-label="下移" data-move="1" data-i="${i}" ${i===rows.length-1?'disabled':''}>↓</button><button data-remove="${i}">移除</button></li>`}).join('')}</ul>`;}
+function choose(kind){choiceKind=kind;const add=kind==='add';$('chooseTitle').textContent=add?'添加充值产品':'选择充值模板';
+ $('choices').innerHTML=add?products.filter(p=>!panelItems().some(r=>r.id===p[0])).map(p=>`<button data-choice="${p[0]}">${p[2]}</button>`).join('')||'已添加全部产品。':Object.entries(templates).map(([id,t])=>`<button data-choice="${id}">${t.name}</button>`).join('');
+ $('chooser').showModal();}
+function save(){
+ for(const [a,rows] of Object.entries(draft.panels)){const scopes=rows.filter(x=>catalog.get(x.id)[1]==='单本解锁产品').map(x=>x.scope);
+ if(!rows.length||new Set(scopes).size!==scopes.length){$('note').textContent=audienceNames[a]+(!rows.length?'至少需要一个产品':'的单本解锁产品展示范围重复');return;}}
+ try{localStorage.setItem(keyPrefix+activeLink[0],JSON.stringify(draft));}catch{$('note').textContent='浏览器无法保存，请检查存储权限';return;}
+ $('panel').close();$('toast').textContent='已保存 '+activeLink[0]+' 号链接的充值配置';$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true},2300);}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.open){openPanel(+d.open);return}if(d.aud){audience=d.aud;render();return}
+ if(d.choice){$('chooser').close();if(choiceKind==='add'){writable().push(items([d.choice])[0]);render()}else selectTemplate(d.choice,false);return}
+ if(d.remove!==undefined){writable().splice(+d.remove,1);render();return}
+ if(d.move){const list=writable(),i=+d.i,j=i+ +d.move;if(j>=0&&j<list.length)[list[i],list[j]]=[list[j],list[i]];render();return}
+ switch(d.do){case 'pick':choose('pick');break;case 'add':choose('add');break;case 'dismiss':$('chooser').close();break;case 'close':$('panel').close();break;case 'save':save();break;case 'inherit':delete draft.panels[audience];render();break;case 'copy':if(!editing){editing=true;draft.name='当前链接配置 · 副本';render()}break;}});
+document.addEventListener('input',e=>{if(e.target.dataset.label!==undefined)writable()[+e.target.dataset.label].label=e.target.value;});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='activeTpl'||t.id==='importer')selectTemplate(t.value,t.id==='importer');if(t.dataset.scope!==undefined)writable()[+t.dataset.scope].scope=t.value;});
+$('search').onsubmit=e=>{e.preventDefault();renderLinks()};$('search').onreset=()=>setTimeout(renderLinks);
+renderLinks();openPanel(650);
+</script></body></html>

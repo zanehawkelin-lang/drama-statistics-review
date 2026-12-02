@@ -85,4 +85,81 @@ test('每个已选 PSP 需要明确关联收款账户',()=>{
   const out=M.checkSkuPayment(M.seed(),'mini-500',['waffo','subotiz'],['waffo-main']);
   assert.ok(out.issues.some(x=>x.includes('Subotiz 尚未关联收款账户')));
 });
+const gift = (fields={}) => ({site:'dv',name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200},...fields});
+const standardTemplate = (skus, fields={}) => ({id:'test-standard',site:'dv',name:'活动模板',version:'V1',sourceId:'',skus,recommendedSku:'',...fields});
+
+test('新 SKU 直接保存为商品，价格和到账权益明确', ()=>{
+  const result=M.checkSkuSave(M.seed(),gift());
+  assert.deepEqual(result.issues,[]);
+  const saved=M.get(result.next.skus,result.id);
+  assert.equal(saved.code,'SKU-0001');
+  assert.ok(!Object.hasOwn(saved,'status'));
+  assert.equal(saved.price,9.99);
+  assert.equal(saved.originalPrice,12.99);
+  assert.equal(saved.rights,'1,200 金币');
+  assert.deepEqual(result.next.skuPSPs[saved.id],[]);
+  assert.ok(M.checkSkuSave(result.next,gift({price:9.999})).issues.length);
+  assert.ok(M.checkSkuSave(result.next,gift({originalPrice:6.99})).issues.length);
+});
+test('本站商品配置可用收款账户后可以直接保存到模板', ()=>{
+  const saved=M.checkSkuSave(M.seed(),gift());
+  assert.ok(M.checkTemplateSave(saved.next,standardTemplate([saved.id])).issues.some(x=>x.includes('收款账户')));
+  assert.ok(M.checkTemplateSave(saved.next,standardTemplate(['lumi-600'])).issues.some(x=>x.includes('本站')));
+  const configured=M.checkSkuPayment(saved.next,saved.id,['waffo'],['waffo-main']);
+  assert.deepEqual(configured.issues,[]);
+  assert.deepEqual(M.checkTemplateSave(configured.next,standardTemplate([saved.id])).issues,[]);
+  assert.deepEqual(configured.next.globalDefault,saved.next.globalDefault);
+});
+test('复制到新站点时重新生成 SKU 并让账户关联从空开始', ()=>{
+  const d=M.seed(),source=M.get(d.skus,'dv-500');
+  const copied=M.checkSkuSave(d,{...source,id:'',site:'lumi',name:'QuikDrama 金币副本'});
+  assert.deepEqual(copied.issues,[]);
+  const sku=M.get(copied.next.skus,copied.id);
+  assert.equal(sku.site,'lumi');
+  assert.ok(!Object.hasOwn(sku,'status'));
+  assert.notEqual(sku.code,source.code);
+  assert.deepEqual(copied.next.skuPSPs[sku.id],[]);
+  assert.ok(copied.next.accounts.every(a=>!a.supports.includes(sku.id)));
+});
+test('会员取指定站点的已有权益和交易能力', ()=>{
+  const d=M.seed(),fields=gift({kind:'membership',name:'VIP',benefit:{memberId:'site-vip'}});
+  const saved=M.checkSkuSave(d,fields);
+  assert.equal(M.get(saved.next.skus,saved.id).type,'subscription');
+  assert.ok(M.checkSkuSave(d,{...fields,site:'mini'}).issues.some(x=>x.includes('本站已有')));
+  assert.ok(M.checkSkuPayment(saved.next,saved.id,['latipay'],['latipay-main']).issues.some(x=>x.includes('自动续费')));
+});
+test('模板组合需要同一个账户支持全部商品', ()=>{
+  const restricted=M.checkSkuPayment(M.seed(),'dv-1200',['latipay'],['latipay-main']);
+  assert.deepEqual(restricted.issues,[]);
+  assert.ok(M.checkTemplateSave(restricted.next,standardTemplate(['dv-1200','dv-vip'])).issues.some(x=>x.includes('同一个')));
+});
+test('在用模板改商品必须兼容已有链接的收款账户', ()=>{
+  const d=M.seed(),t=M.get(d.templates,'dv-coins');
+  const next=M.checkTemplateSave(d,{...t,skus:['dv-500','dv-vip'],recommendedSku:''});
+  assert.ok(next.issues.some(x=>x.includes('TideWatch · 金币专属')));
+  assert.deepEqual(t.skus,['dv-500','dv-1200']);
+});
+test('在用 SKU 保持原售价和可用收款关系', ()=>{
+  const d=M.seed(),sku=M.get(d.skus,'dv-1200');
+  assert.ok(M.checkSkuSave(d,{...sku,price:8.99}).issues.some(x=>x.includes('复制 SKU')));
+  assert.ok(M.checkSkuPayment(d,sku.id,[],[]).issues.some(x=>x.includes('TideWatch · 金币专属')));
+  M.get(d.links,'demo-1004').enabled=false;
+  const cleared=M.checkSkuPayment(d,sku.id,[],[]);
+  assert.deepEqual(cleared.issues,[]);
+  assert.equal(M.skuAccounts(cleared.next,sku).length,0);
+  assert.ok(M.checkSkuPayment(d,'dv-500',[],[]).issues.some(x=>x.includes('默认面板')));
+});
+test('按 SKU 售价下单，记录整剧、权益与实际收款账户', ()=>{
+  const draft=M.checkSkuSave(M.seed(),gift({kind:'drama',name:'整剧解锁',benefit:{mode:'current'}}));
+  const paid=M.checkSkuPayment(draft.next,draft.id,['waffo'],['waffo-main']);
+  const t=standardTemplate([draft.id]);
+  const saved=M.checkTemplateSave(paid.next,t);
+  const o=M.snapshot(saved.next,{...form(),template:t.id},draft.id,'2026-11-23','银行卡').order;
+  assert.equal(o.skuId,draft.id);
+  assert.equal(o.amount,9.99);
+  assert.equal(o.drama,'The Hidden Heiress');
+  assert.deepEqual(o.benefit,{mode:'current'});
+  assert.equal(o.accountId,'waffo-main');
+});
+
 console.log(`通过 ${checks} 项业务规则检查`);

@@ -5,7 +5,7 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const code = ['../model.js', 'report-model.js'].map(f => readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
-const api = vm.runInNewContext(code + '\n({groupDates, pointForDay, sumRows, csvMatrix, generateScopeFacts, firstRenewalRate, firstRenewalLabel, dateNumber, reportMetrics, platforms, applications})');
+const api = vm.runInNewContext(code + '\n({groupDates, pointForDay, sumRows, csvMatrix, generateScopeFacts, firstRenewalRate, firstRenewalLabel, dateNumber, reportDays, reportMetrics, platforms, applications})');
 const facts = [
   {date:'2026-12-01', platform:'Facebook', application:'Dramuzi', cost:1000, users:2, days:[[500,0,0,0],[500,0,0,0],[1000,0,0,0]]},
   {date:'2026-12-01', platform:'Snapchat', application:'Dramuzi', cost:4000, users:4, days:[[0,1000,0,0],[0,1600,0,0],[0,2500,0,0]]},
@@ -90,6 +90,34 @@ const mixedCsv = api.csvMatrix(renewalRows, {...renewalFilter, metrics:api.repor
 assert.equal(mixedCsv[0].filter(name => name.includes('首次续订率')).length, 1);
 assert.ok(mixedCsv[0].includes('Day1 ROI'));
 assert.equal(api.csvMatrix([], renewalFilter).length, 1);
+
+// Adjacent acquisition dates have different observation windows on the same cutoff.
+const windowFact = (date, count, cost, dailyIncome) => ({
+  date, platform:'Facebook', application:'Dramuzi', users:10, cost,
+  days:Array.from({length:count}, (_,i) => [dailyIncome * (i + 1),0,0,0])
+});
+const windowFilter = {...defaults, start:'2026-09-05', end:'2026-09-06', metrics:['roi','growth']};
+const windowRows = api.groupDates([
+  windowFact('2026-09-05',90,10000,125),
+  windowFact('2026-09-06',89,20000,100)
+], windowFilter);
+const days = Array.from({length:90}, (_,i) => i + 1);
+assert.deepEqual(Array.from(api.reportDays), days);
+assert.equal(windowRows[0].period, 80);
+const windowTotals = api.sumRows(windowRows);
+const windowCsv = api.csvMatrix(windowRows, windowFilter);
+assert.deepEqual(Array.from(windowCsv[0].filter(col => col.endsWith(' ROI'))), days.map(day => 'Day' + day + ' ROI'));
+for (const day of days) {
+  const index = windowCsv[0].indexOf('Day' + day + ' ROI');
+  const expectedCost = day === 90 ? 10000 : 30000;
+  const expectedRevenue = day * (day === 90 ? 125 : 225);
+  assert.equal(windowTotals.points.get(day).cost, expectedCost);
+  assert.equal(windowTotals.points.get(day).revenue, expectedRevenue);
+  assert.equal(windowCsv.at(-1)[index], (expectedRevenue / expectedCost * 100).toFixed(2) + '%');
+}
+assert.equal(api.pointForDay(windowRows[0],8).growth,125);
+assert.equal(windowCsv[2][windowCsv[0].indexOf('Day90 ROI')],'');
+assert.equal(windowCsv[1][windowCsv[0].indexOf('Day90 ROI')],'112.50%');
 
 const demo = api.generateScopeFacts();
 assert.equal(new Set(demo.map(f=>[f.date,f.platform,f.application].join('|'))).size,demo.length);

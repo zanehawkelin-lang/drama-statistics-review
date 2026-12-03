@@ -27,7 +27,7 @@
 #roi-app #pending { flex: none; color: #80570c; font-size: 12px; }
 #roi-app .table-tools { flex: none; gap: 8px; }
 #roi-app #results { text-align: center; }
-#roi-app .table-scroll { border: 0; border-radius: 10px 10px 0 0; scrollbar-color: #c0c6cf #f9fafb; }
+#roi-app .table-scroll { border: 0; border-radius: 10px 10px 0 0; scrollbar-color: #c0c6cf #f9fafb; scroll-padding-inline: 114px 12px; }
 #roi-app #results :is(th,td) { border-right: 0; padding: 10px 13px; }
 #roi-app #results th { height: 46px; background: #f8f9fb; border-bottom-color: #edf0f4; color: #6b7078; }
 #roi-app #results td { vertical-align: middle; color: #515760; font-size: 14px; line-height: 22px; border-bottom-color: #eaedf2; }

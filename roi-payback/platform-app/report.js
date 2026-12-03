@@ -138,7 +138,9 @@
     const height = panel.offsetHeight;
     const fitsBelow = anchor.bottom + height + margin * 2 <= window.innerHeight;
     const top = fitsBelow ? anchor.bottom + margin : Math.max(margin, Math.min(anchor.top - height - margin, window.innerHeight - height - margin));
-    panel.style.left = Math.max(margin, Math.min(anchor.left, window.innerWidth - panel.offsetWidth - margin)) + 'px';
+    const rightLimit = window.innerWidth - panel.offsetWidth - margin;
+    const left = panel === helpPanel && anchor.left > rightLimit ? anchor.right - panel.offsetWidth : anchor.left;
+    panel.style.left = Math.max(margin, Math.min(left, rightLimit)) + 'px';
     panel.style.top = top + 'px';
   }
   function positionPanel() {
@@ -392,6 +394,13 @@
     sort = key; page = 1; sortRows(); renderTable();
     $('table-head').querySelector('[data-sort="' + key + '"]').focus({preventScroll: true});
   };
+  $('table-head').addEventListener('focusin', event => {
+    const button = event.target.closest('button');
+    if (!button || button.closest('.pin-date') || !button.matches(':focus-visible')) return;
+    const dateEdge = $('table-head').querySelector('.pin-date').getBoundingClientRect().right;
+    const overlap = dateEdge + 4 - button.getBoundingClientRect().left;
+    if (overlap > 0) $('table-scroll').scrollLeft -= overlap;
+  });
   $('previous').onclick = () => { page--; renderTable(); };
   $('next').onclick = () => { page++; renderTable(); };
   $('page-buttons').onclick = event => { const btn = event.target.closest('[data-page]'); if (btn) { page = Number(btn.dataset.page); renderTable(); } };

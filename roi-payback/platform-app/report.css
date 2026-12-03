@@ -40,7 +40,7 @@
 #roi-app #results .recovering { font-size: 13px; white-space: normal; }
 #roi-app #results .first-payback .metric-line[data-metric=roi] { color: #236747; font-weight: 600; }
 #roi-app #table-summary td { position: static; background: #f5f7fa; color: #444e60; box-shadow: none; }
-#roi-app #table-summary td.pin-date { position: sticky; }
+#roi-app #table-summary td.pin-date { position: sticky; bottom: auto; }
 #roi-app #table-empty p { margin: 5px 0 12px; }
 #roi-app .scope-description { margin: 0 0 12px; font-size: 13px; color: #52637a; overflow-wrap: anywhere; }
 #roi-app #trend { width: min(780px, 90vw); }

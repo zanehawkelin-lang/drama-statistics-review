@@ -20,44 +20,19 @@
 #roi-app .choice-panel .pop-footer { padding-top: 6px; margin-top: 5px; flex: none; }
 #roi-app .date-presets { display: flex; gap: 6px; margin-top: 12px; }
 #roi-app .date-presets button { font-size: 13px; }
-#roi-app .acquired-date { display: flex; align-items: center; gap: 5px; }
-#roi-app .acquired-date .date-step { width: 28px; height: 28px; flex: none; }
-#roi-app .date-step i { width: 12px; height: 12px; }
-#roi-app .date-modes { display: inline-flex; padding: 2px; border: 1px solid #dce2eb; border-radius: 7px; background: #f5f7fb; }
-#roi-app .date-modes button { height: 26px; padding: 0 11px; border: 0; border-radius: 5px; background: transparent; font-size: 13px; }
-#roi-app .date-modes button[aria-pressed=true] { background: #fff; color: #2462c5; box-shadow: 0 1px 3px #1b365021; font-weight: 600; }
-#roi-app #single-fields { grid-template-columns: 1fr; }
 #roi-app .toolbar { gap: 14px; padding-bottom: 19px; min-width: 0; }
-#roi-app .day-browser { flex: none; display: flex; align-items: center; gap: 9px; }
-#roi-app .day-browser label { color: #4a505a; font-weight: 600; }
-#roi-app .day-switch { display: flex; align-items: center; border: 1px solid #d6dce6; border-radius: 7px; background: white; }
-#roi-app .day-switch button { width: 29px; height: 28px; padding: 0; border: 0; border-radius: 6px; }
-#roi-app .day-switch button i { width: 13px; height: 13px; }
-#roi-app #day-window { width: 127px; height: 28px; padding-left: 9px; padding-right: 21px; border: 0; border-radius: 0; background-position: right 6px center; color: #34465f; font-weight: 600; }
-#roi-app .report-text { display: flex; min-width: 0; align-items: center; gap: 9px; }
+#roi-app .report-text { display: flex; align-items: center; gap: 9px; }
 #roi-app #sample-note { color: #777c85; font-size: 12px; border-left: 1px solid #d5d9e0; padding-left: 9px; white-space: nowrap; }
-#roi-app .scope-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #426787; }
-#roi-app #applied-scope:empty { display: none; }
+#roi-app .scope-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #426787; }
 #roi-app #pending { flex: none; color: #80570c; font-size: 12px; }
 #roi-app .table-tools { flex: none; gap: 8px; }
 #roi-app #results { text-align: center; }
-#roi-app .table-scroll { border: 0; border-radius: 10px 10px 0 0; scrollbar-color: #c0c6cf #f9fafb; scrollbar-gutter: stable; }
+#roi-app .table-scroll { border: 0; border-radius: 10px 10px 0 0; scrollbar-color: #c0c6cf #f9fafb; }
 #roi-app #results :is(th,td) { border-right: 0; padding: 10px 13px; }
 #roi-app #results th { height: 46px; background: #f8f9fb; border-bottom-color: #edf0f4; color: #6b7078; }
 #roi-app #results td { vertical-align: middle; color: #515760; font-size: 14px; line-height: 22px; border-bottom-color: #eaedf2; }
 #roi-app #results .pin-date { box-shadow: none; }
 #roi-app #results .day-cell { text-align: left; padding-left: 18px; }
-#roi-app #results.compact-fixed :is(th,td) { padding-left: 6px; padding-right: 6px; }
-#roi-app #results.compact-fixed .day-cell { padding-left: 12px; }
-#roi-app .head-date, #roi-app .day-stamp time { color: #687789; font-size: 12px; line-height: 17px; font-weight: 400; font-variant-numeric: tabular-nums; }
-#roi-app .head-date { display: block; }
-#roi-app .day-stamp { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; min-height: 17px; }
-#roi-app .day-stamp span { border-radius: 3px; padding: 0 4px; background: #d7efde; color: #21643d; font-size: 12px; line-height: 17px; font-weight: 600; }
-#roi-app .metric-line[data-metric=roi] { color: #394a61; font-weight: 600; }
-#roi-app #results tbody tr:hover td.first-payback { background: #e5f4e9; }
-#roi-app #detail .mini time, #roi-app #detail .mini small { display: block; }
-#roi-app #detail .mini small { font-size: 12px; color: #657489; }
-#roi-app #detail .detail-hit small { color: #21633c; }
 #roi-app .metric-line { white-space: nowrap; }
 #roi-app .metric-line .metric-name { margin-right: 5px; }
 #roi-app #results .date-detail { color: #475363; }
@@ -81,7 +56,4 @@
 }
 @media (max-width: 1040px) {
   #roi-app #filters { grid-template-columns: minmax(200px,1.5fr) minmax(106px,.85fr) minmax(108px,.9fr) minmax(121px,1fr) auto; gap: 8px; }
-  #roi-app .toolbar { gap: 8px; }
-  #roi-app .report-text .toolbar-note { display: none; }
-  #roi-app #sample-note { padding-left: 0; border-left: none; }
 }

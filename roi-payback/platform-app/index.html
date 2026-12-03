@@ -10,10 +10,9 @@
   <link rel="stylesheet" href="../style.css?v=4515c7c812">
   <script defer src="../model.js?v=b1d5d9f0e0"></script>
   <script defer src="../icons.js"></script>
-  <script defer src="../charts.js?v=77b3242ed1"></script>
-  <link rel="stylesheet" href="report.css?v=24600d4c41">
-  <script defer src="report-model.js?v=c1f0f08c00"></script>
-  <script defer src="report.js?v=b01a80841d"></script>
+  <link rel="stylesheet" href="report.css?v=24ed69f985">
+  <script defer src="report-model.js?v=3e6976a6a1"></script>
+  <script defer src="report.js?v=031e67d789"></script>
 </head>
 <body>
 <div id="roi-app">
@@ -75,7 +74,7 @@
         <div class="report-text"><span class="toolbar-note" id="unit-note">金额单位为 USD，合计仅统计当前页。</span><span id="sample-note">演示数据</span></div>
         <span id="applied-scope" class="scope-note" aria-live="polite"></span>
         <span id="pending" hidden>筛选待搜索</span>
-        <div class="table-tools"><button id="trend-button" type="button"><i data-icon="trend"></i>回收趋势</button><button id="export" type="button" title="导出当前筛选的全部日期"><i data-icon="download"></i>导出</button></div>
+        <div class="table-tools"><button id="export" type="button" title="导出当前筛选的全部日期"><i data-icon="download"></i>导出</button></div>
       </div>
       <section id="rows-view" aria-label="按天统计">
         <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-label="按投放日查看逐日收入，可横向滚动">
@@ -104,12 +103,6 @@
     <div class="pop-footer"><span id="date-hint" role="status"></span><button id="apply-dates" type="button" class="primary">确定</button></div>
   </section>
   <dialog id="detail" class="drawer" aria-labelledby="detail-title"><header class="dialog-heading"><h2 id="detail-title">批次详情</h2><button class="close" data-close aria-label="关闭批次详情"><i data-icon="close"></i>关闭</button></header><div class="dialog-body" id="detail-body"></div></dialog>
-  <dialog id="trend" aria-labelledby="trend-title">
-    <header class="dialog-heading"><h2 id="trend-title">回收趋势</h2><button class="close" data-close aria-label="关闭回收趋势"><i data-icon="close"></i>关闭</button></header>
-    <div class="dialog-body"><div class="trend-controls"><span id="trend-scope" class="scope-note"></span><label>观察窗口 <select id="horizon" class="control"><option value="7">7 天</option><option value="14" selected>14 天</option><option value="30">30 天</option></select></label></div>
-      <div id="trend-stats" class="trend-stats"></div><section class="chart-panel"><div class="chart-heading"><h3>累计回本率</h3><span class="legend"><i></i>回本率<b></b>100% 回本线</span></div><div id="chart"></div><p id="chart-note" class="chart-note"></p></section>
-    </div>
-  </dialog>
   <dialog id="definitions" aria-labelledby="help-title"><header class="dialog-heading"><h2 id="help-title">指标口径</h2><button class="close" data-close aria-label="关闭指标口径"><i data-icon="close"></i>关闭</button></header>
     <dl class="dialog-body"><dt>投放平台与所属应用</dt><dd>平台指广告投放渠道，应用指承接用户的产品。同一项内多选会合并，平台和应用同时选择时取交集。每个演示新增用户只归属于一个投放日、平台和应用。</dd>
       <dt>总 ROI 与 CPA</dt><dd>总 ROI 为所选批次截至观察日的累计充值 ÷ 当日广告消耗。CPA 为当日广告消耗 ÷ 新增用户。投放当天记为 Day1，金额均以 USD 计。</dd>

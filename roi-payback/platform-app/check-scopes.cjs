@@ -5,7 +5,7 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const code = ['../model.js', 'report-model.js'].map(f => readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
-const api = vm.runInNewContext(code + '\n({groupDates, pointForDay, sumRows, matureSeries, csvMatrix, generateScopeFacts, reportMetrics, platforms, applications})');
+const api = vm.runInNewContext(code + '\n({groupDates, pointForDay, sumRows, csvMatrix, generateScopeFacts, reportMetrics, platforms, applications})');
 const facts = [
   {date:'2026-12-01', platform:'Facebook', application:'Dramuzi', cost:1000, users:2, days:[[500,0,0,0],[500,0,0,0],[1000,0,0,0]]},
   {date:'2026-12-01', platform:'Snapchat', application:'Dramuzi', cost:4000, users:4, days:[[0,1000,0,0],[0,1600,0,0],[0,2500,0,0]]},
@@ -38,7 +38,6 @@ assert.equal(totals.cost,2500);
 assert.equal(totals.points.get(1).cost,2500);
 assert.equal(totals.points.get(2).cost,1000);
 assert.equal(totals.points.get(2).growth,0);
-assert.equal(api.matureSeries(subset,3).period,3);
 const csv = api.csvMatrix(subset,{...defaults,...both});
 const d2 = csv[0].indexOf('Day2 增长（USD）');
 assert.equal(csv[1][0],'Facebook');

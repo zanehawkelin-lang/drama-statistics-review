@@ -321,26 +321,10 @@
     showDialog('detail');
     if (btn.dataset.focusDay) $('detail-body').querySelector('.detail-hit')?.scrollIntoView({block:'nearest'});
   };
-  function trendView() {
-    const horizon = Number($('horizon').value);
-    const series = matureSeries(rows,horizon);
-    $('trend-scope').textContent = scopeText(applied);
-    $('trend-scope').title = scopeText(applied);
-    const period = series.period ? '第 ' + series.period + ' 天' : series.count ? '窗口内未回本' : '—';
-    const stats = [['首次回本',period],['完整观察批次',series.count + ' 批'],['批次消耗',currency(series.cost)]];
-    $('trend-stats').innerHTML = stats.map(([k,v]) => '<div><small>' + k + '</small><strong>' + v + '</strong></div>').join('');
-    $('chart-note').textContent = '统计已观察满 ' + horizon + ' 天的批次，按各批次消耗加权。';
-    renderRecoveryChart($('chart'), series, horizon);
-  }
-  function openTrend() { showDialog('trend'); trendView(); }
-  $('trend-button').onclick = openTrend;
-  $('horizon').onchange = trendView;
-  window.addEventListener('resize', () => { if ($('trend').open) trendView(); });
-
   function quickSearch() {
     const queryText = $('search-text').value.trim().toLowerCase();
     const pages = [['ROI数据统计', () => $('pick-platforms').focus()],['投放平台',() => { collapseFilters(false); openPicker('platforms'); }],
-      ['所属应用',() => { collapseFilters(false); openPicker('applications'); }],['回收趋势',openTrend],['指标口径',() => showDialog('definitions')]];
+      ['所属应用',() => { collapseFilters(false); openPicker('applications'); }],['指标口径',() => showDialog('definitions')]];
     const list = $('search-results');
     list.replaceChildren();
     for (const [title, action] of pages) {

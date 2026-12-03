@@ -113,17 +113,6 @@ function sumRows(rows) {
   return total;
 }
 
-function matureSeries(rows, horizon) {
-  const eligible = rows.filter(row => row.values.length >= horizon);
-  const values = Array(horizon).fill(0);
-  let cost = 0;
-  for (const row of eligible) {
-    cost += row.cost;
-    for (let i = 0; i < horizon; i++) values[i] += row.values[i];
-  }
-  return {count: eligible.length, cost, values, period: firstPayback(values, cost, horizon)};
-}
-
 function metricValue(key, point) {
   if (!point) return null;
   if (key === 'growth') return point.growth;

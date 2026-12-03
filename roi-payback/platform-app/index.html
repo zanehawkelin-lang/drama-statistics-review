@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="../style.css?v=4515c7c812">
   <script defer src="../model.js?v=b1d5d9f0e0"></script>
   <script defer src="../icons.js"></script>
-  <link rel="stylesheet" href="report.css?v=d8af7ffefd">
+  <link rel="stylesheet" href="report.css?v=10e79350ca">
   <script defer src="report-model.js?v=58a95bf9b3"></script>
-  <script defer src="report.js?v=f388f4f26e"></script>
+  <script defer src="report.js?v=5c5af3b264"></script>
 </head>
 <body>
 <div id="roi-app">
@@ -104,32 +104,32 @@
   </section>
   <dialog id="detail" class="drawer" aria-labelledby="detail-title"><header class="dialog-heading"><h2 id="detail-title">批次详情</h2><button class="close" data-close aria-label="关闭批次详情"><i data-icon="close"></i>关闭</button></header><div class="dialog-body" id="detail-body"></div></dialog>
   <dialog id="definitions" aria-labelledby="help-title"><header class="dialog-heading"><h2 id="help-title">指标口径</h2><button class="close" data-close aria-label="关闭指标口径"><i data-icon="close"></i>关闭</button></header>
-    <dl class="dialog-body" id="field-dictionary">
-      <dt id="def-date">投放日期</dt><dd>每一行代表在同一天通过投放新增的用户。日期筛选包含开始和结束当天。后续充值和续订都归回原投放日期，可观察到筛选结束日之后。</dd>
-      <dt id="def-metrics">数据筛选</dt><dd>勾选指标后点击「搜索」生效。收入和 ROI 显示在逐日列中，首次续订率单列展示。导出沿用已生效的指标。</dd>
-      <dt id="def-platforms">投放平台</dt><dd>获取用户的广告渠道，如 Facebook、Snapchat。选择多个平台会合并它们的消耗、用户和收入，同时选应用时只统计两者的交集。</dd>
-      <dt id="def-applications">所属应用</dt><dd>用户首次进入的短剧应用，如 Dramuzi。选择多个应用会合并它们的数据。每位新增用户归属于一个投放日期、平台和应用。</dd>
-      <dt id="def-cost">当日消耗</dt><dd>所选平台和应用在该投放日期的广告花费合计，单位为 USD。同一行从 Day1 到 Day90 都用这笔消耗计算回本率。</dd>
-      <dt id="def-users">新增用户</dt><dd>该投放日首次通过所选渠道进入应用的去重用户数，包含付费和未付费用户，每人计一次。</dd>
-      <dt id="def-cpa">CPA</dt><dd>平均获取一名新增用户的成本。<p>CPA = 当日消耗 ÷ 新增用户数，单位为 USD/人。新增用户为 0 时显示「—」。</p></dd>
-      <dt id="def-totalRoi">总 ROI</dt><dd>该行用户截至最近一个已观察日的累计回本率，最长观察到 Day90。<p>总 ROI = 累计充值 ÷ 该投放日消耗 × 100%。消耗为 0 时显示「—」。</p></dd>
-      <dt id="def-period">首次回本</dt><dd>从 Day1 起，累计充值第一次达到或超过投放消耗的天数。未满 90 天且尚未回本时显示「观察中」，满 90 天仍未达到时显示「90 天内未回本」。消耗为 0 时显示「无投放成本」。</dd>
-      <dt id="def-firstRenewal">首次续订率</dt><dd>该投放日新增并购买自动续费会员的用户中，截至数据截止日，首次续费成功人数 ÷ 已到原定首次续费日人数 × 100%。每位用户只计一次。<p>提前取消或扣款失败的人到原定续费日仍计入分母。重试成功后，分子补计回最初的投放日期、平台和应用。已有首购但无人到期显示「待到期」，已到期但无人成功显示 0%，无人首购显示「—」。</p></dd>
-      <dt id="def-observation">观察日</dt><dd>投放当天为 Day1，次日为 Day2，按自然日连续展示至 Day90。已观察天数从投放当天数至报表截止日，最多 90 天。尚未观察到的日期显示「—」。</dd>
-      <dt id="def-growth">增长</dt><dd>该观察日新增的充值金额（USD）。增长 = 本日累计充值 − 前一日累计充值。从 Day2 起展示，已观察且无新增充值时显示 $0.00。</dd>
-      <dt id="def-total">总充值</dt><dd>从 Day1 到当前观察日，这批用户成功支付的累计金额（USD），等于整本购买、金币充值、VIP非订阅充值和 VIP订阅充值四项之和。</dd>
-      <dt id="def-whole">整本购买</dt><dd>从 Day1 到当前观察日，这批用户一次性付费解锁整部剧的累计实付金额（USD）。</dd>
-      <dt id="def-coins">金币充值</dt><dd>从 Day1 到当前观察日，这批用户购买金币充值包的累计实付金额（USD）。</dd>
-      <dt id="def-vip">VIP非订阅充值</dt><dd>从 Day1 到当前观察日，这批用户一次性购买非自动续费 VIP 会员的累计实付金额（USD）。</dd>
-      <dt id="def-sub">VIP订阅充值</dt><dd>从 Day1 到当前观察日，这批用户购买自动续费 VIP 会员的累计实付金额（USD），包含首购及后续成功续费。</dd>
-      <dt id="def-roi">ROI（逐日累计回本率）</dt><dd>截至该观察日的累计充值 ÷ 该投放日消耗 × 100%。达到 100% 表示累计充值已覆盖投放消耗。消耗为 0 时显示「—」。</dd>
-      <dt id="def-dayAmount">当日充值</dt><dd>这批用户在该观察日成功支付的充值金额（USD）。Day1 取当天全部充值，此后取本日累计充值减去前一日累计充值。</dd>
-      <dt id="def-summary">本页合计与导出</dt><dd>本页合计汇总当前页。各 Day 只纳入已观察到该日的投放日期。ROI 用充值合计除以消耗合计，CPA 用消耗合计除以新增用户合计，首次续订率用成功总人数除以到期总人数。首次回本按投放日期分别计算。<p>导出覆盖已搜索范围的全部页，并附筛选合计。所有金额和人数均为演示数据。</p></dd>
-    </dl>
+    <ul class="dialog-body" id="field-dictionary">
+      <li id="def-date">投放日期 = 用户首次通过投放进入应用的日期</li>
+      <li id="def-metrics">展示指标 = 已勾选并应用的指标</li>
+      <li id="def-platforms">投放平台 = 新增用户归属的广告渠道</li>
+      <li id="def-applications">所属应用 = 用户新增时进入的应用</li>
+      <li id="def-cost">当日消耗 = 所选平台和应用在投放当日的广告花费之和</li>
+      <li id="def-users">新增用户数 = 该投放日新增用户的去重人数</li>
+      <li id="def-cpa">CPA = 投放当日消耗 ÷ 新增用户数</li>
+      <li id="def-totalRoi">总 ROI = 截至最近已观察日的累计充值（最多 90 天）÷ 投放当日消耗 × 100%</li>
+      <li id="def-period">首次回本天数 = 累计回本率首次 ≥ 100% 的观察日序号</li>
+      <li id="def-firstRenewal">首次续订率 = 首续扣款成功人数 ÷ 已到首次续费日的自动续费会员人数 × 100%</li>
+      <li id="def-observation">观察日序号 = 观察日期 − 投放日期 + 1</li>
+      <li id="def-growth">增长 = 当日累计充值 − 前一日累计充值（Day2 起）</li>
+      <li id="def-total">总充值 = 整本购买 + 金币充值 + VIP非订阅充值 + VIP订阅充值</li>
+      <li id="def-whole">整本购买 = 截至观察日整部剧一次性解锁的实付金额之和</li>
+      <li id="def-coins">金币充值 = 截至观察日购买金币的实付金额之和</li>
+      <li id="def-vip">VIP非订阅充值 = 截至观察日一次性购买 VIP 的实付金额之和</li>
+      <li id="def-sub">VIP订阅充值 = 截至观察日的订阅首购实付总额 + 续费实付总额</li>
+      <li id="def-roi">DayN 累计回本率 = 截至 DayN 的累计充值 ÷ 投放当日消耗 × 100%</li>
+      <li id="def-dayAmount">当日充值 = 该观察日成功充值的金额之和</li>
+      <li id="def-summary">本页 DayN 回本率 = 本页各行的 DayN 累计充值之和 ÷ 已到 DayN 的各行投放消耗之和 × 100%</li>
+    </ul>
   </dialog>
-  <section id="field-help" class="floating" role="dialog" aria-labelledby="field-help-title" hidden>
-    <header><h3 id="field-help-title"></h3><button id="field-help-close" type="button" aria-label="关闭字段说明">×</button></header>
-    <div id="field-help-body" tabindex="0"></div>
+  <section id="field-help" class="floating" role="dialog" aria-label="字段公式" aria-describedby="field-help-body" hidden>
+    <div id="field-help-body"></div>
+    <button id="field-help-close" type="button" aria-label="关闭字段说明">×</button>
   </section>
   <dialog id="quick-search" class="quick-search" aria-labelledby="quick-title"><header class="dialog-heading"><h2 id="quick-title">搜索报表和菜单</h2><button class="close" data-close aria-label="关闭搜索"><i data-icon="close"></i>关闭</button></header><div class="dialog-body"><input id="search-text" type="search" class="control" placeholder="输入菜单或报表名称" aria-label="搜索关键字"><div id="search-results"></div></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>

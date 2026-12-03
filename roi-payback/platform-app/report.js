@@ -50,33 +50,15 @@
     closeHelp();
     const key = trigger.dataset.help;
     const body = $('field-help-body');
-    if (key.startsWith('day-')) {
-      const day = Number(key.slice(4));
-      $('field-help-title').textContent = 'Day' + day + ' 口径';
-      const when = day === 1 ? '投放当天' : '投放日期后的第 ' + (day - 1) + ' 个自然日';
-      const growth = day === 1 ? 'Day1 的充值计入总充值，增长从 Day2 开始展示。'
-        : '当日增长 = Day' + day + ' 累计充值 − Day' + (day - 1) + ' 累计充值。';
-      const otherMetrics = selectedDayMetrics(applied.metrics).filter(metric => metric !== 'roi');
-      const definitions = otherMetrics.map(metric => {
-        const term = $('def-' + metric);
-        const definition = metric === 'growth' ? growth : term.nextElementSibling.innerHTML;
-        return '<dt>' + term.textContent + '</dt><dd>' + definition + '</dd>';
-      }).join('');
-      body.innerHTML = '<p>Day' + day + ' 是' + when + '。</p><p>累计回本率 = 截至 Day' + day +
-        ' 的累计充值 ÷ 该投放日消耗 × 100%。达到 100% 即回本。</p><p>尚未观察到 Day' + day +
-        ' 时显示「—」。本列合计只统计已观察到 Day' + day + ' 的投放日期。</p>' +
-        (definitions ? '<dl>' + definitions + '</dl>' : '');
-    } else {
-      const term = $('def-' + key);
-      $('field-help-title').textContent = term.textContent;
-      body.innerHTML = term.nextElementSibling.innerHTML;
-    }
+    const day = key.startsWith('day-') ? 'Day' + key.slice(4) : '';
+    const formula = $('def-' + (day ? 'roi' : key)).textContent;
+    body.textContent = day ? formula.replaceAll('DayN', day) : formula;
     const host = trigger.closest('dialog') || root;
     if (helpPanel.parentElement !== host) host.append(helpPanel);
     helpTrigger = trigger;
     trigger.setAttribute('aria-expanded','true');
     helpPanel.hidden = false;
-    body.scrollTop = 0;
+    helpPanel.scrollTop = 0;
     positionPanel();
     $('field-help-close').focus({preventScroll:true});
   }

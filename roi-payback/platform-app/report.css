@@ -40,15 +40,12 @@
 #roi-app .field-question:hover, #roi-app .field-question[aria-expanded=true] { background: #e7effd; color: #245db5; }
 #roi-app .metric-option { display: flex; align-items: center; gap: 4px; padding-right: 3px; }
 #roi-app .metric-option label { flex: 1; }
-#roi-app #field-help { display: flex; flex-direction: column; width: 354px; z-index: 20; padding: 0; overflow: hidden; text-align: left; }
-#roi-app #field-help header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px 8px 15px; border-bottom: 1px solid #e5e9ee; }
-#roi-app #field-help-title { margin: 0; color: #252d38; font-size: 15px; }
-#roi-app #field-help-close { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #596574; font-size: 20px; }
+#roi-app #field-help { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(460px, calc(100vw - 16px)); z-index: 20; padding: 8px 9px 8px 13px; text-align: left; }
+#roi-app #field-help-close { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #596574; font-size: 18px; }
 #roi-app #field-help-close:hover { background: #f0f4f9; }
-#roi-app #field-help-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 11px 15px 14px; color: #374250; font-size: 14px; font-weight: 400; line-height: 1.65; }
-#roi-app #field-help-body dt { margin: 9px 0 2px; color: #2f3a48; font-weight: 600; }
-#roi-app #field-help-body dd { margin: 0; }
-#roi-app #field-help-body p + p, #roi-app #field-help-body > p:not(:first-child), #roi-app #field-dictionary dd p { margin-top: 6px; }
+#roi-app #field-help-body { min-width: 0; color: #374250; font-size: 14px; font-weight: 400; line-height: 1.55; }
+#roi-app #field-dictionary { list-style: none; margin: 0; color: #374250; }
+#roi-app #field-dictionary li + li { margin-top: 9px; }
 #roi-app .metric-line { white-space: nowrap; }
 #roi-app .metric-line .metric-name { margin-right: 5px; }
 #roi-app #results .date-detail { color: #475363; }

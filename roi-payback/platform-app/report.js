@@ -179,6 +179,7 @@
     if (sort === 'date') return dateNumber(row.date);
     if (sort === 'roi') return row.cost ? row.revenue / row.cost : null;
     if (sort === 'cpa') return row.users ? row.cost / row.users : null;
+    if (sort === 'firstRenewal') return firstRenewalRate(row);
     if (sort.startsWith('day-')) {
       const point = pointForDay(row, Number(sort.slice(4)));
       return point?.cost ? point.revenue / point.cost : null;
@@ -193,10 +194,10 @@
     });
   }
   function cpa(row) { return row.users ? '$' + (row.cost / 100 / row.users).toFixed(3) : '—'; }
-  function metricCell(point) {
+  function metricCell(point, dailyMetrics) {
     if (!point) return '—';
     const lines = [];
-    for (const key of applied.metrics) {
+    for (const key of dailyMetrics) {
       const value = metricValue(key, point);
       if (key === 'growth' && value == null) continue;
       const text = key === 'roi' ? percent(point.revenue, point.cost) : currency(value);
@@ -204,37 +205,51 @@
     }
     return lines.join('') || '—';
   }
-  function tableRow(row, footer = false) {
+  function renewalCell(row) {
+    const rate = firstRenewalLabel(row);
+    if (!row.firstSubscribers) return '<td title="暂无首购自动续费会员">' + rate + '</td>';
+    const note = row.renewalDue
+      ? '<span>' + row.renewalSuccess.toLocaleString('en-US') + ' 人首续成功</span> / <span>' + row.renewalDue.toLocaleString('en-US') + ' 人已到首次续费日</span>'
+      : row.firstSubscribers.toLocaleString('en-US') + ' 人已首购';
+    return '<td>' + (row.renewalDue ? '<strong class="renewal-rate">' + rate + '</strong>' : rate) +
+      '<small class="renewal-counts">' + note + '</small></td>';
+  }
+  function tableRow(row, display, footer = false) {
     const prefix = footer ? '本页合计' : '<button class="date-detail" data-detail="' + row.date + '">' + row.date + '</button>';
     const period = footer ? '<span title="回本天数按每个投放日分别计算">—</span>' :
       '<button class="' + (row.period ? 'payback-link' : 'date-detail recovering') + '" data-detail="' + row.date + '" data-focus-day="' +
       (row.period || '') + '" title="查看已观察 ' + row.values.length + ' 天的逐日明细">' + recoveryLabel(row) + '</button>';
     let html = '<td class="pin-date">' + prefix + '</td><td>' + currency(row.cost) + '</td><td>' + row.users.toLocaleString('en-US') +
       '</td><td>' + cpa(row) + '</td><td>' + percent(row.revenue, row.cost) + '</td><td>' + period + '</td>';
-    for (const day of reportDays) {
+    if (display.withRenewal) html += renewalCell(row);
+    for (const day of display.days) {
       const point = footer ? row.points.get(day) : pointForDay(row, day);
       const hit = !footer && day === row.period;
       html += '<td class="day-cell' + (hit ? ' first-payback' : '') + (point ? '' : ' future') + '"' +
-        (point ? '' : ' title="尚未观察到 Day' + day + '"') + '>' + metricCell(point) + '</td>';
+        (point ? '' : ' title="尚未观察到 Day' + day + '"') + '>' + metricCell(point, display.dailyMetrics) + '</td>';
     }
     return '<tr>' + html + '</tr>';
   }
   function renderTable() {
-    const dayWidth = applied.metrics.some(m => m === 'sub' || m === 'vip') ? 220 : 170;
-    const cols = [...fixedColumns, ...reportDays.map(day => ({id:'day-' + day, title:'Day' + day, width: dayWidth}))];
+    const dailyMetrics = selectedDayMetrics(applied.metrics);
+    const display = {dailyMetrics, days: dailyMetrics.length ? reportDays : [], withRenewal: applied.metrics.includes('firstRenewal')};
+    const dayWidth = dailyMetrics.some(m => m === 'sub' || m === 'vip') ? 220 : 170;
+    const cols = [...fixedColumns];
+    if (display.withRenewal) cols.push({id:'firstRenewal', title:metricLabels.firstRenewal, width:224, hint:'首续成功人数 ÷ 已到首次续费日人数，按用户的投放日期归属'});
+    cols.push(...display.days.map(day => ({id:'day-' + day, title:'Day' + day, width: dayWidth})));
     $('results').style.width = cols.reduce((sum,col) => sum + col.width,0) + 'px';
     $('table-cols').innerHTML = cols.map(col => '<col style="width:' + col.width + 'px">').join('');
     $('table-head').innerHTML = '<tr>' + cols.map(col => {
       const cls = col.id === 'date' ? 'pin-date' : col.id.startsWith('day-') ? 'day-cell' : '';
       const direction = sort !== col.id ? 'none' : ascending ? 'ascending' : 'descending';
       return '<th scope="col" class="' + cls + '" aria-sort="' + direction + '"><button class="sort-button" data-sort="' + col.id +
-        '" aria-label="按' + col.title + '排序">' + col.title + '<span class="sort-mark" aria-hidden="true"></span></button></th>';
+        '"' + (col.hint ? ' title="' + col.hint + '"' : '') + ' aria-label="按' + col.title + '排序">' + col.title + '<span class="sort-mark" aria-hidden="true"></span></button></th>';
     }).join('') + '</tr>';
     const pageCount = Math.max(1,Math.ceil(rows.length / size));
     page = Math.max(1,Math.min(page,pageCount));
     const current = rows.slice((page - 1) * size,page * size);
-    $('table-body').innerHTML = current.map(row => tableRow(row)).join('');
-    $('table-summary').innerHTML = current.length ? tableRow(sumRows(current),true) : '';
+    $('table-body').innerHTML = current.map(row => tableRow(row,display)).join('');
+    $('table-summary').innerHTML = current.length ? tableRow(sumRows(current),display,true) : '';
     $('table-empty').hidden = current.length > 0;
     $('export').disabled = !rows.length;
     $('page-count').textContent = '共 ' + rows.length + ' 条';
@@ -247,6 +262,10 @@
     if (!draft.metrics.length) return;
     closePanel();
     applied = {...draft, metrics:[...draft.metrics], platforms:[...draft.platforms], applications:[...draft.applications]};
+    if ((sort === 'firstRenewal' && !applied.metrics.includes('firstRenewal')) ||
+        (sort.startsWith('day-') && !selectedDayMetrics(applied.metrics).length)) {
+      sort = 'date'; ascending = false;
+    }
     rows = groupDates(facts,applied);
     sortRows(); page = 1;
     $('table-scroll').scrollLeft = 0;

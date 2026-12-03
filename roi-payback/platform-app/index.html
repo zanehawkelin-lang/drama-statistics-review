@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="only light">
-  <meta name="description" content="按投放平台和所属应用查询逐日 ROI、充值收入与首次回本天数。"><meta name="theme-color" content="#f5f9fe">
+  <meta name="description" content="按投放日期、平台和应用查看逐日 ROI、首次回本天数和会员首次续订率。"><meta name="theme-color" content="#f5f9fe">
   <title>ROI数据统计 · 平台与应用 | DramaVideo Backend</title>
   <link rel="icon" href="../assets/brand.png">
   <link rel="stylesheet" href="../style.css?v=4515c7c812">
   <script defer src="../model.js?v=b1d5d9f0e0"></script>
   <script defer src="../icons.js"></script>
-  <link rel="stylesheet" href="report.css?v=24ed69f985">
-  <script defer src="report-model.js?v=3e6976a6a1"></script>
-  <script defer src="report.js?v=031e67d789"></script>
+  <link rel="stylesheet" href="report.css?v=70c2dd29ac">
+  <script defer src="report-model.js?v=2613e3754d"></script>
+  <script defer src="report.js?v=5bafecd4bd"></script>
 </head>
 <body>
 <div id="roi-app">
@@ -56,7 +56,7 @@
           <button id="date-trigger" class="control date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-panel"><i data-icon="calendar"></i><span id="range-from">2026-11-03</span><em>–</em><span id="range-to">2026-12-03</span></button>
         </div>
         <div class="field"><label for="pick-metrics">数据筛选</label>
-          <button id="pick-metrics" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="metrics"><span class="pick-value">增长 +6</span><i data-icon="chevron-up"></i></button>
+          <button id="pick-metrics" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="metrics"><span class="pick-value">增长 +7</span><i data-icon="chevron-up"></i></button>
         </div>
         <div class="field"><label for="pick-platforms">投放平台</label>
           <button id="pick-platforms" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="platforms"><span class="pick-value">全部平台</span><i data-icon="chevron-up"></i></button>
@@ -77,8 +77,8 @@
         <div class="table-tools"><button id="export" type="button" title="导出当前筛选的全部日期"><i data-icon="download"></i>导出</button></div>
       </div>
       <section id="rows-view" aria-label="按天统计">
-        <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-label="按投放日查看逐日收入，可横向滚动">
-          <table id="results" aria-label="投放日期与逐日 ROI"><colgroup id="table-cols"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody><tfoot id="table-summary"></tfoot></table>
+        <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-label="按投放日查看回本、续订和逐日收入，可横向滚动">
+          <table id="results" aria-label="按投放日期统计的 ROI 与首次续订率"><colgroup id="table-cols"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody><tfoot id="table-summary"></tfoot></table>
           <div id="table-empty" class="empty" role="status" hidden><strong>当前筛选条件下暂无投放数据</strong><p>可更换投放平台、所属应用或日期范围。</p><button type="button" id="clear-empty">重置筛选</button></div>
         </div>
         <nav class="pager" aria-label="分页">
@@ -107,6 +107,8 @@
     <dl class="dialog-body"><dt>投放平台与所属应用</dt><dd>平台指广告投放渠道，应用指承接用户的产品。同一项内多选会合并，平台和应用同时选择时取交集。每个演示新增用户只归属于一个投放日、平台和应用。</dd>
       <dt>总 ROI 与 CPA</dt><dd>总 ROI 为所选批次截至观察日的累计充值 ÷ 当日广告消耗。CPA 为当日广告消耗 ÷ 新增用户。投放当天记为 Day1，金额均以 USD 计。</dd>
       <dt>逐日收入与首次回本</dt><dd>每个 Day 列展示截至该日的累计充值、收入分类和 ROI。增长指该日新增加的充值金额，从 Day2 开始计算。首次回本取累计充值第一次达到当日消耗的天数，最长观察 90 天。点击日期或回本天数可查看连续每日明细。</dd>
+      <dt>首次续订率</dt><dd>在该投放日新增、后来首次购买自动续费会员的用户中，截至数据截止日，首续扣款成功人数 ÷ 已到首次续费日人数。首购和续费都归回用户最初的投放日期、平台和应用，每人只计一次。</dd>
+      <dd>提前取消或扣款失败的会员，到原定首次续费日仍计入分母。重试成功后计入原投放日的分子。已有首购但无人到期时显示「待到期」，有人到期但无人成功时显示 0%，无首购会员时显示「—」。合计用成功总人数除以到期总人数。</dd>
       <dt>合计与导出</dt><dd>页面合计仅覆盖当前页的日期。每个 Day 列仅纳入已观察到这一天的批次。导出覆盖已搜索范围内的全部页，并记录平台、应用和所选指标。所有投放组合、人数和金额均为模拟数据。</dd></dl>
   </dialog>
   <dialog id="quick-search" class="quick-search" aria-labelledby="quick-title"><header class="dialog-heading"><h2 id="quick-title">搜索报表和菜单</h2><button class="close" data-close aria-label="关闭搜索"><i data-icon="close"></i>关闭</button></header><div class="dialog-body"><input id="search-text" type="search" class="control" placeholder="输入菜单或报表名称" aria-label="搜索关键字"><div id="search-results"></div></div></dialog>

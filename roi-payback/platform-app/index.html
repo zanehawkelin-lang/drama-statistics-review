@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
+  <meta name="description" content="按投放平台和所属应用查询逐日 ROI、充值收入与首次回本天数。"><meta name="theme-color" content="#f5f9fe">
+  <title>ROI数据统计 · 平台与应用 | DramaVideo Backend</title>
+  <link rel="icon" href="../assets/brand.png">
+  <link rel="stylesheet" href="../style.css?v=4515c7c812">
+  <script defer src="../model.js?v=b1d5d9f0e0"></script>
+  <script defer src="../icons.js"></script>
+  <script defer src="../charts.js?v=77b3242ed1"></script>
+  <link rel="stylesheet" href="report.css?v=10f532478f">
+  <script defer src="report-model.js?v=c1f0f08c00"></script>
+  <script defer src="report.js?v=b01a80841d"></script>
+</head>
+<body>
+<div id="roi-app">
+  <header class="navbar">
+    <a class="brand" href="../../" target="_blank" rel="noopener noreferrer">
+      <img src="../assets/brand.png" alt="" width="28" height="28">
+      <span class="brand-rule"></span><strong>DramaVideo Backend</strong><small>v1.5.9</small>
+    </a>
+    <nav class="centers" aria-label="后台中心">
+      <a href="../../" target="_blank" rel="noopener noreferrer">首页</a>
+      <a href="../../payment-management/#products" target="_blank" rel="noopener noreferrer">业务中心</a>
+      <a class="selected" href="#report">投放中心</a>
+      <a aria-disabled="true" title="此模块未包含在公开演示中" target="_blank" rel="noopener noreferrer">账号中心</a>
+    </nav>
+    <div class="global-tools">
+      <button id="open-search" class="top-search" aria-haspopup="dialog" aria-label="搜索报表和菜单"><i data-icon="search"></i>搜索</button>
+      <button class="round" id="metric-shortcut" title="数据筛选" aria-label="设置显示指标"><i data-icon="sliders"></i></button>
+      <button id="guide" class="round" title="指标口径" aria-haspopup="dialog" aria-label="指标口径"><i data-icon="document"></i></button>
+      <a class="avatar" aria-disabled="true" title="此模块未包含在公开演示中" target="_blank" rel="noopener noreferrer" aria-label="账号中心（演示未开放）"><img src="../assets/brand.png" width="30" height="30" alt=""></a>
+    </div>
+  </header>
+
+  <aside class="sidebar" aria-label="投放中心菜单">
+    <nav id="side-menu">
+      <a aria-disabled="true" title="此模块未包含在公开演示中"><i data-icon="screen"></i><span>投放广告管理</span></a>
+      <a href="../../payment-management/#links"><i data-icon="send"></i><span>推广链接管理</span></a>
+      <a href="../../payment-management/#templates"><i data-icon="wallet"></i><span>充值模板管理</span></a>
+      <a href="../../payment-management/#products"><i data-icon="coins"></i><span>充值产品管理</span></a>
+      <a aria-disabled="true" title="此模块未包含在公开演示中"><i data-icon="bars"></i><span>投放数据统计</span></a>
+      <a href="../../"><i data-icon="video"></i><span>剧目数据统计</span></a>
+      <a href="#report" class="selected" aria-current="page"><i data-icon="trend"></i><span>ROI数据统计</span></a>
+      <a aria-disabled="true" title="此模块未包含在公开演示中"><i data-icon="user"></i><span>用户数据统计</span></a>
+    </nav>
+    <button id="collapse-side" class="round small" title="收起侧栏" aria-label="收起侧栏" aria-expanded="true" aria-controls="side-menu"><i data-icon="collapse"></i></button>
+  </aside>
+
+  <main id="report" aria-label="ROI数据统计">
+    <section class="filter-card" aria-label="报表筛选">
+      <form id="filters" aria-label="查询条件">
+        <div class="field"><label for="date-trigger">日期</label>
+          <button id="date-trigger" class="control date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-panel"><i data-icon="calendar"></i><span id="range-from">2026-11-03</span><em>–</em><span id="range-to">2026-12-03</span></button>
+        </div>
+        <div class="field"><label for="pick-metrics">数据筛选</label>
+          <button id="pick-metrics" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="metrics"><span class="pick-value">增长 +6</span><i data-icon="chevron-up"></i></button>
+        </div>
+        <div class="field"><label for="pick-platforms">投放平台</label>
+          <button id="pick-platforms" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="platforms"><span class="pick-value">全部平台</span><i data-icon="chevron-up"></i></button>
+        </div>
+        <div class="field"><label for="pick-applications">所属应用</label>
+          <button id="pick-applications" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="applications"><span class="pick-value">全部应用</span><i data-icon="chevron-up"></i></button>
+        </div>
+        <div class="form-buttons"><button id="reset-filters" type="button"><i data-icon="reset"></i>重置</button><button id="run-query" type="submit" class="primary"><i data-icon="search"></i>搜索</button></div>
+      </form>
+      <button id="filter-summary" type="button" hidden></button>
+      <button id="collapse-filter" type="button" class="round small" aria-label="收起筛选条件" aria-expanded="true" aria-controls="filters"><i data-icon="chevron-up"></i></button>
+    </section>
+    <section class="report-card" aria-label="逐日 ROI 报表">
+      <div class="toolbar">
+        <div class="report-text"><span class="toolbar-note" id="unit-note">金额单位为 USD，合计仅统计当前页。</span><span id="sample-note">演示数据</span></div>
+        <span id="applied-scope" class="scope-note" aria-live="polite"></span>
+        <span id="pending" hidden>筛选待搜索</span>
+        <div class="table-tools"><button id="trend-button" type="button"><i data-icon="trend"></i>回收趋势</button><button id="export" type="button" title="导出当前筛选的全部日期"><i data-icon="download"></i>导出</button></div>
+      </div>
+      <section id="rows-view" aria-label="按天统计">
+        <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-label="按投放日查看逐日收入，可横向滚动">
+          <table id="results" aria-label="投放日期与逐日 ROI"><colgroup id="table-cols"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody><tfoot id="table-summary"></tfoot></table>
+          <div id="table-empty" class="empty" role="status" hidden><strong>当前筛选条件下暂无投放数据</strong><p>可更换投放平台、所属应用或日期范围。</p><button type="button" id="clear-empty">重置筛选</button></div>
+        </div>
+        <nav class="pager" aria-label="分页">
+          <span class="day-key" id="cutoff"></span>
+          <select id="page-size" class="control" aria-label="每页条数"><option value="10">10 条/页</option><option value="20">20 条/页</option><option value="50">50 条/页</option></select>
+          <button id="previous" class="round" type="button" aria-label="上一页"><i data-icon="left"></i></button><span id="page-buttons"></span><button id="next" class="round" type="button" aria-label="下一页"><i data-icon="right"></i></button><span id="page-count"></span>
+        </nav>
+      </section>
+    </section>
+  </main>
+
+  <section id="choice-panel" class="floating choice-panel" role="dialog" aria-labelledby="choice-title" hidden>
+    <div class="pop-heading"><strong id="choice-title">投放平台</strong><span>可多选</span></div>
+    <input id="choice-search" type="search" class="control" aria-label="搜索应用" placeholder="搜索应用名称" autocomplete="off" hidden>
+    <div id="choice-options" class="column-options"></div><p id="choice-empty" hidden>没有匹配的应用</p>
+    <div class="pop-footer"><button id="finish-choice" type="button" class="link">完成</button></div>
+  </section>
+  <section id="date-panel" class="floating date-panel" role="dialog" aria-label="选择投放日期" hidden>
+    <div class="pop-heading"><strong>投放日期</strong></div>
+    <div class="date-inputs"><label for="date-start">开始日期<input id="date-start" type="date" required></label><label for="date-end">结束日期<input id="date-end" type="date" required></label></div>
+    <div class="date-presets"><button type="button" data-range="7">近 7 天</button><button type="button" data-range="30">近 30 天</button><button type="button" data-range="all">全部日期</button></div>
+    <div class="pop-footer"><span id="date-hint" role="status"></span><button id="apply-dates" type="button" class="primary">确定</button></div>
+  </section>
+  <dialog id="detail" class="drawer" aria-labelledby="detail-title"><header class="dialog-heading"><h2 id="detail-title">批次详情</h2><button class="close" data-close aria-label="关闭批次详情"><i data-icon="close"></i>关闭</button></header><div class="dialog-body" id="detail-body"></div></dialog>
+  <dialog id="trend" aria-labelledby="trend-title">
+    <header class="dialog-heading"><h2 id="trend-title">回收趋势</h2><button class="close" data-close aria-label="关闭回收趋势"><i data-icon="close"></i>关闭</button></header>
+    <div class="dialog-body"><div class="trend-controls"><span id="trend-scope" class="scope-note"></span><label>观察窗口 <select id="horizon" class="control"><option value="7">7 天</option><option value="14" selected>14 天</option><option value="30">30 天</option></select></label></div>
+      <div id="trend-stats" class="trend-stats"></div><section class="chart-panel"><div class="chart-heading"><h3>累计回本率</h3><span class="legend"><i></i>回本率<b></b>100% 回本线</span></div><div id="chart"></div><p id="chart-note" class="chart-note"></p></section>
+    </div>
+  </dialog>
+  <dialog id="definitions" aria-labelledby="help-title"><header class="dialog-heading"><h2 id="help-title">指标口径</h2><button class="close" data-close aria-label="关闭指标口径"><i data-icon="close"></i>关闭</button></header>
+    <dl class="dialog-body"><dt>投放平台与所属应用</dt><dd>平台指广告投放渠道，应用指承接用户的产品。同一项内多选会合并，平台和应用同时选择时取交集。每个演示新增用户只归属于一个投放日、平台和应用。</dd>
+      <dt>总 ROI 与 CPA</dt><dd>总 ROI 为所选批次截至观察日的累计充值 ÷ 当日广告消耗。CPA 为当日广告消耗 ÷ 新增用户。投放当天记为 Day1，金额均以 USD 计。</dd>
+      <dt>逐日收入与首次回本</dt><dd>每个 Day 列展示截至该日的累计充值、收入分类和 ROI。增长指该日新增加的充值金额，从 Day2 开始计算。首次回本取累计充值第一次达到当日消耗的天数，最长观察 90 天。点击日期或回本天数可查看连续每日明细。</dd>
+      <dt>合计与导出</dt><dd>页面合计仅覆盖当前页的日期。每个 Day 列仅纳入已观察到这一天的批次。导出覆盖已搜索范围内的全部页，并记录平台、应用和所选指标。所有投放组合、人数和金额均为模拟数据。</dd></dl>
+  </dialog>
+  <dialog id="quick-search" class="quick-search" aria-labelledby="quick-title"><header class="dialog-heading"><h2 id="quick-title">搜索报表和菜单</h2><button class="close" data-close aria-label="关闭搜索"><i data-icon="close"></i>关闭</button></header><div class="dialog-body"><input id="search-text" type="search" class="control" placeholder="输入菜单或报表名称" aria-label="搜索关键字"><div id="search-results"></div></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+</body>
+</html>
+

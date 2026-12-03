@@ -11,9 +11,9 @@
   <script defer src="../model.js?v=b1d5d9f0e0"></script>
   <script defer src="../icons.js"></script>
   <script defer src="../charts.js?v=77b3242ed1"></script>
-  <link rel="stylesheet" href="report.css?v=24600d4c41">
-  <script defer src="report-model.js?v=c1f0f08c00"></script>
-  <script defer src="report.js?v=b01a80841d"></script>
+  <link rel="stylesheet" href="report.css?v=36a8bd36af">
+  <script defer src="report-model.js?v=1c89a8cba0"></script>
+  <script defer src="report.js?v=34c1311f70"></script>
 </head>
 <body>
 <div id="roi-app">
@@ -53,8 +53,12 @@
   <main id="report" aria-label="ROI数据统计">
     <section class="filter-card" aria-label="报表筛选">
       <form id="filters" aria-label="查询条件">
-        <div class="field"><label for="date-trigger">日期</label>
-          <button id="date-trigger" class="control date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-panel"><i data-icon="calendar"></i><span id="range-from">2026-11-03</span><em>–</em><span id="range-to">2026-12-03</span></button>
+        <div class="field"><label for="date-trigger">投放日期</label>
+          <div class="acquired-date">
+            <button id="date-prev" type="button" class="round date-step" aria-label="上一个投放日期" title="上一个投放日期" hidden><i data-icon="left"></i></button>
+            <button id="date-trigger" class="control date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-panel"><i data-icon="calendar"></i><span id="range-from">2026-11-03</span><em id="range-dash">–</em><span id="range-to">2026-12-03</span></button>
+            <button id="date-next" type="button" class="round date-step" aria-label="下一个投放日期" title="下一个投放日期" hidden><i data-icon="right"></i></button>
+          </div>
         </div>
         <div class="field"><label for="pick-metrics">数据筛选</label>
           <button id="pick-metrics" type="button" class="control pick" aria-expanded="false" aria-haspopup="dialog" aria-controls="choice-panel" data-pick="metrics"><span class="pick-value">增长 +6</span><i data-icon="chevron-up"></i></button>
@@ -72,13 +76,21 @@
     </section>
     <section class="report-card" aria-label="逐日 ROI 报表">
       <div class="toolbar">
-        <div class="report-text"><span class="toolbar-note" id="unit-note">金额单位为 USD，合计仅统计当前页。</span><span id="sample-note">演示数据</span></div>
+        <div class="day-browser" role="group" aria-label="切换观察日">
+          <label for="day-window">观察日</label>
+          <div class="day-switch">
+            <button id="days-prev" type="button" aria-label="上一组观察日" title="上一组观察日"><i data-icon="left"></i></button>
+            <select id="day-window" class="control" aria-label="选择观察日区间"></select>
+            <button id="days-next" type="button" aria-label="下一组观察日" title="下一组观察日"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="report-text"><span class="toolbar-note" id="unit-note">USD · 合计仅统计本页</span><span id="sample-note">演示数据</span></div>
         <span id="applied-scope" class="scope-note" aria-live="polite"></span>
         <span id="pending" hidden>筛选待搜索</span>
-        <div class="table-tools"><button id="trend-button" type="button"><i data-icon="trend"></i>回收趋势</button><button id="export" type="button" title="导出当前筛选的全部日期"><i data-icon="download"></i>导出</button></div>
+        <div class="table-tools"><button id="trend-button" type="button"><i data-icon="trend"></i>回收趋势</button><button id="export" type="button" title="导出全部筛选日期及 Day1 至 Day90"><i data-icon="download"></i>导出</button></div>
       </div>
       <section id="rows-view" aria-label="按天统计">
-        <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-label="按投放日查看逐日收入，可横向滚动">
+        <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-label="按投放日期查看连续观察日的充值与 ROI">
           <table id="results" aria-label="投放日期与逐日 ROI"><colgroup id="table-cols"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody><tfoot id="table-summary"></tfoot></table>
           <div id="table-empty" class="empty" role="status" hidden><strong>当前筛选条件下暂无投放数据</strong><p>可更换投放平台、所属应用或日期范围。</p><button type="button" id="clear-empty">重置筛选</button></div>
         </div>
@@ -98,9 +110,12 @@
     <div class="pop-footer"><button id="finish-choice" type="button" class="link">完成</button></div>
   </section>
   <section id="date-panel" class="floating date-panel" role="dialog" aria-label="选择投放日期" hidden>
-    <div class="pop-heading"><strong>投放日期</strong></div>
-    <div class="date-inputs"><label for="date-start">开始日期<input id="date-start" type="date" required></label><label for="date-end">结束日期<input id="date-end" type="date" required></label></div>
-    <div class="date-presets"><button type="button" data-range="7">近 7 天</button><button type="button" data-range="30">近 30 天</button><button type="button" data-range="all">全部日期</button></div>
+    <div class="pop-heading"><strong>投放日期</strong><div class="date-modes" role="group" aria-label="投放日期选择方式"><button type="button" data-mode="range" aria-pressed="true">日期范围</button><button type="button" data-mode="single" aria-pressed="false">单日</button></div></div>
+    <div id="range-fields">
+      <div class="date-inputs"><label for="date-start">开始日期<input id="date-start" type="date" required></label><label for="date-end">结束日期<input id="date-end" type="date" required></label></div>
+      <div class="date-presets"><button type="button" data-range="7">近 7 天</button><button type="button" data-range="30">近 30 天</button><button type="button" data-range="all">全部日期</button></div>
+    </div>
+    <div id="single-fields" class="date-inputs" hidden><label for="date-single">投放当天<input id="date-single" type="date" required></label></div>
     <div class="pop-footer"><span id="date-hint" role="status"></span><button id="apply-dates" type="button" class="primary">确定</button></div>
   </section>
   <dialog id="detail" class="drawer" aria-labelledby="detail-title"><header class="dialog-heading"><h2 id="detail-title">批次详情</h2><button class="close" data-close aria-label="关闭批次详情"><i data-icon="close"></i>关闭</button></header><div class="dialog-body" id="detail-body"></div></dialog>
@@ -113,8 +128,8 @@
   <dialog id="definitions" aria-labelledby="help-title"><header class="dialog-heading"><h2 id="help-title">指标口径</h2><button class="close" data-close aria-label="关闭指标口径"><i data-icon="close"></i>关闭</button></header>
     <dl class="dialog-body"><dt>投放平台与所属应用</dt><dd>平台指广告投放渠道，应用指承接用户的产品。同一项内多选会合并，平台和应用同时选择时取交集。每个演示新增用户只归属于一个投放日、平台和应用。</dd>
       <dt>总 ROI 与 CPA</dt><dd>总 ROI 为所选批次截至观察日的累计充值 ÷ 当日广告消耗。CPA 为当日广告消耗 ÷ 新增用户。投放当天记为 Day1，金额均以 USD 计。</dd>
-      <dt>逐日收入与首次回本</dt><dd>每个 Day 列展示截至该日的累计充值、收入分类和 ROI。增长指该日新增加的充值金额，从 Day2 开始计算。首次回本取累计充值第一次达到当日消耗的天数，最长观察 90 天。点击日期或回本天数可查看连续每日明细。</dd>
-      <dt>合计与导出</dt><dd>页面合计仅覆盖当前页的日期。每个 Day 列仅纳入已观察到这一天的批次。导出覆盖已搜索范围内的全部页，并记录平台、应用和所选指标。所有投放组合、人数和金额均为模拟数据。</dd></dl>
+      <dt>逐日收入与首次回本</dt><dd>每行代表一个投放日。从 Day1 到 Day90 连续逐日展示，可切换表格上方的观察日区间。每列展示该观察日对应的实际日期和所选指标。总充值和 ROI 为累计值，增长为当日新增的充值金额，从 Day2 起展示。累计充值首次达到投放消耗的当天标记为「首次回本」。点击投放日期或回本天数可核对每日明细。</dd>
+      <dt>合计与导出</dt><dd>页面合计仅覆盖当前页的投放日期。每个 Day 列仅纳入已观察到这一天的批次。导出包含已搜索范围内全部页、Day1 至 Day90 的所选指标。尚未到达的观察日显示「—」，导出为空。所有数据均为模拟数据。</dd></dl>
   </dialog>
   <dialog id="quick-search" class="quick-search" aria-labelledby="quick-title"><header class="dialog-heading"><h2 id="quick-title">搜索报表和菜单</h2><button class="close" data-close aria-label="关闭搜索"><i data-icon="close"></i>关闭</button></header><div class="dialog-body"><input id="search-text" type="search" class="control" placeholder="输入菜单或报表名称" aria-label="搜索关键字"><div id="search-results"></div></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>

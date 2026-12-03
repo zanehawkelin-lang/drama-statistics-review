@@ -5,7 +5,7 @@ const scopeAsOf = '2026-12-03';
 const scopeEarliest = '2026-09-01';
 const scopeDefaultStart = '2026-11-03';
 const scopeWindow = 90;
-const reportDays = [1, 2, 3, 4, 5, 6, 7, 14, 30, 60, 90];
+const reportDays = Array.from({length: scopeWindow}, (_, index) => index + 1);
 const platforms = ['默认渠道', 'Facebook', 'AppLovin', 'Snapchat', 'Pinterest', 'NewsBreak'];
 const applications = ['DramaVideo', 'QuikDrama', 'Dramuzi', 'Prutora', 'Plotnests', 'Dramazas', 'DramaVeyra', 'ReelViora', 'Plotmira', 'Clipnovela'];
 const metricLabels = { growth: '增长', total: '总充值', whole: '整本购买', coins: '金币充值', vip: 'VIP非订阅充值', sub: 'VIP订阅充值', roi: 'ROI' };
@@ -14,7 +14,16 @@ const reportMetrics = Object.keys(metricLabels);
 const millisecondsPerDay = 86400000;
 const dateNumber = date => Date.parse(date + 'T00:00:00Z') / millisecondsPerDay;
 const isoDay = number => new Date(number * millisecondsPerDay).toISOString().slice(0,10);
+const observationDate = (acquired, day) => isoDay(dateNumber(acquired) + day - 1);
 const sumParts = parts => parts.reduce((sum, part) => sum + part, 0);
+
+function observationWindows(daysPerView) {
+  const windows = [];
+  for (let start = 0; start < reportDays.length; start += daysPerView) {
+    windows.push(reportDays.slice(start, start + daysPerView));
+  }
+  return windows;
+}
 
 function generateScopeFacts() {
   // Sample coverage only. Some combinations deliberately have no advertising records.

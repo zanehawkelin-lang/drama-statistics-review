@@ -5,7 +5,7 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const code = ['../model.js', 'report-model.js'].map(f => readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
-const api = vm.runInNewContext(code + '\n({groupDates, pointForDay, sumRows, matureSeries, csvMatrix, generateScopeFacts, reportMetrics, platforms, applications})');
+const api = vm.runInNewContext(code + '\n({groupDates, pointForDay, sumRows, matureSeries, csvMatrix, generateScopeFacts, reportMetrics, platforms, applications, observationDate, observationWindows})');
 const facts = [
   {date:'2026-12-01', platform:'Facebook', application:'Dramuzi', cost:1000, users:2, days:[[500,0,0,0],[500,0,0,0],[1000,0,0,0]]},
   {date:'2026-12-01', platform:'Snapchat', application:'Dramuzi', cost:4000, users:4, days:[[0,1000,0,0],[0,1600,0,0],[0,2500,0,0]]},
@@ -62,4 +62,35 @@ for (const [dimension,catalog] of [['platforms',api.platforms],['applications',a
 for (const row of all) {
   assert.ok(row.days.every((parts,i)=>parts.reduce((sum,x)=>sum+x,0) === row.values[i] && row.values[i] >= (row.values[i-1] || 0)));
 }
-console.log('Passed separate scopes, intersections, multi-select, weighted ROI, first recovery, eligibility and CSV checks.');
+const days = Array.from({length:90}, (_, index) => index + 1);
+for (let count = 1; count <= 7; count++) {
+  assert.deepEqual(Array.from(api.observationWindows(count).flat()), days);
+}
+assert.equal(api.observationDate('2026-11-26',1),'2026-11-26');
+assert.equal(api.observationDate('2026-11-26',8),'2026-12-03');
+assert.equal(api.observationDate('2026-12-03',30),'2027-01-01');
+const scope = {...defaults, ...both, start:'2026-09-01'};
+const dailyRows = api.groupDates(demo,scope);
+const nov26 = dailyRows.find(row => row.date === '2026-11-26');
+assert.equal(nov26.cost,44169);
+assert.equal(nov26.period,8);
+assert.equal(api.pointForDay(nov26,7).revenue,42883);
+assert.equal(api.pointForDay(nov26,8).revenue,47731);
+assert.equal(api.pointForDay(nov26,9),null);
+const dailyTotals = api.sumRows(dailyRows);
+const fullCSV = api.csvMatrix(dailyRows,{...scope,metrics:['roi']});
+assert.equal(fullCSV[0].length,9 + days.length);
+for (const day of days) {
+  const eligible = dailyRows.filter(row => row.values.length >= day);
+  const cost = eligible.reduce((sum,row) => sum + row.cost,0);
+  const revenue = eligible.reduce((sum,row) => sum + row.values[day - 1],0);
+  const total = dailyTotals.points.get(day);
+  assert.equal(total.cost,cost);
+  assert.equal(total.revenue,revenue);
+  assert.equal(fullCSV[0][8 + day],'Day' + day + ' ROI');
+  assert.equal(fullCSV.at(-1)[8 + day],(100 * revenue / cost).toFixed(2) + '%');
+}
+const nov26CSV = fullCSV.find(line => line[2] === nov26.date);
+assert.equal(nov26CSV[8 + 8],'108.06%');
+assert.equal(nov26CSV[8 + 9],'');
+console.log('Passed daily windows, calendar dates, D1–D90 exports, separate scopes, weighted totals and first payback checks.');

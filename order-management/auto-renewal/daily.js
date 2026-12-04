@@ -3,7 +3,6 @@ import {APPS, AS_OF, DEFAULT_RANGE, summarize, recordsFor, dueRecords, cycleLabe
 const root = document.getElementById('renewal-review-root');
 const icons = {
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
-  note:'<path d="M19 4H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3v3l4.5-3H19a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M7 9h10M7 13h7"/>',
   orders:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
@@ -37,7 +36,7 @@ const pageSize = 8;
 const drawer = root.querySelector('#daily-drawer');
 
 root.querySelector('#daily-app').innerHTML = `
-<header class="topbar"><div class="brand"><svg class="brand-mark" viewBox="0 0 30 30" aria-hidden="true"><path fill="#d43a9e" stroke="none" d="M7 5h9a9 9 0 0 1 0 18H4z"/><path fill="#6651e9" stroke="none" d="M11 9h6a5 5 0 0 1 0 10H8z"/><path fill="#f8faff" stroke="none" d="m13 12 6 3-7 3z"/></svg><span class="brand-divider"></span>DramaVideo Backend</div><nav class="topnav" aria-label="后台中心"><span>首页</span><span class="active">业务中心</span><span>投放中心</span></nav><span class="demo-label" title="模拟数据，演示时点 ${AS_OF}，UTC+8">演示数据 · ${today.slice(5).replace('-','/')}</span><button type="button" class="review-entry" data-note-area="自动续费总览" aria-label="查看或添加原型评论">${icon('note')}<span>评论</span><b class="note-count" hidden></b></button></header>
+<header class="topbar"><div class="brand"><svg class="brand-mark" viewBox="0 0 30 30" aria-hidden="true"><path fill="#d43a9e" stroke="none" d="M7 5h9a9 9 0 0 1 0 18H4z"/><path fill="#6651e9" stroke="none" d="M11 9h6a5 5 0 0 1 0 10H8z"/><path fill="#f8faff" stroke="none" d="m13 12 6 3-7 3z"/></svg><span class="brand-divider"></span>DramaVideo Backend</div><nav class="topnav" aria-label="后台中心"><span>首页</span><span class="active">业务中心</span><span>投放中心</span></nav><span class="demo-label" title="模拟数据，演示时点 ${AS_OF}，UTC+8">演示数据 · ${today.slice(5).replace('-','/')}</span></header>
 <div class="shell" id="shell"><aside class="sidebar" aria-label="业务导航"><div class="nav-item">${icon('film')}<span class="nav-label">短剧管理</span></div><div class="nav-item nav-parent">${icon('orders')}<span class="nav-label">订单管理</span>${icon('down')}</div><a class="nav-sub nav-link" href="../">订单列表</a><div class="nav-sub">订单日报</div><div class="nav-sub active" aria-current="page">自动续费</div><div class="nav-item">${icon('user')}<span class="nav-label">用户管理</span></div><div class="nav-item">${icon('chat')}<span class="nav-label">反馈管理</span></div><div class="nav-item">${icon('banner')}<span class="nav-label">Banner管理</span></div><div class="sidebar-foot"><button class="sidebar-toggle" id="collapse-sidebar" aria-label="收起或展开侧栏">${icon('sidebar')}</button><span>业务中心</span></div></aside>
 <main class="main daily-main"><div class="page-heading"><div class="heading-copy"><h1>自动续费总览</h1></div></div>
 <div class="report-views" role="group" aria-label="报表视图"><button type="button" data-view="stats" aria-pressed="true">续费统计</button><button type="button" data-view="due" aria-pressed="false">应续未扣款</button></div>
@@ -208,7 +207,7 @@ function attemptsMarkup(r) {
       </div></li>`).join('');
     return `<details class="attempts" ${matched?'open':''}><summary><span>${icon('clock')}扣款明细 <b>${entries.length} 次</b></span>${icon('down')}</summary>
       <ol class="attempt-list">${items}</ol>${r.nextAt ? `<p class="retry-next">下次计划重试 ${esc(r.nextAt)}</p>` : ''}
-      <button type="button" class="text-button review-order" data-note-area="${esc('扣款明细 · '+r.app+' · '+(r.orderId || r.billingId))}">${icon('note')}评论这笔订单</button></details>`;
+    </details>`;
   }
 function recordMarkup(r){
     const stop=r.eventType==='stopped',due=r.eventType==='due',paid=r.eventType==='success';
@@ -274,9 +273,8 @@ function recordMarkup(r){
     drawerMetric=metric;drawerDay=day;drawerQuery={...query};drawerApp='';singlePeriod=period;recordQuery='';recordPage=1;
     retryFilter='';failureFilter='';stopFilter='';
     const title=period?'应续账期明细':query.lookupValue?(query.lookupType==='userId'?'用户续订记录':'编号查询结果'):'续费明细';
-    const area=period?'应续未扣款':query.lookupValue?'编号查询明细':day?'每日续费明细':'统计区间明细';
     drawer.innerHTML=`<div class="drawer-head"><div><h2 id="daily-drawer-title">${title}</h2><p class="drawer-subtitle"></p></div>
-      <div class="drawer-head-actions"><button class="review-entry" type="button" data-note-area="${area}" aria-label="评论当前明细">${icon('note')}<span>评论</span></button><button class="icon-button" type="button" data-close aria-label="关闭明细">${icon('close')}</button></div></div>
+      <button class="icon-button" type="button" data-close aria-label="关闭明细">${icon('close')}</button></div>
       <div class="drawer-body"><div class="detail-controls">
         ${query.lookupValue&&!query.app&&!period?`<label class="app-within-history">所属应用<select id="history-app"><option value="">全部应用</option>${APPS.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>`:''}
         <label class="detail-search" ${period?'hidden':''}>明细搜索<input id="record-query" type="search" placeholder="用户 ID、订阅号、订单号或三方交易号" autocomplete="off"></label>

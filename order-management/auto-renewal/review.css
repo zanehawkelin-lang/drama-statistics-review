@@ -5,7 +5,7 @@
   color-scheme:light; --accent:#5949cf; --accent-dark:#493ab5; --muted:#596378; --line:#e5e8f0;
 }
 #renewal-review-root * {box-sizing:border-box}
-#renewal-review-root :is(input,select,textarea,button){font-family:inherit}
+#renewal-review-root :is(input,select,button){font-family:inherit}
 #renewal-review-root .topbar{position:relative;top:auto;height:58px;padding:0 22px;background:#fff;gap:16px}
 #renewal-review-root .topnav{margin-right:auto}
 #renewal-review-root .topnav span{font-size:14px;padding:6px 12px}
@@ -20,10 +20,6 @@
 #renewal-review-root h1{font-size:23px;line-height:1.35;font-weight:660}
 #renewal-review-root .daily-page-description{font-size:13px;max-width:none;line-height:1.5;margin-top:4px}
 #renewal-review-root .btn{font-size:13px;border-radius:7px}
-#renewal-review-root .review-entry{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:3px 9px;border:1px solid #d8dce7;border-radius:7px;background:#fff;color:#4b4867;font-size:13px;white-space:nowrap}
-#renewal-review-root .review-entry:hover{color:var(--accent);background:#f5f3ff}
-#renewal-review-root .review-entry svg{width:15px;height:15px}
-#renewal-review-root .note-count{padding:0 4px;font-size:12px;font-weight:600;background:#edeafa;color:#5744cb;border-radius:4px}
 #renewal-review-root .surface,#renewal-review-root .metrics-grid{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px #262c5305}
 #renewal-review-root .daily-filters{padding:13px 16px;margin-bottom:12px}
 #renewal-review-root .field label{font-size:13px}
@@ -56,12 +52,12 @@
 #renewal-review-root .drawer-head h2{font-size:20px;color:#222c43;line-height:1.4}
 #renewal-review-root .drawer-subtitle{font-size:13px;color:#576174;line-height:1.6;margin:4px 0 0;overflow-wrap:anywhere}
 #renewal-review-root .drawer-subtitle b{font-weight:600;color:#4e456f}
-#renewal-review-root .drawer-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+#renewal-review-root .drawer-head>.icon-button{flex:none}
 #renewal-review-root .drawer-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 21px 16px;scrollbar-width:thin}
 #renewal-review-root .detail-controls{display:flex;gap:9px;align-items:flex-end;padding:12px 0 6px}
 #renewal-review-root .detail-controls label{display:grid;gap:4px;color:#546074;font-size:12px;min-width:0}
 #renewal-review-root .detail-search{flex:1}
-#renewal-review-root .detail-controls :is(input,select),#renewal-review-root .note-form :is(select,textarea){min-width:0;width:100%;border:1px solid #d3d9e4;border-radius:6px;background:#fff;color:#27334b;padding:6px 9px;font-size:14px}
+#renewal-review-root .detail-controls :is(input,select){min-width:0;width:100%;border:1px solid #d3d9e4;border-radius:6px;background:#fff;color:#27334b;padding:6px 9px;font-size:14px}
 #renewal-review-root .detail-controls :is(input,select){height:35px}
 #renewal-review-root .detail-controls .btn{height:35px}
 #renewal-review-root .drawer-filter-bar{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin:2px 0 0;border-bottom:1px solid var(--line);overflow:visible}
@@ -109,23 +105,8 @@
 #renewal-review-root .attempt-success{color:#27734e}
 #renewal-review-root .attempt-failed{color:#9b3b4a}
 #renewal-review-root .retry-next{margin:7px 0;font-size:13px;color:#7d5b23}
-#renewal-review-root .review-order{font-size:12px;color:#63558e;padding:5px 0 0;margin-left:27px}
 #renewal-review-root .drawer-pager{display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 0 0;font-size:13px;color:#606b7e}
 #renewal-review-root .failure-reasons{padding:8px 10px;margin:3px 0 9px;font-size:12px}
-#renewal-review-root .note-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 24px));height:fit-content;max-height:88%;overflow-y:auto;padding:17px 18px 14px;background:#fff;color:#263148;border:1px solid #dce0eb;border-radius:12px;box-shadow:0 15px 48px #25304a30}
-#renewal-review-root .note-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
-#renewal-review-root .note-title h2{font-size:18px}
-#renewal-review-root .note-form label{display:grid;gap:5px;font-size:13px;margin:8px 0;color:#4d586c}
-#renewal-review-root .note-form textarea{resize:vertical;min-height:75px}
-#renewal-review-root .note-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#renewal-review-root .note-state{font-size:12px;color:#5c536e;margin:0}
-#renewal-review-root .note-history{border-top:1px solid var(--line);margin-top:13px;padding-top:10px;font-size:13px}
-#renewal-review-root .note-history h3{font-size:14px;margin:0 0 6px}
-#renewal-review-root .note-history ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-#renewal-review-root .note-history li{padding:8px;background:#f6f7fa;border-radius:5px;overflow-wrap:anywhere}
-#renewal-review-root .note-history li>strong{font-size:12px;color:#62577f}
-#renewal-review-root .note-history p{margin:2px 0;white-space:pre-wrap}
-#renewal-review-root .note-history time,#renewal-review-root .note-history>p{font-size:12px;color:#667187}
 @media(max-width:1050px){
   #renewal-review-root .shell,#renewal-review-root .shell.compact{grid-template-columns:minmax(0,1fr)}
   #renewal-review-root .sidebar{display:none}
@@ -184,8 +165,6 @@
   #renewal-review-root .detail-controls{flex-wrap:wrap}
   #renewal-review-root .detail-controls .app-within-history{flex:1 1 80px}
   #renewal-review-root .detail-controls .detail-search{flex:2 1 140px}
-  #renewal-review-root .drawer-head-actions{gap:4px}
-  #renewal-review-root .drawer-head-actions .review-entry{padding:4px}
   #renewal-review-root .drawer-record-meta{display:flex;justify-content:space-between}
   #renewal-review-root .record-card{padding:10px}
 }

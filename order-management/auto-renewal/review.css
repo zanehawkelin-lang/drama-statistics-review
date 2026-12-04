@@ -1,0 +1,248 @@
+/* Review layout shares the visual system of the order-management dashboard. */
+#renewal-review-root {
+  isolation:isolate; position:relative; display:block; width:100%; min-width:0;
+  background:#f5f7fc; color:#252a36; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color-scheme:light; --accent:#5949cf; --accent-dark:#493ab5; --muted:#596378; --line:#e5e8f0;
+}
+#renewal-review-root * {box-sizing:border-box}
+#renewal-review-root :is(input,select,textarea,button){font-family:inherit}
+#renewal-review-root .topbar{position:relative;top:auto;height:58px;padding:0 22px;background:#fff;gap:16px}
+#renewal-review-root .topnav{margin-right:auto}
+#renewal-review-root .topnav span{font-size:14px;padding:6px 12px}
+#renewal-review-root .demo-label{margin-left:auto;font-size:12px;color:#687284}
+#renewal-review-root .shell{grid-template-columns:158px minmax(0,1fr);min-height:0}
+#renewal-review-root .shell.compact{grid-template-columns:60px minmax(0,1fr)}
+#renewal-review-root .sidebar{position:relative;top:auto;height:auto;min-height:0;padding:18px 9px 16px 12px;border-right:1px solid var(--line);background:#f8f9fd}
+#renewal-review-root .sidebar .nav-item{font-size:14px;padding:11px 9px;gap:9px}
+#renewal-review-root .sidebar .nav-sub{font-size:13px;margin-left:17px;padding:8px 14px}
+#renewal-review-root .main{padding:20px;min-width:0}
+#renewal-review-root .page-heading{margin-bottom:16px;align-items:center;gap:16px}
+#renewal-review-root h1{font-size:23px;line-height:1.35;font-weight:660}
+#renewal-review-root .daily-page-description{font-size:13px;max-width:none;line-height:1.5;margin-top:4px}
+#renewal-review-root .btn{font-size:13px;border-radius:7px}
+#renewal-review-root .review-entry{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:3px 9px;border:1px solid #d8dce7;border-radius:7px;background:#fff;color:#4b4867;font-size:13px;white-space:nowrap}
+#renewal-review-root .review-entry:hover{color:var(--accent);background:#f5f3ff}
+#renewal-review-root .review-entry svg{width:15px;height:15px}
+#renewal-review-root .note-count{padding:0 4px;font-size:12px;font-weight:600;background:#edeafa;color:#5744cb;border-radius:4px}
+#renewal-review-root .surface,#renewal-review-root .metrics-grid{border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px #262c5305}
+#renewal-review-root .daily-filters{padding:13px 16px;margin-bottom:12px}
+#renewal-review-root .field label{font-size:13px}
+#renewal-review-root .field{gap:5px}
+#renewal-review-root .field select,#renewal-review-root .date-range input{font-size:13px}
+#renewal-review-root .filter-zone{font-size:12px}
+#renewal-review-root .metrics-grid{margin-bottom:14px}
+#renewal-review-root .metric-card{min-height:85px;padding:12px 16px}
+#renewal-review-root .metric-card h3{font-size:13px;color:#526077}
+#renewal-review-root .metric-number,#renewal-review-root .metric-money-list{margin:4px 0 0}
+#renewal-review-root .metric-number>.count-link,#renewal-review-root .metric-money{font-size:26px;font-weight:640;line-height:1.2}
+#renewal-review-root .metric-number>span,#renewal-review-root .metric-money>span,#renewal-review-root .daily-amount>span{font-size:12px}
+#renewal-review-root .daily-results{padding:0 15px 5px}
+#renewal-review-root .daily-result-toolbar{padding:13px 0}
+#renewal-review-root .daily-result-toolbar h2{font-size:16px}
+#renewal-review-root .daily-result-toolbar p{font-size:12px}
+#renewal-review-root .daily-table{min-width:0;table-layout:auto}
+#renewal-review-root .daily-table th{height:39px;font-size:13px;padding:0 8px}
+#renewal-review-root .daily-table td{height:49px;font-size:14px;padding:7px 8px}
+#renewal-review-root .daily-table .daily-date{font-size:13px}
+#renewal-review-root .daily-table .count-link,#renewal-review-root .daily-table .daily-amount{font-size:14px}
+#renewal-review-root .daily-table th:first-child,#renewal-review-root .daily-table td:first-child{min-width:100px;border-right:none}
+#renewal-review-root .stop-day-details{font-size:12px;min-height:17px;line-height:1.2}
+#renewal-review-root .cell-note{margin:0;line-height:1.1}
+#renewal-review-root .daily-table td:last-child button{font-size:13px;white-space:nowrap}
+#renewal-review-root .daily-drawer{position:fixed;left:auto;right:0;top:0;bottom:0;margin:0 0 0 auto;width:min(610px,100%);max-width:100%;height:100%;max-height:100%;padding:0;border:0;border-left:1px solid #d9dfe8;overflow:hidden;background:#fff;color:#252a36;box-shadow:-10px 0 35px #26305520}
+#renewal-review-root .daily-drawer[open]{display:flex;flex-direction:column}
+#renewal-review-root dialog::backdrop{background:#26304a54}
+#renewal-review-root .drawer-head{position:static;display:flex;align-items:flex-start;justify-content:space-between;flex:none;gap:10px;padding:17px 21px 14px;border-bottom:1px solid var(--line);background:#fff}
+#renewal-review-root .drawer-head h2{font-size:20px;color:#222c43;line-height:1.4}
+#renewal-review-root .drawer-subtitle{font-size:13px;color:#576174;line-height:1.6;margin:4px 0 0;overflow-wrap:anywhere}
+#renewal-review-root .drawer-subtitle b{font-weight:600;color:#4e456f}
+#renewal-review-root .drawer-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+#renewal-review-root .drawer-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 21px 16px;scrollbar-width:thin}
+#renewal-review-root .detail-controls{display:flex;gap:9px;align-items:flex-end;padding:12px 0 6px}
+#renewal-review-root .detail-controls label{display:grid;gap:4px;color:#546074;font-size:12px;min-width:0}
+#renewal-review-root .detail-search{flex:1}
+#renewal-review-root .detail-controls :is(input,select),#renewal-review-root .note-form :is(select,textarea){min-width:0;width:100%;border:1px solid #d3d9e4;border-radius:6px;background:#fff;color:#27334b;padding:6px 9px;font-size:14px}
+#renewal-review-root .detail-controls :is(input,select){height:35px}
+#renewal-review-root .detail-controls .btn{height:35px}
+#renewal-review-root .drawer-filter-bar{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin:2px 0 0;border-bottom:1px solid var(--line);overflow:visible}
+#renewal-review-root .drawer-tab{font-size:14px;min-height:39px;padding:5px 2px;color:#5e687a}
+#renewal-review-root .drawer-tab.active{color:var(--accent);font-weight:600}
+#renewal-review-root .drawer-record-meta{margin:10px 0 8px;font-size:13px;gap:6px}
+#renewal-review-root .drawer-record-meta>span:last-child{font-size:12px}
+#renewal-review-root .daily-records{display:grid;gap:9px}
+#renewal-review-root .record-card{border:1px solid #e1e5ee;border-radius:9px;padding:12px 14px;background:#fff;min-width:0}
+#renewal-review-root .record-time{display:flex;gap:7px;align-items:center;color:#657084;font-size:12px}
+#renewal-review-root .record-time time{font-variant-numeric:tabular-nums;color:#4b566b}
+#renewal-review-root .record-heading{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:5px 0}
+#renewal-review-root .record-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+#renewal-review-root .record-title strong{font-size:15px;color:#283246}
+#renewal-review-root .status-pill{display:inline-flex;align-items:center;font-size:12px;font-weight:550;padding:2px 7px;border-radius:4px;background:#eff1f5;color:#536074}
+#renewal-review-root .status-pill::before{display:none}
+#renewal-review-root .status-pill.success{background:#e4f3ec;color:#246748}
+#renewal-review-root .status-pill.failed{background:#fbedee;color:#973846}
+#renewal-review-root .status-pill.pending{background:#fbf1de;color:#82591b}
+#renewal-review-root .record-price{color:#23324a;font-size:17px;font-weight:600;white-space:nowrap}
+#renewal-review-root .record-price small{color:#667185;font-size:12px;font-weight:400}
+#renewal-review-root .record-identity{display:flex;align-items:center;gap:10px;font-size:13px;color:#505d71;margin:4px 0 6px}
+#renewal-review-root .record-identity span+span{border-left:1px solid #d5dbe5;padding-left:10px}
+#renewal-review-root .record-identifiers{display:flex;flex-wrap:wrap;gap:2px 15px;font-size:12px;color:#687284;line-height:1.55}
+#renewal-review-root .record-identifiers p{margin:0;overflow-wrap:anywhere}
+#renewal-review-root .record-identifiers span{color:#46556b}
+#renewal-review-root .stopped-facts{margin-top:10px;background:#f6f7fa;border-radius:5px;padding:9px;gap:7px 12px}
+#renewal-review-root .record-facts dt{font-size:12px;margin:0}
+#renewal-review-root .record-facts dd{font-size:13px}
+#renewal-review-root .record-reason{font-size:13px;margin:5px 0 0}
+#renewal-review-root .attempts{border-top:1px solid var(--line);margin-top:9px;padding-top:6px}
+#renewal-review-root .attempts summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;font-size:13px;color:var(--accent);min-height:28px}
+#renewal-review-root .attempts summary::-webkit-details-marker{display:none}
+#renewal-review-root .attempts summary>span{display:inline-flex;align-items:center;gap:6px}
+#renewal-review-root .attempts summary b{font-size:12px;font-weight:500;color:#5d687c}
+#renewal-review-root .attempts summary svg{width:14px;height:14px}
+#renewal-review-root .attempts[open] summary>svg{transform:rotate(180deg)}
+#renewal-review-root .attempt-list{display:grid;gap:8px;padding:8px 0 0;margin:0;list-style:none}
+#renewal-review-root .attempt-item{display:flex;align-items:flex-start;gap:7px}
+#renewal-review-root .attempt-index{display:grid;place-items:center;min-width:20px;height:20px;background:#eff0f8;color:#565b74;border-radius:50%;font-size:12px}
+#renewal-review-root .attempt-copy{font-size:13px;min-width:0}
+#renewal-review-root .attempt-copy div{display:flex;flex-wrap:wrap;gap:3px 9px}
+#renewal-review-root .attempt-copy time,#renewal-review-root .attempt-copy small{font-size:12px;color:#5f6c7e;overflow-wrap:anywhere}
+#renewal-review-root .attempt-copy p{margin:1px 0 0}
+#renewal-review-root .attempt-success{color:#27734e}
+#renewal-review-root .attempt-failed{color:#9b3b4a}
+#renewal-review-root .retry-next{margin:7px 0;font-size:13px;color:#7d5b23}
+#renewal-review-root .review-order{font-size:12px;color:#63558e;padding:5px 0 0;margin-left:27px}
+#renewal-review-root .drawer-pager{display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 0 0;font-size:13px;color:#606b7e}
+#renewal-review-root .failure-reasons{padding:8px 10px;margin:3px 0 9px;font-size:12px}
+#renewal-review-root .note-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 24px));height:fit-content;max-height:88%;overflow-y:auto;padding:17px 18px 14px;background:#fff;color:#263148;border:1px solid #dce0eb;border-radius:12px;box-shadow:0 15px 48px #25304a30}
+#renewal-review-root .note-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+#renewal-review-root .note-title h2{font-size:18px}
+#renewal-review-root .note-form label{display:grid;gap:5px;font-size:13px;margin:8px 0;color:#4d586c}
+#renewal-review-root .note-form textarea{resize:vertical;min-height:75px}
+#renewal-review-root .note-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#renewal-review-root .note-state{font-size:12px;color:#5c536e;margin:0}
+#renewal-review-root .note-history{border-top:1px solid var(--line);margin-top:13px;padding-top:10px;font-size:13px}
+#renewal-review-root .note-history h3{font-size:14px;margin:0 0 6px}
+#renewal-review-root .note-history ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#renewal-review-root .note-history li{padding:8px;background:#f6f7fa;border-radius:5px;overflow-wrap:anywhere}
+#renewal-review-root .note-history li>strong{font-size:12px;color:#62577f}
+#renewal-review-root .note-history p{margin:2px 0;white-space:pre-wrap}
+#renewal-review-root .note-history time,#renewal-review-root .note-history>p{font-size:12px;color:#667187}
+@media(max-width:1050px){
+  #renewal-review-root .shell,#renewal-review-root .shell.compact{grid-template-columns:minmax(0,1fr)}
+  #renewal-review-root .sidebar{display:none}
+}
+@media(max-width:760px){
+  #renewal-review-root .topbar{padding:0 12px;height:47px;gap:9px}
+  #renewal-review-root .topbar .topnav{display:none}
+  #renewal-review-root .topbar .brand{font-size:14px;gap:7px}
+  #renewal-review-root .topbar .brand-mark{width:21px;height:21px}
+  #renewal-review-root .demo-label{max-width:none}
+  #renewal-review-root .main{padding:12px}
+  #renewal-review-root .page-heading{align-items:center}
+  #renewal-review-root .daily-filters{padding:11px}
+  #renewal-review-root .metrics-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #renewal-review-root .metric-card{grid-column:auto;border-bottom:0;min-height:76px;padding:10px}
+  #renewal-review-root .metric-card:last-child{grid-column:auto}
+  #renewal-review-root .metric-card h3{font-size:12px}
+  #renewal-review-root .metric-card:last-child .metric-money-list{display:block;margin:4px 0 0}
+  #renewal-review-root .metric-money{font-size:22px}
+  #renewal-review-root .daily-table th,#renewal-review-root .daily-table td{padding-left:5px;padding-right:5px}
+  #renewal-review-root .daily-results{padding:0 9px 3px}
+  #renewal-review-root .drawer-body{padding:0 12px 14px}
+  #renewal-review-root .drawer-head{padding:13px 12px 10px}
+}
+@media(max-width:560px){
+  #renewal-review-root .brand-divider{display:none}
+  #renewal-review-root .demo-label{font-size:11px}
+  #renewal-review-root .main{padding:9px}
+  #renewal-review-root .page-heading{flex-direction:column;align-items:stretch;gap:7px;margin-bottom:10px}
+  #renewal-review-root .heading-copy{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+  #renewal-review-root h1{font-size:20px}
+  #renewal-review-root .daily-page-description{font-size:12px;margin:0}
+  #renewal-review-root .daily-filter-actions .btn{padding:0 8px}
+  #renewal-review-root .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #renewal-review-root .metric-card:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  #renewal-review-root .metric-card:nth-child(even){border-right:0}
+  #renewal-review-root .metric-card{min-height:68px}
+  #renewal-review-root .daily-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #renewal-review-root .daily-table,#renewal-review-root .daily-table tbody{display:block;width:100%}
+  #renewal-review-root .daily-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding:7px 0;gap:4px}
+  #renewal-review-root .daily-table td{display:flex;align-items:center;gap:4px;position:static;border:0;height:auto;min-width:0;width:auto;padding:0;text-align:left}
+  #renewal-review-root .daily-table td:first-child{grid-column:1/3;grid-row:1;min-width:0}
+  #renewal-review-root .daily-table td:last-child{grid-column:3;grid-row:1;justify-content:flex-end}
+  #renewal-review-root .daily-table td:nth-child(2){grid-column:1;grid-row:2}
+  #renewal-review-root .daily-table td:nth-child(3){grid-column:2;grid-row:2}
+  #renewal-review-root .daily-table td:nth-child(4){grid-column:3;grid-row:2}
+  #renewal-review-root .daily-table td:nth-child(5){grid-column:1/-1;grid-row:3}
+  #renewal-review-root .daily-table td:nth-child(2)::before{content:"成功"}
+  #renewal-review-root .daily-table td:nth-child(3)::before{content:"失败"}
+  #renewal-review-root .daily-table td:nth-child(4)::before{content:"停止"}
+  #renewal-review-root .daily-table td:nth-child(5)::before{content:"实付"}
+  #renewal-review-root .daily-table td::before{font-size:12px;color:#626c7e}
+  #renewal-review-root .daily-table .cell-note{display:none}
+  #renewal-review-root .daily-table .count-link{min-width:0;text-align:left}
+  #renewal-review-root .daily-table-scroll{max-height:none;min-height:0}
+  #renewal-review-root .detail-controls{flex-wrap:wrap}
+  #renewal-review-root .detail-controls .app-within-history{flex:1 1 80px}
+  #renewal-review-root .detail-controls .detail-search{flex:2 1 140px}
+  #renewal-review-root .drawer-head-actions{gap:4px}
+  #renewal-review-root .drawer-head-actions .review-entry{padding:4px}
+  #renewal-review-root .drawer-record-meta{display:flex;justify-content:space-between}
+  #renewal-review-root .record-card{padding:10px}
+}
+/* The same filter form drives both views, including exact identifier searches. */
+#renewal-review-root .report-views{display:flex;align-items:center;gap:4px;margin:-4px 0 12px;border-bottom:1px solid #dee3ed}
+#renewal-review-root .report-views button{padding:8px 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:#586277;font-size:14px}
+#renewal-review-root .report-views button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:650}
+#renewal-review-root .unified-fields{display:grid;grid-template-columns:minmax(84px,.65fr) minmax(195px,1.45fr) minmax(205px,1.3fr) auto;align-items:end;gap:10px}
+#renewal-review-root .unified-fields .field,#renewal-review-root .extra-filters label{font-size:13px;color:#465167;min-width:0}
+#renewal-review-root .unified-fields .field>label{color:#465167}
+#renewal-review-root .unified-fields select,#renewal-review-root .extra-filters select{height:35px}
+#renewal-review-root .identifier-input{display:flex;min-width:0;border:1px solid #cfd5e1;border-radius:6px;overflow:hidden;background:#fff}
+#renewal-review-root .identifier-input:focus-within{border-color:var(--accent);outline:2px solid #e8e4ff}
+#renewal-review-root .identifier-input select{border:0;border-radius:0;border-right:1px solid #dce0ea;background:#f8f9fc;width:90px;flex:none;padding:0 4px;font-size:13px;height:33px}
+#renewal-review-root .identifier-input input{padding:0 7px;border:0;min-width:0;flex:1;width:100%;font-size:13px;height:33px;outline:0;background:white;color:var(--text)}
+#renewal-review-root .identifier-input select:focus,#renewal-review-root .identifier-input input:focus{outline:0}
+#renewal-review-root .date-label{display:flex;align-items:baseline;gap:5px;min-height:16px;line-height:16px}
+#renewal-review-root .date-label small{font-size:11px;color:#697286}
+#renewal-review-root .date-label button{margin-left:auto;font-size:11px;line-height:16px;padding:0;min-height:0;color:var(--accent)}
+#renewal-review-root .date-field .date-range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
+#renewal-review-root .date-field .date-range input{min-width:0;width:100%;height:35px;padding:0 4px;font-size:12px}
+#renewal-review-root .open-range{height:35px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 9px;border:1px solid #d5dbe6;border-radius:6px;background:#fff;color:#313e54}
+#renewal-review-root .open-range button{font-size:12px;color:var(--accent)}
+#renewal-review-root .unified-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+#renewal-review-root .unified-actions>.text-button{font-size:12px;white-space:nowrap;color:var(--accent)}
+#renewal-review-root .unified-actions>.btn{height:35px;padding:0 10px}
+#renewal-review-root .extra-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:13px;padding-top:11px;border-top:1px solid var(--line)}
+#renewal-review-root .detail-facets{display:flex;gap:9px;margin-top:8px;padding:8px 9px;background:#f7f8fb;border-radius:6px}
+#renewal-review-root .detail-facets label{display:grid;gap:4px;min-width:0;flex:1;color:#526075;font-size:12px}
+#renewal-review-root .detail-facets select{height:33px;min-width:0;width:100%;border:1px solid #d3d9e4;border-radius:5px;background:#fff;padding:0 5px;font-size:13px}
+#renewal-review-root .record-identity{flex-wrap:wrap;gap:4px 8px}
+#renewal-review-root .attempt-list .matched-attempt{border-radius:5px;background:#f1effb;padding:4px}
+#renewal-review-root .due-results{min-width:0;padding:0 15px 13px}
+#renewal-review-root .due-definition,#renewal-review-root .due-note{font-size:13px;color:#58657a;line-height:1.6}
+#renewal-review-root .due-definition{margin:0 0 10px}
+#renewal-review-root .due-note{margin:5px 0 0}
+#renewal-review-root .due-table-wrap{overflow-x:auto}
+#renewal-review-root .due-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+#renewal-review-root .due-table th{color:#58647a;background:#f6f7fb;font-size:12px;font-weight:550}
+#renewal-review-root .due-table th,#renewal-review-root .due-table td{padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+#renewal-review-root .due-table th:last-child,#renewal-review-root .due-table td:last-child{text-align:right}
+#renewal-review-root .due-table small{display:block;color:#697589;font-size:12px;overflow-wrap:anywhere}
+#renewal-review-root .due-table .daily-empty{text-align:center}
+@media(max-width:720px){
+  #renewal-review-root .unified-fields{grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr);gap:10px 9px}
+  #renewal-review-root .date-field{grid-column:1/-1}
+  #renewal-review-root .unified-actions{grid-column:1/-1}
+  #renewal-review-root .due-table{min-width:540px}
+}
+@media(min-width:550px) and (max-width:820px){
+  #renewal-review-root .unified-fields{grid-template-columns:minmax(78px,.6fr) minmax(150px,1.15fr) minmax(172px,1.22fr)}
+  #renewal-review-root .date-field{grid-column:auto}
+  #renewal-review-root .unified-actions{grid-column:1/-1}
+}
+@media(max-width:420px){
+  #renewal-review-root .unified-fields{grid-template-columns:minmax(76px,.6fr) minmax(0,1.4fr)}
+  #renewal-review-root .identifier-input select{width:78px;font-size:12px}
+  #renewal-review-root .extra-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #renewal-review-root .extra-filters label:last-child{grid-column:1/-1}
+}

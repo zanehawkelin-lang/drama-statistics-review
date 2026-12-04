@@ -31,7 +31,7 @@ const amountList = rows => {
     .sort((a, b) => a.currency === b.currency ? 0 : a.currency === 'USD' ? -1 : b.currency === 'USD' ? 1 : a.currency.localeCompare(b.currency));
 };
 
-const bills = [], stops = [];
+const bills = [], stops = [], periods = [];
 function makeBill(key, day, app, mode, extra = {}) {
   const index = APPS.indexOf(app);
   const currency = 'USD';
@@ -42,7 +42,8 @@ function makeBill(key, day, app, mode, extra = {}) {
     id: billingId, billingId, orderId: `DEMO-RENEW-${key}`, subscriptionId, purchaseType: 'auto_renewal',
     userId: String(810001 + ((Number(key.replace(/\D/g, '').slice(-4)) || index) % 4)),
     app, product: mode % 2 === 0 ? '7天会员' : '30天会员', amount, currency,
-    provider: index === 1 ? 'PayPal' : 'Airwallex', method: index === 1 ? 'PayPal' : 'Card Pay',
+    provider: index === 1 ? 'PayPal' : mode % 3 === 2 ? 'Waffo' : 'Airwallex', method: index === 1 ? 'PayPal' : 'Card Pay',
+    cycle: 1, dueAt: at(day, '08:00'),
     entitlementEnd: at(shiftDay(day, mode % 2 === 0 ? 7 : 30), '09:00'), attempts: [], ...extra,
   };
   const attempt = (suffix, date, time, status, reason = '', nextAt = '') => ({
@@ -76,6 +77,8 @@ function makeBill(key, day, app, mode, extra = {}) {
     );
     stops.push({...base, id: `DEMO-STOP-${key}`, eventAt: at(shiftDay(day, 4), '10:00'), stopType: 'payment_failure', reason: '扣款失败后重试期结束，停止自动续费'});
   }
+  periods.push({app, userId: base.userId, subscriptionId: base.subscriptionId, billingId, cycle: base.cycle,
+    dueAt: base.dueAt, product: base.product, provider: base.provider, amount: base.amount, currency: base.currency});
   bills.push(base);
   return base;
 }
@@ -85,7 +88,7 @@ for (let offset = 0; offset < 30; offset++) {
   const day = shiftDay(demoToday, offset - 29);
   APPS.forEach((app, appIndex) => {
     const count = 4 + (offset + appIndex) % 4;
-    for (let n = 0; n < count; n++) makeBill(`${day.replaceAll('-', '')}-${appIndex}-${n}`, day, app, (offset + appIndex + n) % 6);
+    for (let n = 0; n < count; n++) makeBill(`${day.replaceAll('-', '')}-${appIndex}-${n}`, day, app, (offset + appIndex + n) % 6, {cycle: 1 + (offset + n) % 4});
     if ((offset + appIndex) % 3 === 0) {
       const key = `VOL-${day.replaceAll('-', '')}-${appIndex}`;
       stops.push({
@@ -146,128 +149,157 @@ stops.push(
   },
 );
 
-export const DEMO_DATA = {bills, stops, asOf: AS_OF};
+// A single older charge makes the date-independent lookup directly testable.
+makeBill('HISTORY-100', shiftDay(demoToday, -100), 'DramaVideo', 0, {userId: '810100'});
 
-/** Build pure query functions; injections allow checks of counting rules without UI coupling. */
-export function createModel({bills: rawBills = [], stops: rawStops = [], asOf = AS_OF} = {}) {
-  const allBills = [...new Map(rawBills.filter(b => !b.purchaseType || b.purchaseType === 'auto_renewal')
-    .map(b => [b.billingId, {...b, attempts: uniqueAttempts(b.attempts || [])}])).values()];
-  // No reactivation flow in this prototype: repeated closure callbacks/refunds must not add new stops.
-  const stopBySubscription = new Map();
-  for (const row of [...rawStops].sort((a, b) => a.eventAt.localeCompare(b.eventAt) || a.id.localeCompare(b.id))) {
-    if (row.closureStatus && row.closureStatus !== 'succeeded') continue;
-    if (row.reasonCode === 'refund_succeeded' && (row.refund?.status !== 'succeeded'
-      || row.refund.subscriptionId !== row.subscriptionId || row.refund.succeededAt > row.eventAt)) continue;
-    const key = `${row.app}:${row.subscriptionId}`;
-    if (!stopBySubscription.has(key)) {
-      const stopType = STOP_TYPES.some(item => item.type === row.stopType) ? row.stopType : 'unknown';
-      stopBySubscription.set(key, {...row, stopType,
-        source: row.source || (stopType === 'voluntary' ? '用户端' : stopType === 'payment_failure' ? '系统自动' : '未提供'),
-        operator: row.operator || '',
-      });
+// Review examples, with one persistent subscription spanning two weekly renewal periods.
+const weeklyAccount = {userId: '810020', subscriptionId: 'DEMO-SUB-WEEKLY-20', provider: 'Waffo'};
+makeBill('WEEKLY-FIRST', shiftDay(demoToday, -8), 'DramaVideo', 0, {...weeklyAccount, cycle: 1});
+makeBill('RETRY', demoYesterday, 'DramaVideo', 2, {...weeklyAccount, cycle: 2});
+
+// These scheduled periods exist before a charge or an order has been created.
+const plannedPeriod = {app: 'DramaVideo', product: '7天会员', provider: 'Waffo', amount: 9.99, currency: 'USD', cycle: 1};
+periods.push(
+  {...plannedPeriod, subscriptionId: 'DEMO-SUB-DUE-200', userId: '810200', dueAt: at(demoToday, '00:00')},
+  {...plannedPeriod, subscriptionId: 'DEMO-SUB-DUE-201', userId: '810201', provider: 'Airwallex', cycle: 2, dueAt: at(demoYesterday, '08:00')},
+  {...plannedPeriod, subscriptionId: 'DEMO-SUB-FUTURE', userId: '810202', dueAt: at(shiftDay(demoToday, 1), '08:00')},
+  {...plannedPeriod, subscriptionId: 'DEMO-SUB-CANCELLED', userId: '810203', dueAt: at(demoToday, '00:00')}
+);
+stops.push({...plannedPeriod, userId:'810203', subscriptionId:'DEMO-SUB-CANCELLED', id:'DEMO-STOP-CANCELLED',
+  eventAt:at(demoYesterday,'19:00'), stopType:'voluntary', reason:'用户在本期应续时间前取消'});
+
+export const DEMO_DATA = {bills, stops, periods, asOf: AS_OF};
+export const cycleLabel = cycle => cycle ? (cycle === 1 ? '首次续订' : cycle === 2 ? '第二次续订' : '第 ' + cycle + ' 次续订') : '未关联账期';
+export function stopCategory(row) {
+  if (row.reasonCode === 'refund_succeeded') return '退款成功后关闭';
+  if (row.reasonCode === 'manual_close') return '后台人工关闭';
+  return reasonLabel(row.stopType);
+}
+
+export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeriods=[],asOf=AS_OF}={}) {
+  const compound=(...parts)=>JSON.stringify(parts);
+  const periodKey=row=>compound(row.app,row.subscriptionId,row.cycle);
+  const billKey=row=>compound(row.app,row.billingId);
+  const subKey=row=>compound(row.app,row.subscriptionId);
+  const isVisible=time=>Boolean(time && time<=asOf);
+  const billsById=new Map();
+  for(const row of rawBills) {
+    if(row.purchaseType && row.purchaseType!=='auto_renewal')continue;
+    billsById.set(billKey(row),{...row,attempts:uniqueAttempts(row.attempts || []).filter(a=>isVisible(a.at))});
+  }
+  const stopsBySubscription=new Map();
+  for(const stop of [...rawStops].sort((a,b)=>a.eventAt.localeCompare(b.eventAt)||a.id.localeCompare(b.id))) {
+    if(!isVisible(stop.eventAt) || (stop.closureStatus && stop.closureStatus!=='succeeded'))continue;
+    if(stop.reasonCode==='refund_succeeded' && (stop.refund?.status!=='succeeded' || stop.refund.subscriptionId!==stop.subscriptionId || stop.refund.succeededAt>stop.eventAt))continue;
+    const key=subKey(stop);
+    if(stopsBySubscription.has(key))continue;
+    const bill=stop.billingId?billsById.get(billKey(stop)):null;
+    const stopType=STOP_TYPES.some(item=>item.type===stop.stopType)?stop.stopType:'unknown';
+    stopsBySubscription.set(key,{...bill,...stop,stopType,kind:'stopped',eventType:'stopped',outcome:'停止续费',
+      status:reasonLabel(stopType),stopReason:reasonLabel(stopType),operator:stop.operator || '',nextAt:'',paidAmount:null,attempts:bill?.attempts || []});
+  }
+  const billsByPeriod=new Map([...billsById.values()].map(row=>[periodKey(row),row]));
+  const initiatedPeriods=new Set([...billsById.values()].filter(row=>row.attempts.length || isVisible(row.initiatedAt)).map(periodKey));
+  const duePeriods=[];
+  for(const [key,period] of new Map(rawPeriods.map(row=>[periodKey(row),row]))) {
+    const stop=stopsBySubscription.get(subKey(period));
+    if(!isVisible(period.dueAt) || period.activeAtDue===false || (stop && stop.eventAt<=period.dueAt))continue;
+    const bill=(period.billingId && billsById.get(billKey(period))) || billsByPeriod.get(key);
+    if(initiatedPeriods.has(key) || bill?.attempts.length || isVisible(bill?.initiatedAt) || isVisible(period.initiatedAt))continue;
+    duePeriods.push({...period,id:key,orderId:bill?.orderId || period.orderId || '',kind:'due',eventType:'due',outcome:'应续未扣款',
+      eventAt:period.dueAt,paidAmount:null,attempts:[],nextAt:'',reason:'截至数据更新时间尚无扣款发起记录'});
+  }
+
+  function interval(filters={},day) {
+    if(!day && filters.allHistory)return {...filters,start:'',end:dayOf(asOf)};
+    const start=day || filters.start || DEFAULT_RANGE.start;
+    const end=day || filters.end || DEFAULT_RANGE.end;
+    for(const date of [start,end]) {
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00Z'))||shiftDay(date,0)!==date)throw new RangeError('日期格式不正确');
     }
+    if(start>end)throw new RangeError('开始日期不能晚于结束日期');
+    return {...filters,start,end};
   }
-  const allStops = [...stopBySubscription.values()];
-
-  function interval(filters = {}, selectedDay) {
-    const start = selectedDay || filters.start || DEFAULT_RANGE.start;
-    const end = selectedDay || filters.end || DEFAULT_RANGE.end;
-    for (const value of [start, end]) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)) || shiftDay(value, 0) !== value) throw new RangeError('日期格式不正确');
+  const inRange=(time,r)=>isVisible(time)&&(!r.start||dayOf(time)>=r.start)&&dayOf(time)<=r.end;
+  const byLatest=(a,b)=>b.eventAt.localeCompare(a.eventAt)||a.app.localeCompare(b.app)||a.id.localeCompare(b.id);
+  function matches(row,r) {
+    if(r.app && row.app!==r.app)return false;
+    if(r.product && row.product!==r.product)return false;
+    if(r.provider && ['due','stopped'].includes(row.kind) && (row.provider || 'unknown')!==r.provider)return false;
+    if(r.cycle && (r.cycle==='3+' ? !(row.cycle>=3) : r.cycle==='unknown' ? !!row.cycle : row.cycle!==Number(r.cycle)))return false;
+    const id=String(r.lookupValue ?? '').trim();
+    if(!id)return true;
+    if(r.lookupType==='transactionId')return !['due','stopped'].includes(row.kind) && (row.attempts || []).some(a=>a.transactionId===id && inRange(a.at,r));
+    if(r.lookupType==='orderId' && row.kind==='stopped')return false;
+    return String(row[r.lookupType || 'userId'] ?? '')===id;
+  }
+  function dueRecords(filters={},day) {
+    const range=interval(filters,day);
+    return duePeriods.filter(row=>matches(row,range)&&inRange(row.dueAt,range)).sort(byLatest);
+  }
+  function billRecord(bill,event,success,failedBeforeSuccess) {
+    const last=bill.attempts.at(-1);
+    const stop=stopsBySubscription.get(subKey(bill));
+    const pending=!success && !stop && last?.status==='失败' && !!last.nextAt;
+    const outcome=success ? (failedBeforeSuccess?'重试成功':'续订成功') : (pending?'待重试':'续订失败');
+    return {...bill,id:bill.billingId,provider:event.provider || bill.provider,eventAt:event.at,eventType:event.status==='成功'?'success':'failed',kind:success?'success':'failed',
+      outcome,status:outcome,retryState:success?(failedBeforeSuccess?'recovered':''):(pending?'pending':'ended'),
+      reason:event.reason || '',paidAmount:success?.amount ?? null,nextAt:pending?last.nextAt:'',stopType:stop?.stopType || '',stopReason:stop?.stopReason || ''};
+  }
+  function recordsFor(metric,filters={},day) {
+    if(metric==='due')return dueRecords(filters,day);
+    const range=interval(filters,day);
+    if(metric==='stopped' || STOP_TYPES.some(x=>x.metric===metric)){
+      return [...stopsBySubscription.values()].filter(row=>matches(row,range)&&inRange(row.eventAt,range)&&(metric==='stopped'||STOP_TYPES.some(x=>x.metric===metric&&x.type===row.stopType))).sort(byLatest);
     }
-    if (start > end) throw new RangeError('开始日期不能晚于结束日期');
-    const count = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
-    if (count > 366) throw new RangeError('请查询不超过366天的日期范围');
-    const complete = end < dayOf(asOf);
-    const cutoff = complete ? `${shiftDay(end, 1)} 00:00:00` : asOf;
-    return {app: filters.app || '', start, end, cutoff, complete, futureOnly: start > dayOf(asOf), count};
+    if(!['all','success','recovered','failed','pending'].includes(metric))throw new RangeError('不支持的指标');
+    const result=[];
+    for(const bill of billsById.values()){
+      if(!matches(bill,range) || !bill.attempts.length)continue;
+      const considered=bill.attempts.filter(a=>inRange(a.at,range)
+        && (!range.provider || (a.provider || bill.provider || 'unknown')===range.provider)
+        && (!range.lookupValue || range.lookupType!=='transactionId' || a.transactionId===range.lookupValue));
+      if(!considered.length)continue;
+      const success=bill.attempts.find(a=>a.status==='成功');
+      const recovered=!!success && bill.attempts.some(a=>a.status==='失败' && a.at<=success.at);
+      const eventSuccess=considered.find(a=>a.status==='成功');
+      const eventFailed=considered.filter(a=>a.status==='失败').at(-1);
+      const event=metric==='failed'||metric==='pending'?eventFailed:metric==='all'?(eventSuccess || eventFailed):eventSuccess;
+      if(!event || (metric==='recovered'&&!recovered))continue;
+      const row=billRecord(bill,event,success,recovered);
+      if(metric==='failed')row.failuresInScope=considered.filter(a=>a.status==='失败');
+      if(metric==='pending'&&row.retryState!=='pending')continue;
+      result.push(row);
+    }
+    if(metric==='all'){
+      result.push(...recordsFor('stopped',filters,day));
+      if(filters.lookupValue)result.push(...dueRecords(filters,day));
+    }
+    return result.sort(byLatest);
   }
-  const applies = (row, range) => !range.app || row.app === range.app;
-  const beforeCutoff = (time, range) => range.complete ? time < range.cutoff : time <= range.cutoff;
-  const inRange = (time, range) => time >= `${range.start} 00:00:00` && beforeCutoff(time, range);
-  const stopAt = (bill, range) => allStops.find(s => s.app === bill.app && s.subscriptionId === bill.subscriptionId && beforeCutoff(s.eventAt, range));
-  const known = (bill, range) => bill.attempts.filter(a => beforeCutoff(a.at, range));
-
-  function billRecord(bill, range, event, status, reason = '') {
-    const attempts = known(bill, range);
-    const success = attempts.find(a => a.status === '成功');
-    const latest = attempts.at(-1);
-    const stop = stopAt(bill, range);
-    const canRetry = !success && !stop && latest?.status === '失败' && !!latest.nextAt;
-    return {
-      ...bill, id: bill.billingId, eventAt: event.at, status, reason,
-      amount: bill.amount, paidAmount: success ? success.amount : null,
-      attempts, nextAt: canRetry ? latest.nextAt : '',
-      stopType: stop?.stopType || '', stopReason: stop ? reasonLabel(stop.stopType) : '',
-    };
+  const allRecords=(filters={},day)=>recordsFor('all',filters,day);
+  const userHistory=userId=>String(userId ?? '').trim()?allRecords({lookupType:'userId',lookupValue:String(userId).trim(),allHistory:true}):[];
+  function aggregate(filters,day){
+    const success=recordsFor('success',filters,day),failed=recordsFor('failed',filters,day),stopped=recordsFor('stopped',filters,day);
+    return {success:success.length,failed:failed.length,stopped:stopped.length,recovered:success.filter(row=>row.retryState==='recovered').length,
+      pending:failed.filter(row=>row.retryState==='pending').length,
+      ...Object.fromEntries(STOP_TYPES.map(({type,metric})=>[metric,stopped.filter(row=>row.stopType===type).length])),
+      amounts:amountList(success.map(r=>({currency:r.currency,amount:r.paidAmount})))};
   }
-
-  function recordsFor(metric, filters = {}, selectedDay) {
-    if (!['success', 'recovered', 'failed', 'pending', 'stopped', ...STOP_TYPES.map(item => item.metric)].includes(metric)) throw new RangeError('不支持的指标');
-    const range = interval(filters, selectedDay);
-    if (range.futureOnly) return [];
-    let records = [];
-    if (metric === 'stopped' || STOP_TYPES.some(item => item.metric === metric)) {
-      const latestStops = new Map();
-      for (const stop of allStops.filter(s => applies(s, range) && inRange(s.eventAt, range))) latestStops.set(`${stop.app}:${stop.subscriptionId}`, stop);
-      records = [...latestStops.values()]
-        .filter(s => metric === 'stopped' || s.stopType === STOP_TYPES.find(item => item.metric === metric)?.type)
-        .map(s => {
-          const bill = allBills.find(b => b.billingId === s.billingId);
-          return {...s, status: reasonLabel(s.stopType), stopReason: reasonLabel(s.stopType), nextAt: '', paidAmount: null, attempts: bill ? known(bill, range) : []};
-        });
-    } else if (['success', 'recovered', 'failed', 'pending'].includes(metric)) {
-      for (const bill of allBills.filter(b => applies(b, range))) {
-        const attempts = known(bill, range);
-        if (!attempts.length) continue;
-        const success = attempts.find(a => a.status === '成功');
-        const latest = attempts.at(-1);
-        const stop = stopAt(bill, range);
-        const recovery = success && attempts.some(a => a.status === '失败' && a.at <= success.at);
-        if ((metric === 'success' || metric === 'recovered') && success && inRange(success.at, range) && (metric !== 'recovered' || recovery)) {
-          records.push(billRecord(bill, range, success, '成功', recovery ? '失败后重试成功' : '自动续费扣款成功'));
-        }
-        if (metric === 'failed') {
-          const failure = attempts.filter(a => a.status === '失败' && inRange(a.at, range)).at(-1);
-          if (failure) {
-            const status = success ? '失败后已成功' : stop ? (stop.stopType === 'voluntary' ? '失败·已取消' : '失败·已终止') : latest.status === '失败' && latest.nextAt ? '失败·待重试' : '失败';
-            records.push(billRecord(bill, range, failure, status, failure.reason || '扣款失败'));
-          }
-        }
-        if (metric === 'pending' && !success && !stop && latest.status === '失败' && latest.nextAt) {
-          records.push(billRecord(bill, range, latest, '待重试', latest.reason || '等待下次扣款重试'));
-        }
-      }
-    } else throw new RangeError('不支持的指标');
-    return records.sort((a, b) => b.eventAt.localeCompare(a.eventAt) || a.id.localeCompare(b.id));
+  function summarize(filters={}){
+    const range=interval(filters);
+    if(!range.start)throw new RangeError('每日统计需要日期范围');
+    const count=Math.round((Date.parse(range.end)-Date.parse(range.start))/86400000)+1;
+    if(count>366)throw new RangeError('日期范围过长');
+    const days=Array.from({length:count},(_,i)=>{const date=shiftDay(range.start,i);return {date,...aggregate(range,date)};});
+    return {...aggregate(range),days};
   }
-
-  function aggregate(filters, day) {
-    const success = recordsFor('success', filters, day);
-    const stopped = recordsFor('stopped', filters, day);
-    return {
-      success: success.length, recovered: recordsFor('recovered', filters, day).length,
-      failed: recordsFor('failed', filters, day).length, pending: recordsFor('pending', filters, day).length,
-      stopped: stopped.length, voluntary: stopped.filter(s => s.stopType === 'voluntary').length,
-      terminated: stopped.filter(s => s.stopType === 'payment_failure').length,
-      platform: stopped.filter(s => s.stopType === 'platform').length,
-      unknown: stopped.filter(s => s.stopType === 'unknown').length,
-      amounts: amountList(success.map(s => ({currency: s.currency, amount: s.paidAmount}))),
-    };
-  }
-
-  function summarize(filters = {}) {
-    const range = interval(filters);
-    const normalized = {app: range.app, start: range.start, end: range.end};
-    const days = Array.from({length: range.count}, (_, i) => {
-      const date = shiftDay(range.start, i);
-      return {date, ...aggregate(normalized, date)};
-    });
-    return {...aggregate(normalized), days};
-  }
-  return {summarize, recordsFor};
+  return {summarize,recordsFor,allRecords,userHistory,dueRecords};
 }
 
 const defaultModel = createModel(DEMO_DATA);
 export const summarize = (...args) => defaultModel.summarize(...args);
 export const recordsFor = (...args) => defaultModel.recordsFor(...args);
+export const allRecords = (...args) => defaultModel.allRecords(...args);
+export const userHistory = (...args) => defaultModel.userHistory(...args);
+export const dueRecords = (...args) => defaultModel.dueRecords(...args);

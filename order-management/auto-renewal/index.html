@@ -5,14 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fc">
   <title>自动续费总览 · DramaVideo</title>
-  <meta name="description" content="按日查看自动续订成功、失败、停止续费及美元实付金额，支持查询明细和具体停止原因。演示数据。">
+  <meta name="description" content="按应用、日期和编号查询续订，查看扣款重试、停止原因和应续未扣款账期。演示数据。">
   <link rel="stylesheet" href="../styles.css?v=first-payment-visible-20261109">
   <link rel="stylesheet" href="./daily.css?v=detail-cleanup-20261119">
+  <link rel="stylesheet" href="./review.css?v=52907037ed21">
 </head>
-<body class="daily-dashboard">
+<body>
+<div id="renewal-review-root" class="daily-dashboard">
   <div id="daily-app"></div>
   <dialog id="daily-drawer" class="drawer daily-drawer" aria-labelledby="daily-drawer-title"></dialog>
+  <dialog id="review-comments" class="note-dialog" aria-labelledby="review-title">
+    <div class="note-title"><h2 id="review-title">原型评论</h2><button class="icon-button" type="button" id="review-close" aria-label="关闭评论">×</button></div>
+    <form id="review-note-form" class="note-form">
+      <label for="review-comment-area">评论位置<select id="review-comment-area"></select></label>
+      <label for="review-comment-text">评论内容<textarea id="review-comment-text" maxlength="500" rows="3" placeholder="写下想调整的地方"></textarea></label>
+      <div class="note-actions"><p id="review-notice" class="note-state" aria-live="polite"></p><button class="btn primary" type="submit">保存评论</button></div>
+    </form>
+    <section class="note-history"><h3>已有评论</h3><p id="review-list-empty">暂无评论</p><ul id="review-list"></ul></section>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./daily.js?v=detail-cleanup-20261119"></script>
-</body>
-</html>
+</div>
+<script type="module" src="./daily.js?v=f90d7816a6e5"></script>
+<script type="module" src="./review-comments.js?v=c1446183d9e7"></script>
+</body></html>

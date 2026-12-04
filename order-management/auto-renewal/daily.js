@@ -48,7 +48,7 @@ root.querySelector('#daily-app').innerHTML = `
     <div class="field date-field"><div class="date-label"><span id="date-label">发生日期</span><small>UTC+8</small><button type="button" class="text-button" id="use-all-dates" hidden>改为全部历史</button></div>
       <div id="specific-dates" class="date-range"><input type="date" id="start" aria-label="开始日期" max="${today}"><span>至</span><input type="date" id="end" aria-label="结束日期" max="${today}"></div>
       <div id="all-dates" class="open-range" hidden><span>全部历史</span><button class="text-button" type="button" id="use-specific-dates">指定日期</button></div></div>
-    <div class="unified-actions"><button type="button" class="text-button" id="more-filters" aria-expanded="false" aria-controls="extra-filters">更多筛选</button><button class="btn" type="button" id="reset">重置</button><button class="btn primary" type="submit">${icon('search')}查询</button></div>
+    <div class="unified-actions"><button type="button" class="text-button" id="more-filters" aria-expanded="false" aria-controls="extra-filters">更多筛选</button><button class="btn" type="button" id="reset-filters">重置</button><button class="btn primary" type="submit">${icon('search')}查询</button></div>
   </div>
   <div id="extra-filters" class="extra-filters" hidden><label class="field">支付服务商<select id="provider">${options({Airwallex:'Airwallex',Waffo:'Waffo',PayPal:'PayPal',unknown:'未记录／未分配'},'全部服务商')}</select></label>
     <label class="field">续订期次<select id="cycle">${options({'1':'首次续订','2':'第二次续订','3+':'第三次及以上',unknown:'未关联账期'},'全部期次')}</select></label>
@@ -338,7 +338,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hideStatisticsTip();
 window.addEventListener('scroll',hideStatisticsTip,true);
 window.addEventListener('resize',hideStatisticsTip);
 root.querySelector('#daily-filters').addEventListener('submit',e=>{e.preventDefault();applyFilters();});
-root.querySelector('#reset').addEventListener('click',reset);
+root.querySelector('#reset-filters').addEventListener('click',reset);
 root.querySelector('#export').addEventListener('click',exportDays);
 root.querySelector('#collapse-sidebar').addEventListener('click',()=>root.querySelector('#shell').classList.toggle('compact'));
 document.addEventListener('click',e=>{

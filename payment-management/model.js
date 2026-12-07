@@ -519,7 +519,7 @@
     if(!issues.length){next.skuPSPs[skuId]=[...new Set(channelIds)];issues.push(...routingIssues(next));}
     return {next,issues:[...new Set(issues)]};
   }
-  function skuFields(data, draft) {
+  function skuFields(data, draft, {restoring=false}={}) {
     const issues = [];
     const site = get(data.sites,draft.site);
     const name = typeof draft.name==='string'?draft.name.trim():'';
@@ -533,14 +533,24 @@
     }
 
     const input = draft.benefit || {};
-    let benefit = {}, rights = '', type = 'once';
+    let benefit = {}, rights = '', type = 'once', requiresBonusValidity = false;
     if (draft.kind==='coins') {
-      const {base,bonus} = input;
+      const {base,bonus,bonusValidDays} = input;
       benefit = {base,bonus};
       if (!Number.isSafeInteger(base)||base<1||!Number.isSafeInteger(bonus)||bonus<0||!Number.isSafeInteger(base+bonus)) {
         issues.push('基础金币须为正整数，赠送金币须为非负整数');
       } else {
         rights = (base+bonus).toLocaleString('en-US')+' 金币';
+      }
+      if (bonus>0) {
+        const previous=get(data.skus,draft.id);
+        const legacy=previous?.kind==='coins' && previous.benefit.bonus===bonus && previous.benefit.bonusValidDays==null;
+        requiresBonusValidity=!restoring&&!legacy;
+        if (Number.isSafeInteger(bonusValidDays)&&bonusValidDays>0) {
+          benefit.bonusValidDays=bonusValidDays;
+        } else if (requiresBonusValidity||bonusValidDays!=null) {
+          issues.push('赠币有效期须为大于 0 的整数天数');
+        }
       }
     } else if (draft.kind==='membership') {
       const member = get(memberBenefits(data,draft.site),input.memberId);
@@ -553,7 +563,7 @@
     } else {
       issues.push('请选择商品类型');
     }
-    return {issues,sku:{
+    return {issues,requiresBonusValidity,sku:{
       id:draft.id,site:draft.site,name,code:draft.code,price:draft.price,originalPrice:draft.originalPrice??null,
       currency:'USD',kind:draft.kind,type,benefit,rights,
       updated:draft.updated||''

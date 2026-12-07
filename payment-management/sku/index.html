@@ -341,6 +341,43 @@
   .sku-editor-modal .sku-input-grid {gap:12px}
   .sku-preview {gap:8px 12px}
 }
+.split-panel {
+  display:flex;align-items:center;justify-content:space-between;gap:12px 20px;
+}
+.split-panel-body {min-width:0}
+.split-panel-heading {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px}
+.split-panel-heading h2 {font-size:14px;font-weight:600}
+.split-panel .subtext {overflow-wrap:anywhere}
+.split-panel > .btn {flex-shrink:0}
+.modal.split-modal {width:800px;max-height:calc(100dvh - 36px)}
+.split-modal .modal-body {padding:16px 22px}
+.split-baseline {margin:8px 0 12px}
+.split-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.split-group {min-width:0;margin:0;padding:9px 13px 12px;border:1px solid var(--line);border-radius:10px}
+.split-group legend {padding:0 5px;font-size:13px;font-weight:600;color:#424c5d}
+.split-group .field+.field {margin-top:9px}
+.split-modal select {min-width:0;max-width:100%}
+.split-percentage {display:grid;grid-template-columns:154px minmax(0,1fr);align-items:end;gap:16px;margin-top:12px}
+.split-number {display:flex;align-items:center;gap:7px}
+.split-number input {min-width:0}
+.split-number span {color:#657083;font-size:12px}
+.split-visual {min-width:0;padding-bottom:9px}
+.split-share-labels {display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.split-share-labels span:first-child {color:#493cc1}
+.split-share-labels span:last-child {color:#286a77}
+.split-meter {height:8px;overflow:hidden;border-radius:5px;background:#85bfcc}
+.split-meter span {display:block;height:100%;background:#6554e6}
+.split-modal .modal-footer .actions {flex-wrap:wrap}
+@media(max-width:540px){
+  .split-panel {align-items:flex-start}
+  .split-panel .btn {padding-inline:11px;font-size:12px}
+  .modal.split-modal {max-height:calc(100dvh - 24px)}
+  .split-modal .modal-body {padding:16px 17px}
+  .split-groups {grid-template-columns:minmax(0,1fr);gap:9px}
+  .split-settings {grid-template-columns:minmax(0,1fr) 94px;gap:9px!important}
+  .split-percentage {grid-template-columns:108px minmax(0,1fr);gap:10px}
+  .split-percentage label {font-size:12px}
+}
 
 </style>
 </head>
@@ -506,7 +543,12 @@
     sites.filter(s=>['prutora','dramazas','dramuzi'].includes(s.id)).forEach((s,i)=>{
       links.push({id:'demo-'+(1006+i),name:s.name+' · 跟随默认',site:s.id,template:s.template,mode:'default',channelId:'',accountId:'',enabled:true,created:'2026-11-03 10:45'});
     });
-    return {version:7,sites,skus,skuPSPs,templates,channels,accounts,rules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
+    const splitRules = [{
+      siteId:'dv',enabled:false,revision:1,secondaryPercent:10,
+      primary:{channelId:'waffo',accountId:'waffo-main'},
+      secondary:{channelId:'subotiz',accountId:'subotiz-main'}
+    }];
+    return {version:7,sites,skus,skuPSPs,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
   }
   const linkChoice = link => link.mode==='specific'?{channelId:link.channelId,accountId:link.accountId}:null;
   function pairIssues(data, choice, siteIds=[]) {
@@ -542,6 +584,14 @@
     if(issues.length) return {...result,error:issues.join('；')+'。请调整配置，系统不会自动切换账户。'};
     return result;
   }
+  function skuPaymentIssues(data, channelId, account, sku) {
+    const issues = [];
+    if(!(data.skuPSPs[sku.id]||[]).includes(channelId)) issues.push(sku.name+'：未关联 '+get(data.channels,channelId).provider+' PSP');
+    if(!account.currencies.includes(sku.currency)) issues.push(sku.name+'：账户不支持 '+sku.currency);
+    if(!account.types.includes(sku.type)) issues.push(sku.name+'：账户不支持'+(sku.type==='subscription'?'自动续费':'一次性购买'));
+    if(!account.supports.includes(sku.id)) issues.push(sku.name+'：尚未关联所选收款账户，请到商品 SKU 管理中配置');
+    return issues;
+  }
   function compatible(data, siteId, channelId, accountId, templateId) {
     const account=get(data.accounts,accountId), template=get(data.templates,templateId);
     const issues=pairIssues(data,{channelId,accountId},[siteId]);
@@ -551,12 +601,66 @@
     templateSkuIds(template).forEach(id=>{
       const sku=get(data.skus,id);
       if(!sku||sku.site!==siteId) {issues.push('面板引用了无效商品');return;}
-      if(!(data.skuPSPs[sku.id]||[]).includes(channelId)) issues.push(sku.name+'：未关联 '+get(data.channels,channelId).provider+' PSP');
-      if(!account.currencies.includes(sku.currency)) issues.push(sku.name+'：账户不支持 '+sku.currency);
-      if(!account.types.includes(sku.type)) issues.push(sku.name+'：账户不支持'+(sku.type==='subscription'?'自动续费':'一次性购买'));
-      if(!account.supports.includes(id)) issues.push(sku.name+'：尚未关联所选收款账户，请到商品 SKU 管理中配置');
+      issues.push(...skuPaymentIssues(data,channelId,account,sku));
     });
     return [...new Set(issues)];
+  }
+  const getSplitRule = (data, siteId) => (data.splitRules||[]).find(rule=>rule.siteId===siteId);
+
+  function validateSplitRule(data, rule) {
+    const issues=[];
+    const {siteId,primary,secondary,secondaryPercent}=rule;
+    if(!get(data.sites,siteId)) issues.push('请选择适用站点');
+    if(typeof rule.enabled!=='boolean') issues.push('请选择分流状态');
+    if(!Number.isInteger(secondaryPercent)||secondaryPercent<0||secondaryPercent>100) {
+      issues.push('分流比例须为 0–100 的整数');
+    }
+    issues.push(...pairIssues(data,primary,[siteId]).map(issue=>'收款组 A：'+issue));
+    issues.push(...pairIssues(data,secondary,[siteId]).map(issue=>'收款组 B：'+issue));
+    if(primary?.accountId&&primary.accountId===secondary?.accountId) {
+      issues.push('收款组 A 和 B 需选择不同的收款账户');
+    }
+    if(issues.length) return {issues,methods:[],skuIds:[]};
+
+    const baseline=effective(data,siteId);
+    const accountA=get(data.accounts,primary.accountId);
+    const accountB=get(data.accounts,secondary.accountId);
+    const methodsA=methodsFor(data,siteId,accountA.id);
+    const methodsB=methodsFor(data,siteId,accountB.id);
+    const methods=methodsFor(data,siteId,baseline.account?.id).filter(method=>
+      methodsA.includes(method)&&methodsB.includes(method));
+    const skuIds=data.skus.filter(sku=>sku.site===siteId&&sku.type==='once'&&
+      !skuPaymentIssues(data,primary.channelId,accountA,sku).length&&
+      !skuPaymentIssues(data,secondary.channelId,accountB,sku).length).map(sku=>sku.id);
+    if(!methods.length) issues.push('两组账户与站点默认配置之间没有共同启用的支付方式');
+    if(!skuIds.length) issues.push('本站暂无两组账户都能收款的一次性商品');
+    return {issues,methods,skuIds};
+  }
+  function checkSplitSave(data, rule) {
+    const result=validateSplitRule(data,rule);
+    if(result.issues.length) return result;
+    const previous=getSplitRule(data,rule.siteId);
+    const next=copy(data);
+    next.splitRules=(next.splitRules||[]).filter(saved=>saved.siteId!==rule.siteId);
+    next.splitRules.push({...copy(rule),revision:(previous?.revision||0)+1});
+    return {...result,next};
+  }
+  function splitBucket(siteId, orderId) {
+    let hash=2166136261;
+    const key=siteId+'|'+orderId;
+    for(let i=0;i<key.length;i++) hash=Math.imul(hash^key.charCodeAt(i),16777619);
+    return (hash>>>0)%100;
+  }
+  function routeNewOrder(data, form, sku, method, orderId, baseline) {
+    const rule=getSplitRule(data,form.site);
+    if(form.mode!=='default'||sku.type!=='once'||!rule?.enabled) return baseline;
+    const {issues,methods,skuIds}=validateSplitRule(data,rule);
+    if(issues.length||!skuIds.includes(sku.id)||!methods.includes(method)) return baseline;
+    const splitGroup=splitBucket(form.site,orderId)<rule.secondaryPercent?'B':'A';
+    const choice=splitGroup==='B'?rule.secondary:rule.primary;
+    return {...baseline,source:'split',rule:{name:baseline.site.name+' PSP 流量分配'},
+      channel:get(data.channels,choice.channelId),account:get(data.accounts,choice.accountId),
+      splitGroup,splitRevision:rule.revision};
   }
   function routingIssues(data) {
     const issues=pairIssues(data,data.globalDefault).map(x=>'全局默认：'+x);
@@ -571,6 +675,10 @@
       else compatible(data,link.site,r.channel.id,r.account.id,link.template).forEach(msg=>issues.push('链接「'+link.name+'」：'+msg));
     });
     data.rules.filter(r=>r.enabled).forEach(r=>issues.push(...pairIssues(data,r,r.siteIds).map(x=>'站点配置「'+r.name+'」：'+x)));
+    for(const rule of (data.splitRules||[]).filter(rule=>rule.enabled)){
+      const label=(get(data.sites,rule.siteId)?.name||'站点')+' · PSP 流量分配：';
+      issues.push(...validateSplitRule(data,rule).issues.map(issue=>label+issue));
+    }
     return [...new Set(issues)];
   }
   function checkGlobal(data, choice) {
@@ -774,17 +882,20 @@
     if(!sku||!panelSkuIdsForDrama(data,panel,watchedDrama?.id).includes(skuId)) {
       return {issues:['请选择当前付费面板中的商品']};
     }
-    const r=result.resolved,methods=methodsFor(data,form.site,r.account.id),paymentMethod=method||methods[0];
+    const baseline=result.resolved,methods=methodsFor(data,form.site,baseline.account.id),paymentMethod=method||methods[0];
     if(!methods.includes(paymentMethod)) return {issues:['所选支付方式在本站当前账户下不可用，请重新选择']};
+    const id='DEMO-ORDER-'+data.nextOrder;
+    const r=routeNewOrder(data,form,sku,paymentMethod,id,baseline);
     const drama=sku.kind==='drama'?watchedDrama:null;
     return {order:{
-      id:'DEMO-ORDER-'+data.nextOrder,site:r.site.name,siteId:r.site.id,paymentMethod,
+      id,site:r.site.name,siteId:r.site.id,paymentMethod,
       sku:sku.name,skuId:sku.id,skuCode:sku.code,amount:sku.price,currency:sku.currency,
       rights:sku.rights,benefit:copy(sku.benefit),drama:drama?.title||'',dramaId:drama?.id||'',
       provider:r.channel.provider,channelId:r.channel.id,account:r.account.name,
       accountId:r.account.id,accountCode:r.account.code,source:r.source,rule:r.rule?.name||'',
       created:when,channelRevision:r.channel.revision,accountRevision:r.account.revision,
-      globalRevision:data.globalRevision,userId:audience==='unknown'?'':userId,panelAudience:key
+      globalRevision:data.globalRevision,userId:audience==='unknown'?'':userId,panelAudience:key,
+      ...(r.source==='split'?{splitGroup:r.splitGroup,splitRevision:r.splitRevision}:{})
     }};
   }
   function methodsFor(data,siteId,accountId) {
@@ -822,7 +933,7 @@
     if(!issues.length){next.skuPSPs[skuId]=[...new Set(channelIds)];issues.push(...routingIssues(next));}
     return {next,issues:[...new Set(issues)]};
   }
-  function skuFields(data, draft) {
+  function skuFields(data, draft, {restoring=false}={}) {
     const issues = [];
     const site = get(data.sites,draft.site);
     const name = typeof draft.name==='string'?draft.name.trim():'';
@@ -836,14 +947,24 @@
     }
 
     const input = draft.benefit || {};
-    let benefit = {}, rights = '', type = 'once';
+    let benefit = {}, rights = '', type = 'once', requiresBonusValidity = false;
     if (draft.kind==='coins') {
-      const {base,bonus} = input;
+      const {base,bonus,bonusValidDays} = input;
       benefit = {base,bonus};
       if (!Number.isSafeInteger(base)||base<1||!Number.isSafeInteger(bonus)||bonus<0||!Number.isSafeInteger(base+bonus)) {
         issues.push('基础金币须为正整数，赠送金币须为非负整数');
       } else {
         rights = (base+bonus).toLocaleString('en-US')+' 金币';
+      }
+      if (bonus>0) {
+        const previous=get(data.skus,draft.id);
+        const legacy=previous?.kind==='coins' && previous.benefit.bonus===bonus && previous.benefit.bonusValidDays==null;
+        requiresBonusValidity=!restoring&&!legacy;
+        if (Number.isSafeInteger(bonusValidDays)&&bonusValidDays>0) {
+          benefit.bonusValidDays=bonusValidDays;
+        } else if (requiresBonusValidity||bonusValidDays!=null) {
+          issues.push('赠币有效期须为大于 0 的整数天数');
+        }
       }
     } else if (draft.kind==='membership') {
       const member = get(memberBenefits(data,draft.site),input.memberId);
@@ -856,7 +977,7 @@
     } else {
       issues.push('请选择商品类型');
     }
-    return {issues,sku:{
+    return {issues,requiresBonusValidity,sku:{
       id:draft.id,site:draft.site,name,code:draft.code,price:draft.price,originalPrice:draft.originalPrice??null,
       currency:'USD',kind:draft.kind,type,benefit,rights,
       updated:draft.updated||''
@@ -943,6 +1064,7 @@
     seed,copy,get,providers,skuTypes,maxSkus,maxTemplates,memberBenefits,siteDramas,
     skuFields,skuTermsLocked,checkSkuSave,skuAccountIssues,skuAccounts,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
+    getSplitRule,validateSplitRule,checkSplitSave,
     panelAudienceNames,templatePanel,templateSkuIds,panelSkuIdsForDrama,templateDramaIssues,templateIssues,templateAccounts,checkTemplateSave,
     demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault,checkSkuPSPs,checkSkuPayment
   };
@@ -984,10 +1106,12 @@
   const tag=(text,type='info')=>`<span class="tag tag-${type}">${esc(text)}</span>`;
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16);
   const KEY='dramavideo-payment-sites-demo-v1';
-  const sourceName={global:'全局默认',site:'站点覆盖',link:'链接指定'};
-  const sourceTag=r=>tag(sourceName[r.source]||'待配置',r.source==='link'?'success':r.source==='site'?'primary':'info');
+  const SPLIT_KEY=KEY+'-split-rules';
+  const sourceName={global:'全局默认',site:'站点覆盖',link:'链接指定',split:'站点分流'};
+  const sourceTag=r=>tag(sourceName[r.source]||'待配置',r.source==='link'?'success':['site','split'].includes(r.source)?'primary':'info');
   const price=s=>`${s.currency} ${s.price.toFixed(2)}${s.type==='subscription'?' / 月':''}`;
   let data=load();
+  data.splitRules=loadSplitRules(data);
   const site=id=>M.get(data.sites,id), channel=id=>M.get(data.channels,id), account=id=>M.get(data.accounts,id), template=id=>M.get(data.templates,id);
   const scopes=loadPageScopes();
   const ui={page:'products',search:'',linkSearch:'',linkStatus:'all',channelStatus:'all',accountProvider:'all',ruleDraft:null,channelDraft:null,accountDraft:null,linkForm:null,campaignDraft:null,templateAudience:'default',skuEditor:null,validated:null,pendingMutation:null};
@@ -1033,7 +1157,7 @@
       const skus=[],legacyDramaIds=new Map();
       for(const raw of storedSkus){
         if(!idOK(raw.id)||!textOK(raw.code,40)||!raw.code||raw.currency!=='USD') return base;
-        const result=M.skuFields(base,raw);
+        const result=M.skuFields(base,raw,{restoring:true});
         if(result.issues.length) return base;
         if(raw.kind==='drama'&&raw.benefit?.mode==='fixed'){
           const drama=M.siteDramas(base,raw.site).find(item=>item.title===raw.benefit.title);
@@ -1076,7 +1200,29 @@
       return M.routingIssues(next).length?base:next;
     }catch(_){return base;}
   }
-  function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(_){toast('本次操作已生效，当前浏览器无法保留记录。');}}
+  function loadSplitRules(state){
+    try{
+      const raw=localStorage.getItem(SPLIT_KEY);
+      if(!raw||raw.length>8000)return state.splitRules;
+      const rules=JSON.parse(raw);
+      const pairOK=choice=>typeof choice?.channelId==='string'&&typeof choice?.accountId==='string';
+      if(!Array.isArray(rules)||rules.length>state.sites.length||new Set(rules.map(r=>r.siteId)).size!==rules.length)return state.splitRules;
+      if(!rules.every(r=>M.get(state.sites,r.siteId)&&typeof r.enabled==='boolean'&&
+        Number.isInteger(r.revision)&&r.revision>0&&
+        Number.isInteger(r.secondaryPercent)&&r.secondaryPercent>=0&&r.secondaryPercent<=100&&
+        pairOK(r.primary)&&pairOK(r.secondary)))return state.splitRules;
+      return rules;
+    }catch(_){return state.splitRules;}
+  }
+  function persist(){
+    const {splitRules,...shared}=data;
+    try{localStorage.setItem(KEY,JSON.stringify(shared));}catch(_){toast('本次操作已生效，当前浏览器无法保留记录。');}
+  }
+  function persistSplitRules(rules=data.splitRules){
+    try{localStorage.setItem(SPLIT_KEY,JSON.stringify(rules));}
+    catch(_){return false;}
+    return true;
+  }
   function toast(message,error=false){clearTimeout(toastTimer);const el=$('#toast');el.textContent=message;el.className='toast show'+(error?' error':'');toastTimer=setTimeout(()=>el.className='toast',3100);}
   function closeModal(){
     $('#modalRoot').innerHTML='';
@@ -1139,12 +1285,124 @@
     const global=ui.site==='all',s=site(ui.site),r=global?{...data.globalDefault,channel:channel(data.globalDefault.channelId),account:account(data.globalDefault.accountId),source:'global'}:M.effective(data,ui.site);
     const own=r.source==='site',inherited=data.sites.filter(s=>!data.rules.some(x=>x.enabled&&x.siteIds.includes(s.id))).length;
     const actions=global?'<button class="btn btn-primary" data-action="edit-global">修改全局默认</button><button class="btn" data-action="show-site-results">查看各站生效结果</button><button class="btn" data-action="show-site-rules">管理站点指定配置</button>':`<button class="btn btn-primary" data-action="edit-site-default">修改本站收款配置</button>${own?'<button class="btn" data-action="restore-site-default">恢复继承全局</button>':''}<button class="btn" data-action="edit-global">修改全局默认</button>`;
-    return `<section class="panel payment-current"><div class="panel-head"><div><h2>${global?'全局默认收款配置':esc(s.name)+' 当前收款配置'}</h2><span class="subtext">${global?`${inherited} 个站点继承全局 · ${data.sites.length-inherited} 个站点单独指定`:'配置来源：'+(own?esc(r.rule.name):'继承全局默认')}</span></div>${sourceTag(r)}</div><div class="payment-current-row"><div class="default-provider"><div class="provider-logo ${esc(r.channel?.provider.toLowerCase()||'')}">${esc(r.channel?.provider[0]||'?')}</div><div><strong>${esc(r.channel?.provider||'暂不可用')}</strong><div>${esc(r.account?.name||'')}</div><div class="subtext mono">${esc(r.account?.code||'')}</div></div></div><div class="actions">${actions}</div></div>${global?'<p class="hint">未单独指定的站点整组继承此 PSP 与账户。支付方式可按站点单独设置。</p>':renderMethods(r)+(r.error?problems([r.error]):'')}<p class="hint payment-routing-hint">链接指定 ＞ 站点指定 ＞ 全局默认。变更影响后续新订单，已有订单和原订阅保留原支付关系。</p></section>`;
+    return `<section class="panel payment-current"><div class="panel-head"><div><h2>${global?'全局默认收款配置':esc(s.name)+' 当前收款配置'}</h2><span class="subtext">${global?`${inherited} 个站点继承全局 · ${data.sites.length-inherited} 个站点单独指定`:'配置来源：'+(own?esc(r.rule.name):'继承全局默认')}</span></div>${sourceTag(r)}</div><div class="payment-current-row"><div class="default-provider"><div class="provider-logo ${esc(r.channel?.provider.toLowerCase()||'')}">${esc(r.channel?.provider[0]||'?')}</div><div><strong>${esc(r.channel?.provider||'暂不可用')}</strong><div>${esc(r.account?.name||'')}</div><div class="subtext mono">${esc(r.account?.code||'')}</div></div></div><div class="actions">${actions}</div></div>${global?'<p class="hint">未单独指定的站点整组继承此 PSP 与账户。支付方式可按站点单独设置。</p>':renderMethods(r)+(r.error?problems([r.error]):'')}<p class="hint payment-routing-hint">收款优先级为链接指定 ＞ 符合条件的站点分流 ＞ 站点指定 ＞ 全局默认。已创建订单和原订阅保留原收款关系。</p></section>`;
+  }
+  function splitStatus(rule){
+    if(!rule)return tag('未配置');
+    if(!rule.enabled)return tag('已暂停');
+    return M.validateSplitRule(data,rule).issues.length?tag('待处理','warning'):tag('已启用','success');
+  }
+  function splitSummary(){
+    const current=site(ui.site);
+    const rule=current?M.getSplitRule(data,current.id):null;
+    const active=data.splitRules.filter(item=>item.enabled&&!M.validateSplitRule(data,item).issues.length);
+    const description=rule?`${esc(account(rule.primary.accountId)?.name||'收款组 A')} ${100-rule.secondaryPercent}% / ${esc(account(rule.secondary.accountId)?.name||'收款组 B')} ${rule.secondaryPercent}%`:
+      current?'为本站选择两组收款账户，分配符合条件的新订单。':`${data.sites.length} 个站点 · ${data.splitRules.length} 条配置 · ${active.length} 个站点已启用`;
+    return `<section class="panel split-panel" aria-labelledby="splitPanelTitle">
+      <div class="split-panel-body"><div class="split-panel-heading"><h2 id="splitPanelTitle">PSP 流量分配</h2>${current?splitStatus(rule):''}</div>
+        <p class="subtext">${description}</p></div>
+      <button type="button" class="btn btn-plain" id="editTrafficSplit" data-action="edit-split" data-id="${esc(current?.id||'')}">配置分流</button>
+    </section>`;
+  }
+  function suggestedSplit(siteId){
+    const current=M.effective(data,siteId);
+    const primary={channelId:current.channel?.id||'',accountId:current.account?.id||''};
+    const draft={siteId,primary,secondary:{channelId:'',accountId:''},secondaryPercent:10,enabled:false};
+    const accounts=data.accounts.filter(a=>a.id!==primary.accountId);
+    const compatible=accounts.find(a=>a.channelId!==primary.channelId&&!M.validateSplitRule(data,{
+      ...draft,secondary:{channelId:a.channelId,accountId:a.id}
+    }).issues.length);
+    if(compatible)draft.secondary={channelId:compatible.channelId,accountId:compatible.id};
+    return draft;
+  }
+  function splitGroupFields(group,choice,siteId){
+    return `<fieldset class="split-group"><legend>收款组 ${group}</legend>
+      <div class="field"><label for="splitPSP${group}">PSP ${group}</label><select id="splitPSP${group}" data-split-psp="${group}">${channelOpts(choice.channelId,{siteId,placeholder:true})}</select></div>
+      <div class="field"><label for="splitAccount${group}">收款账户 ${group}</label><select id="splitAccount${group}" data-split-group="${group}">${accountOpts(choice.channelId,choice.accountId,[siteId])}</select></div>
+    </fieldset>`;
+  }
+  function editSplitRule(siteId=''){
+    if(!isPaymentPage())return;
+    const scoped=site(ui.site);
+    const current=scoped||site(siteId)||site(data.splitRules[0]?.siteId)||data.sites[0];
+    const saved=M.getSplitRule(data,current.id);
+    const draft=saved||suggestedSplit(current.id);
+    const baseline=M.effective(data,current.id);
+    modal('配置 PSP 流量分配',`<form id="splitForm">
+      <div class="form-grid split-settings">
+        <div class="field"><label for="splitSite">适用站点</label><select id="splitSite"${scoped?' disabled':''}>${siteOpts(current.id,false,true)}</select></div>
+        <div class="field"><label for="splitEnabled">分流状态</label><select id="splitEnabled">${opt('true','启用',String(draft.enabled))}${opt('false','暂停',String(draft.enabled))}</select></div>
+      </div>
+      <p class="hint split-baseline">本站默认收款：${esc(baseline.account?.name||'待配置')}。暂停分流后，新订单继续按默认收款配置处理。</p>
+      <div class="split-groups">${splitGroupFields('A',draft.primary,current.id)}${splitGroupFields('B',draft.secondary,current.id)}</div>
+      <div class="split-percentage">
+        <div class="field"><label for="splitPercent">收款组 B 的比例</label><div class="split-number">
+          <input id="splitPercent" type="number" inputmode="numeric" min="0" max="100" step="1" value="${draft.secondaryPercent}"><span aria-hidden="true">%</span>
+        </div></div>
+        <div class="split-visual">
+          <div class="split-share-labels"><span id="splitShareA"></span><span id="splitShareB"></span></div>
+          <div class="split-meter" aria-hidden="true"><span id="splitMeterA"></span></div>
+        </div>
+      </div>
+      <div id="splitCheck" aria-live="polite"></div>
+    </form>`,`<div class="actions">${saved?.enabled?`<button class="btn" data-action="pause-split" data-id="${esc(current.id)}">暂停分流</button>`:''}
+      <button class="btn" data-action="close">取消</button><button type="submit" form="splitForm" class="btn btn-primary" id="saveTrafficSplit">保存分流配置</button></div>`,true);
+    $('#modalRoot .modal').classList.add('split-modal');
+    updateSplitForm();
+  }
+  function readSplitRule(){
+    const readGroup=group=>({channelId:$('#splitPSP'+group).value,accountId:$('#splitAccount'+group).value});
+    return {
+      siteId:$('#splitSite').value,enabled:$('#splitEnabled').value==='true',
+      primary:readGroup('A'),secondary:readGroup('B'),secondaryPercent:$('#splitPercent').valueAsNumber
+    };
+  }
+  function updateSplitForm(){
+    const rule=readSplitRule();
+    const {issues}=M.validateSplitRule(data,rule);
+    const rate=rule.secondaryPercent;
+    const validRate=Number.isInteger(rate)&&rate>=0&&rate<=100;
+    $('#splitShareA').textContent='A '+(validRate?(100-rate)+'%':'—');
+    $('#splitShareB').textContent='B '+(validRate?rate+'%':'—');
+    $('#splitMeterA').style.width=(validRate?100-rate:0)+'%';
+    $('#splitCheck').innerHTML=issues.length?problems(issues):'';
+    const save=$('#saveTrafficSplit');
+    save.disabled=!!issues.length;
+    save.textContent=rule.enabled?'保存并启用':'保存为暂停';
+  }
+  function applySplit(next,message){
+    if(!persistSplitRules(next.splitRules)){toast('当前浏览器未能保存分流规则。',true);return;}
+    data=next;
+    closeModal();
+    renderKeep();
+    toast(message);
+  }
+  function saveSplitRule(){
+    if(!isPaymentPage()||!$('#splitForm'))return;
+    const rule=readSplitRule();
+    if(ui.site!=='all'&&ui.site!==rule.siteId)return;
+    const result=M.checkSplitSave(data,rule);
+    if(result.issues.length){updateSplitForm();return;}
+    applySplit(result.next,site(rule.siteId).name+(rule.enabled?' 分流规则已启用。':' 分流配置已保存，当前为暂停。'));
+  }
+  function pauseSplitRule(siteId,confirmed=false){
+    if(!isPaymentPage())return;
+    const rule=M.getSplitRule(data,siteId);
+    if(!rule?.enabled)return;
+    if(!confirmed){
+      const baseline=M.effective(data,siteId);
+      modal('暂停本站分流',`<p>暂停后，${esc(site(siteId).name)} 的后续默认收款订单使用 ${esc(baseline.account?.name||'现行默认配置')}。</p>`,
+        `<button class="btn" data-action="edit-split" data-id="${esc(siteId)}">返回配置</button>
+        <button class="btn btn-primary" data-action="confirm-pause-split" data-id="${esc(siteId)}">确认暂停</button>`);
+      return;
+    }
+    const splitRules=data.splitRules.map(item=>item.siteId===siteId?{...item,enabled:false}:item);
+    applySplit({...data,splitRules},site(siteId).name+' 已暂停分流，本站默认收款生效。');
   }
   function showSiteResults(){
-    modal('各站当前默认收款结果',table(['站点','PSP / 收款账户','本站支付方式','配置来源'],data.sites.map(s=>{
+    modal('各站当前默认收款结果',table(['站点','默认 PSP / 收款账户','本站支付方式','配置来源','PSP 流量分配'],data.sites.map(s=>{
       const r=M.effective(data,s.id);
-      return `<tr><td>${esc(s.name)}<div class="subtext">${esc(s.domain)}</div></td><td><strong>${esc(r.channel?.provider||'不可用')}</strong>${accountLine(r.account)}${r.error?`<div class="field-error">${esc(r.error)}</div>`:''}</td><td>${r.error?tag('不可用','warning'):M.methodsFor(data,s.id,r.account.id).map(m=>tag(m,'primary')).join(' ')}</td><td>${sourceTag(r)}<div class="subtext">${esc(r.rule?.name||'全局默认配置')}</div></td></tr>`;
+      return `<tr><td>${esc(s.name)}<div class="subtext">${esc(s.domain)}</div></td><td><strong>${esc(r.channel?.provider||'不可用')}</strong>${accountLine(r.account)}${r.error?`<div class="field-error">${esc(r.error)}</div>`:''}</td><td>${r.error?tag('不可用','warning'):M.methodsFor(data,s.id,r.account.id).map(m=>tag(m,'primary')).join(' ')}</td><td>${sourceTag(r)}<div class="subtext">${esc(r.rule?.name||'全局默认配置')}</div></td><td>${splitStatus(M.getSplitRule(data,s.id))}</td></tr>`;
     })),'<button class="btn" data-action="close">关闭</button>',true);
   }
   function showSiteRules(){
@@ -1161,7 +1419,7 @@
     const providers=data.channels.filter(c=>global||scoped.some(a=>a.channelId===c.id));
     const rows=scoped.filter(a=>(ui.accountProvider==='all'||a.channelId===ui.accountProvider)&&(ui.channelStatus==='all'||String(a.enabled)===ui.channelStatus)&&(!ui.search||`${channel(a.channelId).provider} ${a.name} ${a.code}`.toLowerCase().includes(ui.search.toLowerCase())));
     const actions='<button class="btn btn-plain" data-action="reset" title="重置全部站点的演示数据">重置</button><button class="btn" data-action="new-channel">新增 PSP</button><button class="btn btn-primary" data-action="new-account">新增收款账户</button>';
-    return `${heading('支付管理','',actions)}${paymentSummary()}
+    return `${heading('支付管理','',actions)}${paymentSummary()}${splitSummary()}
       <details class="panel payment-providers"><summary><span><strong>支付服务商</strong><span class="subtext">${providers.length} 家 PSP · ${scoped.length} 个${global?'':'本站关联'}账户</span></span><span class="hint">展开管理 PSP</span></summary>
       <div class="psp-service-grid">${providers.map(c=>{const accounts=scoped.filter(a=>a.channelId===c.id),available=eligibleAccounts(c.id,global?[]:[ui.site]);return `<article class="psp-service"><div class="psp-service-heading"><div class="provider-logo ${esc(c.provider.toLowerCase())}">${esc(c.provider[0])}</div><div><strong>${esc(c.name)}</strong><div class="subtext">${accounts.length} 个账户 · ${available.length} 个可用</div></div>${tag(c.enabled?'已启用':'已停用',c.enabled?'success':'info')}</div><div class="actions"><button class="btn-link" data-action="filter-provider" data-id="${c.id}">查看账户</button><button class="btn-link" data-action="new-account" data-id="${c.id}">新增账户</button><button class="btn-link" data-action="edit-channel" data-id="${c.id}">编辑</button><button class="btn-link" data-action="toggle-channel" data-id="${c.id}">${c.enabled?'停用 PSP':'启用 PSP'}</button></div></article>`;}).join('')||'<div class="empty">本站尚未关联 PSP，可新增收款账户并授权本站。</div>'}</div></details>
       <section class="panel" id="accountPanel"><div class="panel-head"><div><h2>收款账户</h2><span class="subtext">账户能力和授权对所有关联站点生效，本站支付方式可以单独配置。</span></div></div>
@@ -1288,8 +1546,8 @@
           <div class="field"><label for="linkStatus">链接状态</label><select id="linkStatus">${opt('all','全部状态',ui.linkStatus)}${opt('true','已生成',ui.linkStatus)}${opt('false','已停用',ui.linkStatus)}</select></div>
         </div>
         <div class="panel-head"><h2>推广链接</h2><div class="link-count-summary"><span>共 <strong>${scoped.length}</strong> 条</span>${stateSummary}</div></div>
-        ${table(['链接名称','所属站点 / 面板','支付选择','当前 PSP / 收款账户','状态','操作'],rows.map(l=>{const r=M.effective(data,l.site,M.linkChoice(l));return `<tr><td><strong>${esc(l.name)}</strong><div class="subtext">${esc(l.id)} · ${esc(l.created)}</div></td><td>${esc(site(l.site).name)}<div class="subtext">${esc(site(l.site).domain)}</div><div class="subtext">${esc(template(l.template).name)}</div></td><td>${tag(l.mode==='specific'?'指定 PSP 与账户':'跟随站点默认',l.mode==='specific'?'success':'info')}</td><td><strong>${esc(r.channel?.provider||'不可用')}</strong> ${sourceTag(r)}<div>${accountLine(r.account)}</div>${r.error?`<div class="field-error">${esc(r.error)}</div>`:''}</td><td>${tag(l.enabled?'已生成':'已停用',l.enabled?'success':'info')}</td><td><div class="actions"><button class="btn-link" data-action="link-detail" data-id="${l.id}">查看</button><button class="btn-link" data-action="copy-link" data-id="${l.id}">复制</button>${l.enabled?`<button class="btn-link" data-action="disable-link" data-id="${l.id}">停用</button>`:''}</div></td></tr>`;}))}
-        <div class="pagination"><span>当前显示 ${rows.length} 条 / 共 ${scoped.length} 条</span><span>链接指定 ＞ 站点配置 ＞ 全局默认，整组使用 PSP 与账户</span></div>
+        ${table(['链接名称','所属站点 / 面板','支付选择','默认或指定的收款账户','状态','操作'],rows.map(l=>{const r=M.effective(data,l.site,M.linkChoice(l));return `<tr><td><strong>${esc(l.name)}</strong><div class="subtext">${esc(l.id)} · ${esc(l.created)}</div></td><td>${esc(site(l.site).name)}<div class="subtext">${esc(site(l.site).domain)}</div><div class="subtext">${esc(template(l.template).name)}</div></td><td>${tag(l.mode==='specific'?'指定 PSP 与账户':'跟随站点默认',l.mode==='specific'?'success':'info')}</td><td><strong>${esc(r.channel?.provider||'不可用')}</strong> ${sourceTag(r)}<div>${accountLine(r.account)}</div>${r.error?`<div class="field-error">${esc(r.error)}</div>`:''}</td><td>${tag(l.enabled?'已生成':'已停用',l.enabled?'success':'info')}</td><td><div class="actions"><button class="btn-link" data-action="link-detail" data-id="${l.id}">查看</button><button class="btn-link" data-action="copy-link" data-id="${l.id}">复制</button>${l.enabled?`<button class="btn-link" data-action="disable-link" data-id="${l.id}">停用</button>`:''}</div></td></tr>`;}))}
+        <div class="pagination"><span>当前显示 ${rows.length} 条 / 共 ${scoped.length} 条</span><span>链接指定优先。符合条件的新订单可按站点分流。</span></div>
       </section>${renderOrders()}`;
   }
   function newLink(form=null){
@@ -1536,7 +1794,7 @@
         <div class="campaign-sku-info">
           <div class="campaign-sku-details">
             <div class="campaign-sku-name"><strong>${esc(sku.name)}</strong>${tag(M.skuTypes[sku.kind])}</div>
-            <small>${esc(sku.code)} · ${esc(sku.rights)}</small>
+            <small>${esc(sku.code)} · ${skuRights(sku)}</small>
           </div>
           <span class="campaign-price">${esc(price(sku))}</span>
         </div>
@@ -1571,7 +1829,7 @@
     const cards=items.length?items.map(sku=>{
       const recommended=panel.recommendedSku===sku.id;
       return '<article class="template-preview-item'+(recommended?' is-recommended':'')+'">'+
-        '<div class="template-preview-item-name"><strong>'+esc(sku.name)+'</strong><small>'+esc(sku.rights)+'</small></div>'+
+        '<div class="template-preview-item-name"><strong>'+esc(sku.name)+'</strong><small>'+skuRights(sku)+'</small></div>'+
         '<div class="template-preview-item-price">'+(recommended?'<span>推荐</span>':'')+'<strong>'+esc(price(sku))+'</strong></div>'+
       '</article>';
     }).join(''):`<div class="template-preview-empty">${panel.skus.length?
@@ -1715,13 +1973,16 @@
     return `${heading('新建推广链接','确定落地站点、付费面板，以及默认或指定的 PSP 和账户。','<button class="btn" data-page="links">返回列表</button>')}<div class="form-layout"><section class="panel"><form id="linkForm"><div class="form-section"><div class="section-title">站点与投放信息</div><div class="form-grid"><div class="field"><label class="required" for="linkSite">所属站点</label><div class="current-site-field" id="linkSite"><strong>${esc(s.name)}</strong><span>${esc(s.domain)}</span></div><span class="hint">切换站点请使用页面内的站点筛选，面板和收款选择会重置。</span></div><div class="field"><label for="linkDomain">落地域名</label><input id="linkDomain" readonly value="${esc(s.domain)}"></div><div class="field full"><label class="required" for="linkName">链接名称</label><input id="linkName" data-link="name" maxlength="80" value="${esc(f.name)}" placeholder="例如：美国 · 标准面板 · Waffo 第二账户"></div><div class="field"><label for="linkSource">投放平台</label><select id="linkSource" data-link="source">${['Meta','AppLovin'].map(x=>opt(x,x,f.source)).join('')}</select></div><div class="field"><label for="linkAd">广告账户</label><input id="linkAd" readonly value="${esc(s.name+' · '+f.source+' 示例账户')}"></div><div class="field"><label>落地剧目</label><div class="control-value">${esc(s.drama)} · 英语</div></div><div class="field"><label class="required" for="linkEpisode">起播集</label><input id="linkEpisode" data-link="episode" type="number" min="1" max="60" value="${esc(f.episode)}"></div></div></div><div class="form-section"><div class="section-title">付费面板与收款配置</div><div class="form-grid"><div class="field full"><label class="required" for="linkTemplate">付费面板</label><div class="link-template-picker">
       <select id="linkTemplate" data-link="template">${data.templates.filter(t=>t.site===s.id).map(t=>opt(t.id,t.name+' · '+(t.sourceId?'投放模板':t.version),f.template)).join('')}</select>
       <button type="button" class="btn btn-plain" data-action="copy-standard-template" id="copyStandardTemplate">复制标准模板</button>
-    </div></div><div class="field full"><label for="linkMode">支付选择</label><select id="linkMode" data-link="mode">${opt('default','跟随站点默认',f.mode)}${opt('specific','指定 PSP 与收款账户',f.mode)}</select></div>${f.mode==='specific'?`<div class="field"><label class="required" for="linkChannel">指定 PSP</label><select id="linkChannel" data-link="channelId">${channelOpts(f.channelId,{placeholder:true,siteId:s.id,templateId:f.template})}</select></div><div class="field"><label class="required" for="linkAccount">收款账户</label><select id="linkAccount" data-link="accountId">${accountOpts(f.channelId,f.accountId,[s.id],f.template)}</select><span class="hint">切换 PSP 后请重新选择账户。</span></div>`:''}</div><div class="payment-resolution"><span>实际收款配置</span><strong>${esc(r.channel?.provider||'请选择 PSP')}</strong>${sourceTag(r)}<div>${accountLine(r.account)}</div>${renderMethods(r)}${r.rule?`<div class="hint">命中配置：${esc(r.rule.name)}</div>`:''}${routeError?`<div class="field-error">${esc(routeError)}</div>`:''}</div><div class="sku-grid">${landingSkus.map(id=>{const sku=M.get(data.skus,id);return `<div class="sku-card"><h4>${esc(sku.name)}${id===t.recommendedSku?' '+tag('推荐','primary'):''}</h4><div class="price">$${sku.price.toFixed(2)}<small>${sku.type==='subscription'?' / 月':''}</small></div>${sku.originalPrice>sku.price?`<del class="sku-original">USD ${sku.originalPrice.toFixed(2)}</del>`:''}<p class="subtext">${skuRights(sku)}</p></div>`;}).join('')}</div></div><div id="linkValidation"></div><div class="form-footer"><button type="button" class="btn" data-page="links">取消</button><button type="button" class="btn btn-plain" data-action="check-link">校验并预览</button><button type="submit" class="btn btn-primary" id="generateLink"${valid?'':' disabled'}>生成推广链接</button></div></form></section><aside class="summary"><h3>本次配置摘要</h3><div class="summary-list"><div><span>站点</span><strong>${esc(s.name)}</strong></div><div><span>面板</span><strong>${esc(t.name)}</strong></div><div><span>支付选择</span><strong>${f.mode==='specific'?'指定 PSP 与账户':'跟随站点默认'}</strong></div><div><span>实际 PSP</span><strong>${esc(r.channel?.provider||'待选择')}</strong></div><div><span>支付方式</span><strong>${esc(r.error?'待配置':M.methodsFor(data,f.site,r.account?.id).join('、'))}</strong></div><div><span>收款账户</span><strong>${esc(r.account?.name||'待选择')}</strong></div><div><span>配置来源</span>${sourceTag(r)}</div></div><hr><p class="summary-note">链接指定时固定 PSP 与账户；跟随默认时使用站点配置，未覆盖则使用全局默认。新订单创建后固定实际账户。</p></aside></div>`;
+    </div></div><div class="field full"><label for="linkMode">支付选择</label><select id="linkMode" data-link="mode">${opt('default','跟随站点默认',f.mode)}${opt('specific','指定 PSP 与收款账户',f.mode)}</select></div>${f.mode==='specific'?`<div class="field"><label class="required" for="linkChannel">指定 PSP</label><select id="linkChannel" data-link="channelId">${channelOpts(f.channelId,{placeholder:true,siteId:s.id,templateId:f.template})}</select></div><div class="field"><label class="required" for="linkAccount">收款账户</label><select id="linkAccount" data-link="accountId">${accountOpts(f.channelId,f.accountId,[s.id],f.template)}</select><span class="hint">切换 PSP 后请重新选择账户。</span></div>`:''}</div><div class="payment-resolution"><span>${f.mode==='specific'?'指定收款配置':'默认收款配置'}</span><strong>${esc(r.channel?.provider||'请选择 PSP')}</strong>${sourceTag(r)}<div>${accountLine(r.account)}</div>${renderMethods(r)}${r.rule?`<div class="hint">命中配置：${esc(r.rule.name)}</div>`:''}${routeError?`<div class="field-error">${esc(routeError)}</div>`:''}</div><div class="sku-grid">${landingSkus.map(id=>{const sku=M.get(data.skus,id);return `<div class="sku-card"><h4>${esc(sku.name)}${id===t.recommendedSku?' '+tag('推荐','primary'):''}</h4><div class="price">$${sku.price.toFixed(2)}<small>${sku.type==='subscription'?' / 月':''}</small></div>${sku.originalPrice>sku.price?`<del class="sku-original">USD ${sku.originalPrice.toFixed(2)}</del>`:''}<p class="subtext">${skuRights(sku)}</p></div>`;}).join('')}</div></div><div id="linkValidation"></div><div class="form-footer"><button type="button" class="btn" data-page="links">取消</button><button type="button" class="btn btn-plain" data-action="check-link">校验并预览</button><button type="submit" class="btn btn-primary" id="generateLink"${valid?'':' disabled'}>生成推广链接</button></div></form></section><aside class="summary"><h3>本次配置摘要</h3><div class="summary-list"><div><span>站点</span><strong>${esc(s.name)}</strong></div><div><span>面板</span><strong>${esc(t.name)}</strong></div><div><span>支付选择</span><strong>${f.mode==='specific'?'指定 PSP 与账户':'跟随站点默认'}</strong></div><div><span>配置 PSP</span><strong>${esc(r.channel?.provider||'待选择')}</strong></div><div><span>支付方式</span><strong>${esc(r.error?'待配置':M.methodsFor(data,f.site,r.account?.id).join('、'))}</strong></div><div><span>收款账户</span><strong>${esc(r.account?.name||'待选择')}</strong></div><div><span>配置来源</span>${sourceTag(r)}</div></div><hr><p class="summary-note">链接指定时固定 PSP 与账户；跟随默认时使用站点配置，未覆盖则使用全局默认。新订单创建后固定实际账户。</p></aside></div>`;
   }
   function linkSummary(f){
     const r=M.effective(data,f.site,M.linkChoice(f)),t=template(f.template);
-    return `<div class="detail-grid">
+    const split=f.mode==='default'&&M.getSplitRule(data,f.site);
+    const usesSplit=split?.enabled&&!M.validateSplitRule(data,split).issues.length;
+    const splitNote=usesSplit?'<p class="hint">本站已启用 PSP 流量分配，符合条件的新订单在付款发起时选择实际账户。</p>':'';
+    return `${splitNote}<div class="detail-grid">
       <div><span class="subtext">站点 / 面板</span><p>${esc(site(f.site).name)} · ${esc(t.name)}</p></div>
-      <div><span class="subtext">PSP / 配置来源</span><p>${esc(r.channel?.provider||'不可用')} ${sourceTag(r)}</p></div>
+      <div><span class="subtext">${f.mode==='specific'?'指定':'默认'} PSP / 配置来源</span><p>${esc(r.channel?.provider||'不可用')} ${sourceTag(r)}</p></div>
       <div><span class="subtext">收款账户 / 商户号</span><div class="detail-account">${accountLine(r.account)}</div></div>
       <div><span class="subtext">可用支付方式</span><p>${esc(r.error?'暂无':M.methodsFor(data,f.site,r.account?.id).join('、'))}</p></div>
       <div><span class="subtext">投放信息</span><p>${esc(f.source||'Meta')} · 第 ${esc(f.episode||'1')} 集</p></div>
@@ -1798,11 +2059,12 @@
     renderKeep();
     updatePurchasePanel(link);
     $('#purchaseResult').innerHTML=`<div class="alert alert-success">已记录 ${esc(order.id)} · ${esc(order.provider)} · ${esc(order.account)} · ${esc(order.accountCode)}。
+      ${order.source==='split'?`<p>命中本站分流，分配到收款组 ${esc(order.splitGroup)}。</p>`:''}
       ${order.drama?`<p>订单剧目为《${esc(order.drama)}》，成交价 USD ${order.amount.toFixed(2)}。</p>`:''}
       ${firstPayment?'此用户已切换为已付费，商品列表已更新。':'可在列表下方查看订单记录。'}</div>`;
     toast('示例下单已记录。');
   }
-  function renderOrders(){const rows=data.orders.filter(o=>ui.site==='all'||o.siteId===ui.site);return `<section class="panel"><div class="panel-head"><div><h2>示例订单记录</h2><span class="subtext">固定下单时的 PSP、账户标识及名称，后续配置或重命名不改写历史。</span></div>${tag('仅演示，不真实扣款')}</div>${table(['记录编号 / 时间','站点 / 商品','金额 / 支付方式','下单 PSP / 账户','当时的配置来源'],rows.map(o=>`<tr><td>${esc(o.id)}<div class="subtext">${esc(o.created)}</div></td><td>${esc(o.site)}<div class="subtext">${esc(o.sku)} · ${esc(o.rights)}</div>${o.skuCode?`<div class="subtext mono">${esc(o.skuCode)}</div>`:''}${o.drama?`<div class="subtext">剧目 · ${esc(o.drama)}</div>`:''}</td><td>${esc(o.currency)} ${o.amount.toFixed(2)}<div class="subtext">${esc(o.paymentMethod)}</div></td><td><strong>${esc(o.provider)}</strong><div>${esc(o.account)}</div><div class="subtext mono">${esc(o.accountCode)}</div></td><td>${tag(sourceName[o.source],o.source==='site'?'primary':'info')}<div class="subtext">${esc(o.rule)}</div></td></tr>`))}${!rows.length?'<p class="hint">打开链接详情，记录示例下单后，再调整全局或站点配置查看差异。</p>':''}</section>`;}
+  function renderOrders(){const rows=data.orders.filter(o=>ui.site==='all'||o.siteId===ui.site);return `<section class="panel"><div class="panel-head"><div><h2>示例订单记录</h2><span class="subtext">固定下单时的 PSP、账户标识及名称，后续配置或重命名不改写历史。</span></div>${tag('仅演示，不真实扣款')}</div>${table(['记录编号 / 时间','站点 / 商品','金额 / 支付方式','下单 PSP / 账户','当时的配置来源'],rows.map(o=>`<tr><td>${esc(o.id)}<div class="subtext">${esc(o.created)}</div></td><td>${esc(o.site)}<div class="subtext">${esc(o.sku)} · ${esc(o.rights)}</div>${o.skuCode?`<div class="subtext mono">${esc(o.skuCode)}</div>`:''}${o.drama?`<div class="subtext">剧目 · ${esc(o.drama)}</div>`:''}</td><td>${esc(o.currency)} ${o.amount.toFixed(2)}<div class="subtext">${esc(o.paymentMethod)}</div></td><td><strong>${esc(o.provider)}</strong><div>${esc(o.account)}</div><div class="subtext mono">${esc(o.accountCode)}</div></td><td>${sourceTag(o)}<div class="subtext">${esc(o.rule)}</div>${o.source==='split'?`<div class="subtext">收款组 ${esc(o.splitGroup)} · 规则 V${esc(o.splitRevision)}</div>`:''}</td></tr>`))}${!rows.length?'<p class="hint">打开链接详情，记录示例下单后，再调整全局或站点配置查看差异。</p>':''}</section>`;}
 
   function skuPrice(sku){
     const original=sku.originalPrice>sku.price?` <del class="sku-original">USD ${sku.originalPrice.toFixed(2)}</del>`:'';
@@ -1810,7 +2072,9 @@
   }
   function skuRights(sku){
     if(sku.kind==='coins'&&sku.benefit.bonus){
-      return `${esc(sku.rights)} <span class="subtext">含赠送 ${sku.benefit.bonus.toLocaleString('en-US')} 金币</span>`;
+      const {bonus,bonusValidDays}=sku.benefit;
+      const validity=bonusValidDays?` · 赠币有效期 ${bonusValidDays} 天`:'';
+      return `${esc(sku.rights)} <span class="subtext">含赠送 ${bonus.toLocaleString('en-US')} 金币${validity}</span>`;
     }
     return esc(sku.rights);
   }
@@ -1844,7 +2108,12 @@
     const b=draft.benefit,readOnly=locked?' readonly':'',disabled=locked?' disabled':'';
     if(draft.kind==='coins')return `
       <div class="field"><label class="required" for="skuCoinBase">基础金币</label><input id="skuCoinBase" type="number" min="1" step="1" placeholder="例如 1000" value="${esc(b.base||'')}"${readOnly}></div>
-      <div class="field"><label for="skuCoinBonus">赠送金币</label><input id="skuCoinBonus" type="number" min="0" step="1" placeholder="0" value="${esc(b.bonus??'')}"${readOnly}></div>`;
+      <div class="field"><label for="skuCoinBonus">赠送金币</label><input id="skuCoinBonus" type="number" min="0" step="1" placeholder="0" value="${esc(b.bonus??'')}"${readOnly}></div>
+      <div class="field" id="skuBonusValidityField" hidden>
+        <label for="skuBonusValidDays">赠币有效期（天）</label>
+        <input id="skuBonusValidDays" type="number" min="1" step="1" inputmode="numeric" aria-describedby="skuBonusValidityHint" value="${esc(b.bonusValidDays)}"${readOnly}>
+        <span class="hint" id="skuBonusValidityHint">从赠币到账时起算。</span>
+      </div>`;
     if(draft.kind==='membership'){
       const options=M.memberBenefits(data,draft.site);
       return `<div class="field full"><label class="required" for="skuMember">会员权益</label><select id="skuMember"${disabled||(!options.length?' disabled':'')}>${opt('',options.length?'请选择已有权益':'本站暂无可用的会员权益','')}${options.map(m=>opt(m.id,m.name,b.memberId)).join('')}</select><span class="hint">读取本站已有会员权益与收款类型。</span></div>`;
@@ -1892,13 +2161,29 @@
   function readSkuForm(){
     const kind=$('#skuKind').value;
     let benefit={};
-    if(kind==='coins')benefit={base:Number($('#skuCoinBase')?.value||0),bonus:Number($('#skuCoinBonus')?.value||0)};
+    if(kind==='coins'){
+      const validity=$('#skuBonusValidDays');
+      benefit={
+        base:Number($('#skuCoinBase')?.value||0),
+        bonus:Number($('#skuCoinBonus')?.value||0),
+        bonusValidDays:validity?.validity.badInput?NaN:validity?.value?Number(validity.value):null
+      };
+    }
     if(kind==='membership')benefit={memberId:$('#skuMember')?.value||''};
     return {id:ui.skuEditor.id,site:$('#skuSite').value,name:$('#skuName').value,kind,benefit,
       price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value)};
   }
   function updateSkuPreview(){
-    const {sku,issues}=M.skuFields(data,readSkuForm());
+    const draft=readSkuForm();
+    const {sku,issues,requiresBonusValidity}=M.skuFields(data,draft);
+    const validityField=$('#skuBonusValidityField');
+    if(validityField){
+      const input=$('#skuBonusValidDays');
+      validityField.hidden=!(draft.benefit.bonus>0);
+      input.required=requiresBonusValidity;
+      input.placeholder=requiresBonusValidity?'例如 7':'沿用原规则';
+      validityField.querySelector('label').classList.toggle('required',requiresBonusValidity);
+    }
     const preview=$('#skuPreview');
     $('#formErrors').innerHTML='';
     const heading='<div class="sku-front-preview-title">前端展示预览</div>';
@@ -1907,11 +2192,12 @@
       return;
     }
     const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:sku.currency});
-    const {base,bonus}=sku.benefit;
+    const {base,bonus,bonusValidDays}=sku.benefit;
     const coins=value=>value.toLocaleString('en-US');
     const content=sku.kind==='coins'?
       `<strong>${coins(base+bonus)} Coins Total</strong>
-        ${bonus?`<div class="sku-front-coin-parts"><span>${coins(base)} Coins</span><span>+${coins(bonus)} Bonus</span></div>`:''}`:
+        ${bonus?`<div class="sku-front-coin-parts"><span>${coins(base)} Coins</span><span>+${coins(bonus)} Bonus</span></div>`:''}
+        ${bonusValidDays?`<span class="hint">Bonus valid for ${bonusValidDays} ${bonusValidDays===1?'day':'days'} after credit</span>`:''}`:
       `<strong>${esc(sku.name)}</strong><span class="hint">${esc(sku.rights)}</span>`;
     preview.innerHTML=heading+`<div class="sku-front-preview-row">
       <div class="sku-front-preview-content">${content}</div>
@@ -2072,6 +2358,8 @@
     apply(result.next,a.enabled?'收款账户已启用。':'收款账户已停用。');
   }
   function action(name,id,target,event){
+    if(name==='edit-split'){editSplitRule(id);return;}
+    if(name==='pause-split'||name==='confirm-pause-split'){pauseSplitRule(id,name==='confirm-pause-split');return;}
     if(name==='go-global'){switchScope('all',{page:'global'});return;}
     if(name==='show-site-results'){showSiteResults();return;}
     if(name==='show-site-rules'){showSiteRules();return;}
@@ -2146,13 +2434,19 @@
     if(name==='confirm-disable-link'){const l=M.get(data.links,id);if(l)l.enabled=false;persist();closeModal();render();toast('推广链接已停用。');return;}
     if(name==='record-order'){recordOrder(id);return;}
     if(name==='reset'){reset();return;}
-    if(name==='confirm-reset'){data=M.seed();persist();closeModal();scopes.reset();persistPageScopes();Object.assign(ui,{page:'payment',search:'',channelStatus:'all',accountProvider:'all',linkForm:null,validated:null,savedDraft:null,pendingAccount:null,ruleDraft:null,accountDraft:null,channelDraft:null,editingSku:null,methodsAccount:null,methodsSite:null});try{localStorage.removeItem(KEY+'-scope');}catch(_){}render();toast('已恢复 Waffo 主账户全局默认和多账户示例。');return;}
+    if(name==='confirm-reset'){data=M.seed();persist();persistSplitRules();closeModal();scopes.reset();persistPageScopes();Object.assign(ui,{page:'payment',search:'',channelStatus:'all',accountProvider:'all',linkForm:null,validated:null,savedDraft:null,pendingAccount:null,ruleDraft:null,accountDraft:null,channelDraft:null,editingSku:null,methodsAccount:null,methodsSite:null});try{localStorage.removeItem(KEY+'-scope');}catch(_){}render();toast('已恢复 Waffo 主账户全局默认和多账户示例。');return;}
     if(name==='reset-filters'){ui.search='';ui.channelStatus='all';ui.accountProvider='all';render();}
   }
   document.addEventListener('click',e=>{const button=e.target.closest('[data-action]');if(button){if(button.dataset.action==='backdrop'&&e.target!==button)return;if(button.disabled)return;e.preventDefault();action(button.dataset.action,button.dataset.id,button,e);return;}const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();navigate(nav.dataset.page);}});
   document.addEventListener('change',e=>{
     const el=e.target;
     if(el.id==='pageSite'){switchScope(el.value);return;}
+    if(el.id==='splitSite'){editSplitRule(el.value);return;}
+    if(el.dataset.splitPsp){
+      $('#splitAccount'+el.dataset.splitPsp).innerHTML=accountOpts(el.value,'',[$('#splitSite').value]);
+      updateSplitForm();return;
+    }
+    if(el.id==='splitEnabled'||el.dataset.splitGroup){updateSplitForm();return;}
     if(el.id==='linkStatus'){ui.linkStatus=el.value;renderKeep();return;}
     if(['skuSite','skuKind'].includes(el.id)){updateSkuBenefits();return;}
     if(el.id==='templateSite'&&ui.campaignDraft){
@@ -2189,6 +2483,7 @@
   });
   document.addEventListener('input',e=>{
     const el=e.target;
+    if(el.id==='splitPercent'){updateSplitForm();return;}
     if(el.id==='skuSearch'){ui.search=el.value;renderKeep();return;}
     if(el.id==='linkSearch'){ui.linkSearch=el.value;renderKeep();return;}
     if(el.id==='campaignCatalogSearch'){renderCampaignCatalog();return;}
@@ -2198,7 +2493,7 @@
     if(el.id==='channelSearch'){ui.search=el.value;renderKeep();return;}
     if(el.dataset.link&&['name','episode'].includes(el.dataset.link)){ui.linkForm[el.dataset.link]=el.value;ui.validated=null;$('#generateLink').disabled=true;$('#linkValidation').innerHTML='';}
   });
-  document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='linkForm')generateLink();if(e.target.id==='skuForm')saveSku();if(e.target.id==='campaignForm')saveCampaignTemplate();if(e.target.id==='ruleForm')action('save-rule');if(e.target.id==='channelForm')action('save-channel');if(e.target.id==='accountForm')action('save-account');if(e.target.id==='skuPaymentForm')action('save-sku-psps');});
+  document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='linkForm')generateLink();if(e.target.id==='splitForm')saveSplitRule();if(e.target.id==='skuForm')saveSku();if(e.target.id==='campaignForm')saveCampaignTemplate();if(e.target.id==='ruleForm')action('save-rule');if(e.target.id==='channelForm')action('save-channel');if(e.target.id==='accountForm')action('save-account');if(e.target.id==='skuPaymentForm')action('save-sku-psps');});
   document.addEventListener('keydown',e=>{
     const root=$('#modalRoot'),catalog=$('#campaignCatalog');
     if(!root.firstElementChild)return;

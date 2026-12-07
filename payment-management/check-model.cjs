@@ -85,7 +85,7 @@ test('每个已选 PSP 需要明确关联收款账户',()=>{
   const out=M.checkSkuPayment(M.seed(),'mini-500',['waffo','subotiz'],['waffo-main']);
   assert.ok(out.issues.some(x=>x.includes('Subotiz 尚未关联收款账户')));
 });
-const gift = (fields={}) => ({site:'dv',name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200},...fields});
+const gift = (fields={}) => ({site:'dv',name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200,bonusValidDays:7},...fields});
 const standardTemplate = (skus, fields={}) => ({id:'test-standard',site:'dv',name:'活动模板',version:'V1',sourceId:'',skus,recommendedSku:'',...fields});
 
 test('新 SKU 直接保存为商品，价格和到账权益明确', ()=>{
@@ -97,9 +97,28 @@ test('新 SKU 直接保存为商品，价格和到账权益明确', ()=>{
   assert.equal(saved.price,9.99);
   assert.equal(saved.originalPrice,12.99);
   assert.equal(saved.rights,'1,200 金币');
+  assert.equal(saved.benefit.bonusValidDays,7);
   assert.deepEqual(result.next.skuPSPs[saved.id],[]);
   assert.ok(M.checkSkuSave(result.next,gift({price:9.999})).issues.length);
   assert.ok(M.checkSkuSave(result.next,gift({originalPrice:6.99})).issues.length);
+});
+test('含赠币的新商品校验有效期，纯基础金币忽略有效期', ()=>{
+  const d=M.seed(), draft=gift();
+  for(const days of [null,0,-1,1.5]){
+    const benefit={...draft.benefit,bonusValidDays:days};
+    assert.ok(M.checkSkuSave(d,{...draft,benefit}).issues.some(issue=>issue.includes('赠币有效期')));
+  }
+  const benefit={...draft.benefit,bonus:0};
+  const saved=M.checkSkuSave(d,{...draft,benefit});
+  assert.deepEqual(saved.issues,[]);
+  assert.deepEqual(M.get(saved.next.skus,saved.id).benefit,{base:1000,bonus:0});
+});
+test('旧赠币权益可读回，复制为新商品时补填有效期', ()=>{
+  const d=M.seed(), sku=M.get(d.skus,'dv-500');
+  sku.benefit={base:500,bonus:100};
+  assert.deepEqual(M.skuFields(M.seed(),sku,{restoring:true}).issues,[]);
+  assert.deepEqual(M.checkSkuSave(d,{...sku,name:'旧金币包'}).issues,[]);
+  assert.ok(M.checkSkuSave(d,{...sku,id:''}).issues.some(issue=>issue.includes('赠币有效期')));
 });
 test('本站商品配置可用收款账户后可以直接保存到模板', ()=>{
   const saved=M.checkSkuSave(M.seed(),gift());
@@ -107,7 +126,13 @@ test('本站商品配置可用收款账户后可以直接保存到模板', ()=>{
   assert.ok(M.checkTemplateSave(saved.next,standardTemplate(['lumi-600'])).issues.some(x=>x.includes('本站')));
   const configured=M.checkSkuPayment(saved.next,saved.id,['waffo'],['waffo-main']);
   assert.deepEqual(configured.issues,[]);
-  assert.deepEqual(M.checkTemplateSave(configured.next,standardTemplate([saved.id])).issues,[]);
+  const draft=standardTemplate([saved.id]);
+  const template=M.checkTemplateSave(configured.next,draft);
+  assert.deepEqual(template.issues,[]);
+  const sku=M.get(template.next.skus,saved.id);
+  assert.ok(M.checkSkuSave(template.next,{...sku,benefit:{...sku.benefit,bonusValidDays:14}}).issues.some(issue=>issue.includes('复制 SKU')));
+  const order=M.snapshot(template.next,{...form(),template:draft.id},sku.id,'2026-12-07').order;
+  assert.equal(order.benefit.bonusValidDays,7);
   assert.deepEqual(configured.next.globalDefault,saved.next.globalDefault);
 });
 test('复制到新站点时重新生成 SKU 并让账户关联从空开始', ()=>{

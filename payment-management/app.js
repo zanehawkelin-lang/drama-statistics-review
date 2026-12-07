@@ -57,7 +57,7 @@
       const skus=[],legacyDramaIds=new Map();
       for(const raw of storedSkus){
         if(!idOK(raw.id)||!textOK(raw.code,40)||!raw.code||raw.currency!=='USD') return base;
-        const result=M.skuFields(base,raw);
+        const result=M.skuFields(base,raw,{restoring:true});
         if(result.issues.length) return base;
         if(raw.kind==='drama'&&raw.benefit?.mode==='fixed'){
           const drama=M.siteDramas(base,raw.site).find(item=>item.title===raw.benefit.title);
@@ -694,7 +694,7 @@
         <div class="campaign-sku-info">
           <div class="campaign-sku-details">
             <div class="campaign-sku-name"><strong>${esc(sku.name)}</strong>${tag(M.skuTypes[sku.kind])}</div>
-            <small>${esc(sku.code)} · ${esc(sku.rights)}</small>
+            <small>${esc(sku.code)} · ${skuRights(sku)}</small>
           </div>
           <span class="campaign-price">${esc(price(sku))}</span>
         </div>
@@ -729,7 +729,7 @@
     const cards=items.length?items.map(sku=>{
       const recommended=panel.recommendedSku===sku.id;
       return '<article class="template-preview-item'+(recommended?' is-recommended':'')+'">'+
-        '<div class="template-preview-item-name"><strong>'+esc(sku.name)+'</strong><small>'+esc(sku.rights)+'</small></div>'+
+        '<div class="template-preview-item-name"><strong>'+esc(sku.name)+'</strong><small>'+skuRights(sku)+'</small></div>'+
         '<div class="template-preview-item-price">'+(recommended?'<span>推荐</span>':'')+'<strong>'+esc(price(sku))+'</strong></div>'+
       '</article>';
     }).join(''):`<div class="template-preview-empty">${panel.skus.length?
@@ -972,7 +972,9 @@
   }
   function skuRights(sku){
     if(sku.kind==='coins'&&sku.benefit.bonus){
-      return `${esc(sku.rights)} <span class="subtext">含赠送 ${sku.benefit.bonus.toLocaleString('en-US')} 金币</span>`;
+      const {bonus,bonusValidDays}=sku.benefit;
+      const validity=bonusValidDays?` · 赠币有效期 ${bonusValidDays} 天`:'';
+      return `${esc(sku.rights)} <span class="subtext">含赠送 ${bonus.toLocaleString('en-US')} 金币${validity}</span>`;
     }
     return esc(sku.rights);
   }
@@ -1006,7 +1008,12 @@
     const b=draft.benefit,readOnly=locked?' readonly':'',disabled=locked?' disabled':'';
     if(draft.kind==='coins')return `
       <div class="field"><label class="required" for="skuCoinBase">基础金币</label><input id="skuCoinBase" type="number" min="1" step="1" placeholder="例如 1000" value="${esc(b.base||'')}"${readOnly}></div>
-      <div class="field"><label for="skuCoinBonus">赠送金币</label><input id="skuCoinBonus" type="number" min="0" step="1" placeholder="0" value="${esc(b.bonus??'')}"${readOnly}></div>`;
+      <div class="field"><label for="skuCoinBonus">赠送金币</label><input id="skuCoinBonus" type="number" min="0" step="1" placeholder="0" value="${esc(b.bonus??'')}"${readOnly}></div>
+      <div class="field" id="skuBonusValidityField" hidden>
+        <label for="skuBonusValidDays">赠币有效期（天）</label>
+        <input id="skuBonusValidDays" type="number" min="1" step="1" inputmode="numeric" aria-describedby="skuBonusValidityHint" value="${esc(b.bonusValidDays)}"${readOnly}>
+        <span class="hint" id="skuBonusValidityHint">从赠币到账时起算。</span>
+      </div>`;
     if(draft.kind==='membership'){
       const options=M.memberBenefits(data,draft.site);
       return `<div class="field full"><label class="required" for="skuMember">会员权益</label><select id="skuMember"${disabled||(!options.length?' disabled':'')}>${opt('',options.length?'请选择已有权益':'本站暂无可用的会员权益','')}${options.map(m=>opt(m.id,m.name,b.memberId)).join('')}</select><span class="hint">读取本站已有会员权益与收款类型。</span></div>`;
@@ -1054,13 +1061,29 @@
   function readSkuForm(){
     const kind=$('#skuKind').value;
     let benefit={};
-    if(kind==='coins')benefit={base:Number($('#skuCoinBase')?.value||0),bonus:Number($('#skuCoinBonus')?.value||0)};
+    if(kind==='coins'){
+      const validity=$('#skuBonusValidDays');
+      benefit={
+        base:Number($('#skuCoinBase')?.value||0),
+        bonus:Number($('#skuCoinBonus')?.value||0),
+        bonusValidDays:validity?.validity.badInput?NaN:validity?.value?Number(validity.value):null
+      };
+    }
     if(kind==='membership')benefit={memberId:$('#skuMember')?.value||''};
     return {id:ui.skuEditor.id,site:$('#skuSite').value,name:$('#skuName').value,kind,benefit,
       price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value)};
   }
   function updateSkuPreview(){
-    const {sku,issues}=M.skuFields(data,readSkuForm());
+    const draft=readSkuForm();
+    const {sku,issues,requiresBonusValidity}=M.skuFields(data,draft);
+    const validityField=$('#skuBonusValidityField');
+    if(validityField){
+      const input=$('#skuBonusValidDays');
+      validityField.hidden=!(draft.benefit.bonus>0);
+      input.required=requiresBonusValidity;
+      input.placeholder=requiresBonusValidity?'例如 7':'沿用原规则';
+      validityField.querySelector('label').classList.toggle('required',requiresBonusValidity);
+    }
     const preview=$('#skuPreview');
     $('#formErrors').innerHTML='';
     const heading='<div class="sku-front-preview-title">前端展示预览</div>';
@@ -1069,11 +1092,12 @@
       return;
     }
     const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:sku.currency});
-    const {base,bonus}=sku.benefit;
+    const {base,bonus,bonusValidDays}=sku.benefit;
     const coins=value=>value.toLocaleString('en-US');
     const content=sku.kind==='coins'?
       `<strong>${coins(base+bonus)} Coins Total</strong>
-        ${bonus?`<div class="sku-front-coin-parts"><span>${coins(base)} Coins</span><span>+${coins(bonus)} Bonus</span></div>`:''}`:
+        ${bonus?`<div class="sku-front-coin-parts"><span>${coins(base)} Coins</span><span>+${coins(bonus)} Bonus</span></div>`:''}
+        ${bonusValidDays?`<span class="hint">Bonus valid for ${bonusValidDays} ${bonusValidDays===1?'day':'days'} after credit</span>`:''}`:
       `<strong>${esc(sku.name)}</strong><span class="hint">${esc(sku.rights)}</span>`;
     preview.innerHTML=heading+`<div class="sku-front-preview-row">
       <div class="sku-front-preview-content">${content}</div>

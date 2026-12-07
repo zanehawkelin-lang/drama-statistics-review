@@ -359,11 +359,6 @@
 .split-meter {height:8px;overflow:hidden;border-radius:5px;background:#85bfcc}
 .split-meter span {display:block;height:100%;background:#6554e6}
 .split-coverage {margin:9px 0 0;color:#356e4a;font-size:12px}
-.split-example {margin-top:12px;padding:10px 12px;border-radius:10px;background:#f5f6fb}
-.split-example-heading {display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:6px}
-.split-example-heading h3 {font-size:13px;font-weight:600}
-.split-sample-result {margin-top:7px;color:#424c5d;font-size:12px;line-height:1.7}
-.split-sample-result small {display:block;margin-top:4px;color:#657083;font-size:11px}
 .split-modal .modal-footer .actions {flex-wrap:wrap}
 @media(max-width:540px){
   .split-panel {align-items:flex-start}
@@ -374,5 +369,4 @@
   .split-settings {grid-template-columns:minmax(0,1fr) 94px;gap:9px!important}
   .split-percentage {grid-template-columns:108px minmax(0,1fr);gap:10px}
   .split-percentage label {font-size:12px}
-  .split-example .form-grid {gap:11px}
 }

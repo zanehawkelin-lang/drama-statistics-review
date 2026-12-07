@@ -1093,7 +1093,7 @@
   }
   function problems(items){return items.length?`<div class="alert alert-error" role="alert"><strong>请处理以下问题</strong><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="alert alert-success">检查通过，可以保存配置。</div>';}
   function modalError(items){const el=$('#formErrors');if(el){el.innerHTML=problems(items);el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
-  function confirm(title,body,action,id=''){const label=action==='confirm-reset'?'确认复位':action==='confirm-delete-rule'?'确认删除':action.includes('disable')?'确认停用':action.includes('toggle')?'确认操作':'确认保存';modal(title,body,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="${action}" data-id="${esc(id)}">${label}</button>`);}
+  function confirm(title,body,action,id=''){const label=action==='confirm-reset'?'确认重置':action==='confirm-delete-rule'?'确认删除':action.includes('disable')?'确认停用':action.includes('toggle')?'确认操作':'确认保存';modal(title,body,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="${action}" data-id="${esc(id)}">${label}</button>`);}
   function table(headers,rows){return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}"><div class="empty">暂无符合条件的记录</div></td></tr>`}</tbody></table></div>`;}
   function heading(title,desc,actions=''){
     const current=site(ui.site),payment=isPaymentPage(),linkContext=P.group(ui.page)==='links';
@@ -1102,7 +1102,7 @@
     const label='站点';
     const helper=ui.page==='create'?'切换站点后，付费面板和收款选择会重置，请重新校验。':payment?'选择站点查看生效配置和关联账户；共享账户变更会提示全部影响范围。':`筛选仅影响${moduleName}，其他模块的站点选择保持独立。`;
     const scopeInfo=['templates','links'].includes(ui.page)?'':`<div class="page-scope-info"><strong>${current?esc(current.name+' · '+current.domain):'全部站点'}</strong><span>${esc(helper)}</span></div>`;
-    return `<div class="breadcrumb">${breadcrumb}</div><div class="page-head"><div><h1>${esc(payment?'支付管理':title)}</h1><p class="subtext">${esc(desc)}</p></div><div class="actions">${actions}</div></div>
+    return `<div class="breadcrumb">${breadcrumb}</div><div class="page-head"><div><h1>${esc(payment?'支付管理':title)}</h1>${desc?`<p class="subtext">${esc(desc)}</p>`: ''}</div><div class="actions">${actions}</div></div>
       <div class="page-scope-bar"><div class="field page-site-field"><label for="pageSite">${label}</label><select id="pageSite">${siteOpts(ui.site,true,true)}</select></div>${scopeInfo}</div>`;
   }
   function siteOpts(value,all=false,withDomain=false){return (all?opt('all','全部站点',value):'')+data.sites.map(s=>opt(s.id,s.name+(withDomain?' · '+s.domain:''),value)).join('');}
@@ -1157,13 +1157,13 @@
     const global=ui.site==='all',scoped=data.accounts.filter(a=>global||a.siteIds.includes(ui.site));
     const providers=data.channels.filter(c=>global||scoped.some(a=>a.channelId===c.id));
     const rows=scoped.filter(a=>(ui.accountProvider==='all'||a.channelId===ui.accountProvider)&&(ui.channelStatus==='all'||String(a.enabled)===ui.channelStatus)&&(!ui.search||`${channel(a.channelId).provider} ${a.name} ${a.code}`.toLowerCase().includes(ui.search.toLowerCase())));
-    const actions='<button class="btn btn-plain" data-action="reset">复位示例</button><button class="btn" data-action="new-channel">新增 PSP</button><button class="btn btn-primary" data-action="new-account">新增收款账户</button>';
-    return `${heading('支付管理','集中管理 PSP、收款账户与各站点的默认收款配置。',actions)}${paymentSummary()}
+    const actions='<button class="btn btn-plain" data-action="reset" title="重置全部站点的演示数据">重置</button><button class="btn" data-action="new-channel">新增 PSP</button><button class="btn btn-primary" data-action="new-account">新增收款账户</button>';
+    return `${heading('支付管理','',actions)}${paymentSummary()}
       <details class="panel payment-providers"><summary><span><strong>支付服务商</strong><span class="subtext">${providers.length} 家 PSP · ${scoped.length} 个${global?'':'本站关联'}账户</span></span><span class="hint">展开管理 PSP</span></summary>
       <div class="psp-service-grid">${providers.map(c=>{const accounts=scoped.filter(a=>a.channelId===c.id),available=eligibleAccounts(c.id,global?[]:[ui.site]);return `<article class="psp-service"><div class="psp-service-heading"><div class="provider-logo ${esc(c.provider.toLowerCase())}">${esc(c.provider[0])}</div><div><strong>${esc(c.name)}</strong><div class="subtext">${accounts.length} 个账户 · ${available.length} 个可用</div></div>${tag(c.enabled?'已启用':'已停用',c.enabled?'success':'info')}</div><div class="actions"><button class="btn-link" data-action="filter-provider" data-id="${c.id}">查看账户</button><button class="btn-link" data-action="new-account" data-id="${c.id}">新增账户</button><button class="btn-link" data-action="edit-channel" data-id="${c.id}">编辑</button><button class="btn-link" data-action="toggle-channel" data-id="${c.id}">${c.enabled?'停用 PSP':'启用 PSP'}</button></div></article>`;}).join('')||'<div class="empty">本站尚未关联 PSP，可新增收款账户并授权本站。</div>'}</div></details>
       <section class="panel" id="accountPanel"><div class="panel-head"><div><h2>收款账户</h2><span class="subtext">账户能力和授权对所有关联站点生效，本站支付方式可以单独配置。</span></div></div>
       <div class="filter-bar"><div class="field"><label for="accountProvider">所属 PSP</label><select id="accountProvider">${opt('all','全部 PSP',ui.accountProvider)}${providers.map(c=>opt(c.id,c.provider,ui.accountProvider)).join('')}</select></div><div class="field grow"><label for="channelSearch">账户搜索</label><input id="channelSearch" placeholder="PSP / 账户名称 / 商户号" value="${esc(ui.search)}"></div><div class="field"><label for="channelStatus">账户状态</label><select id="channelStatus">${opt('all','全部状态',ui.channelStatus)}${opt('true','已启用',ui.channelStatus)}${opt('false','已停用',ui.channelStatus)}</select></div><button class="btn" data-action="reset-filters">重置</button></div>
-      <div class="list-gap">${table(['PSP / 收款账户','商户号 / 环境',global?'账户支持能力':'本站启用支付方式','关联站点 / 商品','操作'],rows.map(a=>{const methods=global?a.methods:M.methodsFor(data,ui.site,a.id),mapped=data.skus.filter(s=>a.supports.includes(s.id)&&(global||s.site===ui.site)).length;return `<tr><td><strong>${esc(a.name)}</strong><div class="subtext">${esc(channel(a.channelId).provider)} ${a.id===data.globalDefault.accountId?tag('全局默认','primary'):''}</div></td><td><span class="mono">${esc(a.code)}</span><div class="subtext">${a.environment==='live'?'正式环境':'测试环境'}</div></td><td>${methods.length?methods.map(x=>tag(x,'primary')).join(' '):tag('本站未启用支付方式','warning')}<div class="subtext">${a.types.map(t=>t==='subscription'?'自动续费':'一次性支付').join(' / ')}</div>${!global?`<div class="subtext">账户能力：${esc(a.methods.join('、'))}</div>`:''}</td><td>${a.siteIds.map(id=>esc(site(id).name)).join('、')} ${tag(a.enabled&&channel(a.channelId).enabled?'已启用':'不可用',a.enabled&&channel(a.channelId).enabled?'success':'warning')}<div class="subtext">${mapped} 个${global?'':'本站'} SKU 已配置${global?'':' · 同时关联 '+(a.siteIds.length-1)+' 个其他站点'}</div></td><td><div class="actions">${accountDefaultAction(a)}<button class="btn-link" data-action="account-detail" data-id="${a.id}">详情</button><button class="btn-link" data-action="edit-account" data-id="${a.id}">编辑</button><button class="btn-link" data-action="toggle-account" data-id="${a.id}">${a.enabled?'停用':'启用'}</button>${!global?`<button class="btn-link" data-action="site-methods" data-id="${a.id}">配置本站支付方式</button>`:''}</div></td></tr>`;}))}</div><div class="pagination"><span>共 ${rows.length} 个账户</span><span>站点筛选不改变账户授权范围</span></div></section>`;
+      <div class="list-gap">${table(['PSP / 收款账户','商户号 / 环境',global?'账户支持能力':'本站启用支付方式','关联站点 / 商品','操作'],rows.map(a=>{const methods=global?a.methods:M.methodsFor(data,ui.site,a.id),mapped=data.skus.filter(s=>a.supports.includes(s.id)&&(global||s.site===ui.site)).length;return `<tr><td><strong>${esc(a.name)}</strong><div class="subtext">${esc(channel(a.channelId).provider)} ${a.id===data.globalDefault.accountId?tag('全局默认','primary'):''}</div></td><td><span class="mono">${esc(a.code)}</span><div class="subtext">${a.environment==='live'?'正式环境':'测试环境'}</div></td><td>${methods.length?methods.map(x=>tag(x,'primary')).join(' '):tag('本站未启用支付方式','warning')}<div class="subtext">${a.types.map(t=>t==='subscription'?'自动续费':'一次性支付').join(' / ')}</div>${!global?`<div class="subtext">账户能力：${esc(a.methods.join('、'))}</div>`:''}</td><td>${a.siteIds.map(id=>esc(site(id).name)).join('、')} ${tag(a.enabled&&channel(a.channelId).enabled?'已启用':'不可用',a.enabled&&channel(a.channelId).enabled?'success':'warning')}<div class="subtext">${mapped} 个${global?'':'本站'} SKU 已配置${global?'':' · 同时关联 '+(a.siteIds.length-1)+' 个其他站点'}</div></td><td><div class="actions">${accountDefaultAction(a)}<button class="btn-link" data-action="account-detail" data-id="${a.id}">详情</button><button class="btn-link" data-action="edit-account" data-id="${a.id}">编辑</button><button class="btn-link" data-action="toggle-account" data-id="${a.id}">${a.enabled?'停用':'启用'}</button>${!global?`<button class="btn-link" data-action="site-methods" data-id="${a.id}">配置本站支付方式</button>`:''}</div></td></tr>`;}))}</div><div class="pagination"><span>共 ${rows.length} 个账户</span></div></section>`;
   }
   function editGlobal(accountId=''){
     if(!requirePaymentManagement())return;
@@ -1311,7 +1311,7 @@
   function copyStandardTemplate(){
     if(ui.page!=='create'||!ui.linkForm)return;
     if(data.templates.length>=M.maxTemplates){
-      toast('投放模板已达示例上限，可通过「复位示例」恢复初始数据。',true);
+      toast('投放模板已达示例上限，可在支付管理页点击「重置」恢复初始数据。',true);
       return;
     }
     const current=template(ui.linkForm.template);
@@ -1730,7 +1730,7 @@
   function generateLink(){
     if(!ui.linkForm)return;const f=ui.linkForm,result=M.checkLink(data,f);
     if(f.site!==ui.site||ui.validated!==JSON.stringify(f)||result.issues.length){closeModal();ui.validated=null;render();toast('配置已变化，请重新校验。',true);return;}
-    if(data.links.length>=50){toast('示例链接已达 50 条，请复位示例。',true);return;}
+    if(data.links.length>=50){toast('示例链接已达 50 条，请在支付管理页重置演示数据。',true);return;}
     const l={...M.copy(f),id:'demo-'+data.nextLink++,enabled:true,created:now(),generatedProvider:result.resolved.channel.provider,generatedAccount:result.resolved.account.name,generatedAccountId:result.resolved.account.id};
     data.links.unshift(l);persist();closeModal();ui.linkForm=null;ui.validated=null;ui.page='links';render();window.scrollTo(0,0);
     modal('推广链接已生成',`<div class="success-heading"><span class="success-icon">✓</span><h2>链接生成成功</h2><p class="subtext">${esc(l.name)}</p></div><div class="alert alert-info">示例推广地址仅用于展示，不会发布到业务站点。</div><div class="field"><label for="generatedURL">示例推广链接</label><input id="generatedURL" class="mono" readonly value="${esc(linkURL(l))}"></div>${linkSummary(l)}`,'<button class="btn" data-action="close">返回列表</button><button class="btn btn-primary" data-action="copy-link" data-id="'+l.id+'">复制链接</button>');
@@ -1782,7 +1782,7 @@
   function recordOrder(id){
     const link=M.get(data.links,id);
     if(!link?.enabled)return;
-    if(data.orders.length>=30){toast('示例订单已达 30 条，请复位示例。',true);return;}
+    if(data.orders.length>=30){toast('示例订单已达 30 条，请在支付管理页重置演示数据。',true);return;}
     const userId=$('#purchaseUser').value;
     const firstPayment=M.paymentAudience(data,link.site,userId)==='unpaid';
     const dramaId=$('#purchaseDrama')?.value;
@@ -2053,7 +2053,7 @@
 
   async function copyLink(id){const l=M.get(data.links,id);if(!l)return;const url=linkURL(l);try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else{const a=document.createElement('textarea');a.value=url;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok)throw Error();}toast(l.enabled?'示例链接已复制。':'已复制，请注意该链接已停用。');}catch(_){modal('手动复制链接',`<div class="field"><label for="copyURL">请选中并复制</label><input id="copyURL" readonly value="${esc(url)}"></div>`);requestAnimationFrame(()=>{$('#copyURL')?.focus();$('#copyURL')?.select();});}}
   function apply(next,message){data=next;persist();closeModal();renderKeep();toast(message);}
-  function reset(){confirm('复位示例','<p>恢复 Waffo 主收款账户作为全局默认，以及初始多账户配置，清除本原型中的新增记录。</p>','confirm-reset');}
+  function reset(){confirm('重置演示数据','<p>确认后，此浏览器中所有站点都会恢复初始演示配置，新增的收款账户、推广链接和示例订单等记录将被清除。</p>','confirm-reset');}
   function toggleChannel(id,confirmed=false){
     if(!isPaymentPage())return;
     const c={...M.copy(channel(id)),enabled:!channel(id).enabled,revision:channel(id).revision+1},result=M.checkChannel(data,c);
@@ -2108,7 +2108,7 @@
     if(name==='edit-rule'){editRule(id);return;}
     if(name==='edit-global'){editGlobal();return;}
     if(name==='save-global'){if(!isPaymentPage())return;const result=M.checkGlobal(data,readGlobal());if(result.issues.length){updateGlobalCheck();return;}apply(result.next,'全局默认 PSP 与收款账户已更新。');return;}
-    if(name==='save-rule'){if(!isPaymentPage())return;const r=readRule();if(data.rules.length>=30&&!M.get(data.rules,r.id)){modalError(['示例配置已达 30 条，请复位示例']);return;}const result=M.checkRule(data,r);if(result.issues.length){modalError(result.issues);return;}apply(result.next,'站点收款配置已保存，生效结果已更新。');return;}
+    if(name==='save-rule'){if(!isPaymentPage())return;const r=readRule();if(data.rules.length>=30&&!M.get(data.rules,r.id)){modalError(['示例配置已达 30 条，请在支付管理页重置演示数据']);return;}const result=M.checkRule(data,r);if(result.issues.length){modalError(result.issues);return;}apply(result.next,'站点收款配置已保存，生效结果已更新。');return;}
     if(name==='toggle-rule'){const r={...M.copy(M.get(data.rules,id)),enabled:!M.get(data.rules,id).enabled,updated:now()},result=M.checkRule(data,r);if(result.issues.length){modal('暂不能'+(r.enabled?'启用':'停用'),problems(result.issues));return;}apply(result.next,r.enabled?'配置已启用，站点使用指定 PSP 与账户。':'配置已停用，站点恢复使用全局默认。');return;}
     if(name==='delete-rule'){confirm('删除停用配置','<p>仅删除此停用配置，不改变任何站点当前默认收款账户。</p>','confirm-delete-rule',id);return;}
     if(name==='confirm-delete-rule'){const r=M.get(data.rules,id);if(r&&!r.enabled){data.rules=data.rules.filter(x=>x.id!==id);persist();closeModal();render();toast('配置已删除。');}return;}
@@ -2116,7 +2116,7 @@
     if(name==='save-account'){
       if(!isPaymentPage())return;
       const a=readAccount(),old=account(a.id);
-      if(data.accounts.length>=40&&!old){modalError(['示例账户已达 40 个，请复位示例']);return;}
+      if(data.accounts.length>=40&&!old){modalError(['示例账户已达 40 个，请在支付管理页重置演示数据']);return;}
       const result=M.checkAccount(data,a);if(result.issues.length){modalError(result.issues);return;}
       const affected=[...new Set([...(old?.siteIds||[]),...a.siteIds])];
       if(old&&affected.length>1){

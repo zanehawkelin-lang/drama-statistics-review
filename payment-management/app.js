@@ -256,14 +256,13 @@
   }
   function updateSplitForm(){
     const rule=readSplitRule();
-    const {issues,methods,skuIds}=M.validateSplitRule(data,rule);
+    const {issues}=M.validateSplitRule(data,rule);
     const rate=rule.secondaryPercent;
     const validRate=Number.isInteger(rate)&&rate>=0&&rate<=100;
     $('#splitShareA').textContent='A '+(validRate?(100-rate)+'%':'—');
     $('#splitShareB').textContent='B '+(validRate?rate+'%':'—');
     $('#splitMeterA').style.width=(validRate?100-rate:0)+'%';
-    $('#splitCheck').innerHTML=issues.length?problems(issues):
-      `<p class="split-coverage">可参与分流：${esc(methods.join('、'))} · ${skuIds.length} 个共同支持的一次性商品</p>`;
+    $('#splitCheck').innerHTML=issues.length?problems(issues):'';
     const save=$('#saveTrafficSplit');
     save.disabled=!!issues.length;
     save.textContent=rule.enabled?'保存并启用':'保存为暂停';

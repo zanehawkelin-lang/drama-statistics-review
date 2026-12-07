@@ -358,7 +358,6 @@
 .split-share-labels span:last-child {color:#286a77}
 .split-meter {height:8px;overflow:hidden;border-radius:5px;background:#85bfcc}
 .split-meter span {display:block;height:100%;background:#6554e6}
-.split-coverage {margin:9px 0 0;color:#356e4a;font-size:12px}
 .split-modal .modal-footer .actions {flex-wrap:wrap}
 @media(max-width:540px){
   .split-panel {align-items:flex-start}

@@ -129,7 +129,12 @@
     sites.filter(s=>['prutora','dramazas','dramuzi'].includes(s.id)).forEach((s,i)=>{
       links.push({id:'demo-'+(1006+i),name:s.name+' · 跟随默认',site:s.id,template:s.template,mode:'default',channelId:'',accountId:'',enabled:true,created:'2026-11-03 10:45'});
     });
-    return {version:7,sites,skus,skuPSPs,templates,channels,accounts,rules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
+    const splitRules = [{
+      siteId:'dv',enabled:false,revision:1,secondaryPercent:10,
+      primary:{channelId:'waffo',accountId:'waffo-main'},
+      secondary:{channelId:'subotiz',accountId:'subotiz-main'}
+    }];
+    return {version:7,sites,skus,skuPSPs,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
   }
   const linkChoice = link => link.mode==='specific'?{channelId:link.channelId,accountId:link.accountId}:null;
   function pairIssues(data, choice, siteIds=[]) {
@@ -165,6 +170,14 @@
     if(issues.length) return {...result,error:issues.join('；')+'。请调整配置，系统不会自动切换账户。'};
     return result;
   }
+  function skuPaymentIssues(data, channelId, account, sku) {
+    const issues = [];
+    if(!(data.skuPSPs[sku.id]||[]).includes(channelId)) issues.push(sku.name+'：未关联 '+get(data.channels,channelId).provider+' PSP');
+    if(!account.currencies.includes(sku.currency)) issues.push(sku.name+'：账户不支持 '+sku.currency);
+    if(!account.types.includes(sku.type)) issues.push(sku.name+'：账户不支持'+(sku.type==='subscription'?'自动续费':'一次性购买'));
+    if(!account.supports.includes(sku.id)) issues.push(sku.name+'：尚未关联所选收款账户，请到商品 SKU 管理中配置');
+    return issues;
+  }
   function compatible(data, siteId, channelId, accountId, templateId) {
     const account=get(data.accounts,accountId), template=get(data.templates,templateId);
     const issues=pairIssues(data,{channelId,accountId},[siteId]);
@@ -174,12 +187,66 @@
     templateSkuIds(template).forEach(id=>{
       const sku=get(data.skus,id);
       if(!sku||sku.site!==siteId) {issues.push('面板引用了无效商品');return;}
-      if(!(data.skuPSPs[sku.id]||[]).includes(channelId)) issues.push(sku.name+'：未关联 '+get(data.channels,channelId).provider+' PSP');
-      if(!account.currencies.includes(sku.currency)) issues.push(sku.name+'：账户不支持 '+sku.currency);
-      if(!account.types.includes(sku.type)) issues.push(sku.name+'：账户不支持'+(sku.type==='subscription'?'自动续费':'一次性购买'));
-      if(!account.supports.includes(id)) issues.push(sku.name+'：尚未关联所选收款账户，请到商品 SKU 管理中配置');
+      issues.push(...skuPaymentIssues(data,channelId,account,sku));
     });
     return [...new Set(issues)];
+  }
+  const getSplitRule = (data, siteId) => (data.splitRules||[]).find(rule=>rule.siteId===siteId);
+
+  function validateSplitRule(data, rule) {
+    const issues=[];
+    const {siteId,primary,secondary,secondaryPercent}=rule;
+    if(!get(data.sites,siteId)) issues.push('请选择适用站点');
+    if(typeof rule.enabled!=='boolean') issues.push('请选择分流状态');
+    if(!Number.isInteger(secondaryPercent)||secondaryPercent<0||secondaryPercent>100) {
+      issues.push('分流比例须为 0–100 的整数');
+    }
+    issues.push(...pairIssues(data,primary,[siteId]).map(issue=>'收款组 A：'+issue));
+    issues.push(...pairIssues(data,secondary,[siteId]).map(issue=>'收款组 B：'+issue));
+    if(primary?.accountId&&primary.accountId===secondary?.accountId) {
+      issues.push('收款组 A 和 B 需选择不同的收款账户');
+    }
+    if(issues.length) return {issues,methods:[],skuIds:[]};
+
+    const baseline=effective(data,siteId);
+    const accountA=get(data.accounts,primary.accountId);
+    const accountB=get(data.accounts,secondary.accountId);
+    const methodsA=methodsFor(data,siteId,accountA.id);
+    const methodsB=methodsFor(data,siteId,accountB.id);
+    const methods=methodsFor(data,siteId,baseline.account?.id).filter(method=>
+      methodsA.includes(method)&&methodsB.includes(method));
+    const skuIds=data.skus.filter(sku=>sku.site===siteId&&sku.type==='once'&&
+      !skuPaymentIssues(data,primary.channelId,accountA,sku).length&&
+      !skuPaymentIssues(data,secondary.channelId,accountB,sku).length).map(sku=>sku.id);
+    if(!methods.length) issues.push('两组账户与站点默认配置之间没有共同启用的支付方式');
+    if(!skuIds.length) issues.push('本站暂无两组账户都能收款的一次性商品');
+    return {issues,methods,skuIds};
+  }
+  function checkSplitSave(data, rule) {
+    const result=validateSplitRule(data,rule);
+    if(result.issues.length) return result;
+    const previous=getSplitRule(data,rule.siteId);
+    const next=copy(data);
+    next.splitRules=(next.splitRules||[]).filter(saved=>saved.siteId!==rule.siteId);
+    next.splitRules.push({...copy(rule),revision:(previous?.revision||0)+1});
+    return {...result,next};
+  }
+  function splitBucket(siteId, orderId) {
+    let hash=2166136261;
+    const key=siteId+'|'+orderId;
+    for(let i=0;i<key.length;i++) hash=Math.imul(hash^key.charCodeAt(i),16777619);
+    return (hash>>>0)%100;
+  }
+  function routeNewOrder(data, form, sku, method, orderId, baseline) {
+    const rule=getSplitRule(data,form.site);
+    if(form.mode!=='default'||sku.type!=='once'||!rule?.enabled) return baseline;
+    const {issues,methods,skuIds}=validateSplitRule(data,rule);
+    if(issues.length||!skuIds.includes(sku.id)||!methods.includes(method)) return baseline;
+    const splitGroup=splitBucket(form.site,orderId)<rule.secondaryPercent?'B':'A';
+    const choice=splitGroup==='B'?rule.secondary:rule.primary;
+    return {...baseline,source:'split',rule:{name:baseline.site.name+' PSP 流量分配'},
+      channel:get(data.channels,choice.channelId),account:get(data.accounts,choice.accountId),
+      splitGroup,splitRevision:rule.revision};
   }
   function routingIssues(data) {
     const issues=pairIssues(data,data.globalDefault).map(x=>'全局默认：'+x);
@@ -194,6 +261,10 @@
       else compatible(data,link.site,r.channel.id,r.account.id,link.template).forEach(msg=>issues.push('链接「'+link.name+'」：'+msg));
     });
     data.rules.filter(r=>r.enabled).forEach(r=>issues.push(...pairIssues(data,r,r.siteIds).map(x=>'站点配置「'+r.name+'」：'+x)));
+    for(const rule of (data.splitRules||[]).filter(rule=>rule.enabled)){
+      const label=(get(data.sites,rule.siteId)?.name||'站点')+' · PSP 流量分配：';
+      issues.push(...validateSplitRule(data,rule).issues.map(issue=>label+issue));
+    }
     return [...new Set(issues)];
   }
   function checkGlobal(data, choice) {
@@ -397,17 +468,20 @@
     if(!sku||!panelSkuIdsForDrama(data,panel,watchedDrama?.id).includes(skuId)) {
       return {issues:['请选择当前付费面板中的商品']};
     }
-    const r=result.resolved,methods=methodsFor(data,form.site,r.account.id),paymentMethod=method||methods[0];
+    const baseline=result.resolved,methods=methodsFor(data,form.site,baseline.account.id),paymentMethod=method||methods[0];
     if(!methods.includes(paymentMethod)) return {issues:['所选支付方式在本站当前账户下不可用，请重新选择']};
+    const id='DEMO-ORDER-'+data.nextOrder;
+    const r=routeNewOrder(data,form,sku,paymentMethod,id,baseline);
     const drama=sku.kind==='drama'?watchedDrama:null;
     return {order:{
-      id:'DEMO-ORDER-'+data.nextOrder,site:r.site.name,siteId:r.site.id,paymentMethod,
+      id,site:r.site.name,siteId:r.site.id,paymentMethod,
       sku:sku.name,skuId:sku.id,skuCode:sku.code,amount:sku.price,currency:sku.currency,
       rights:sku.rights,benefit:copy(sku.benefit),drama:drama?.title||'',dramaId:drama?.id||'',
       provider:r.channel.provider,channelId:r.channel.id,account:r.account.name,
       accountId:r.account.id,accountCode:r.account.code,source:r.source,rule:r.rule?.name||'',
       created:when,channelRevision:r.channel.revision,accountRevision:r.account.revision,
-      globalRevision:data.globalRevision,userId:audience==='unknown'?'':userId,panelAudience:key
+      globalRevision:data.globalRevision,userId:audience==='unknown'?'':userId,panelAudience:key,
+      ...(r.source==='split'?{splitGroup:r.splitGroup,splitRevision:r.splitRevision}:{})
     }};
   }
   function methodsFor(data,siteId,accountId) {
@@ -566,6 +640,7 @@
     seed,copy,get,providers,skuTypes,maxSkus,maxTemplates,memberBenefits,siteDramas,
     skuFields,skuTermsLocked,checkSkuSave,skuAccountIssues,skuAccounts,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
+    getSplitRule,validateSplitRule,checkSplitSave,
     panelAudienceNames,templatePanel,templateSkuIds,panelSkuIdsForDrama,templateDramaIssues,templateIssues,templateAccounts,checkTemplateSave,
     demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault,checkSkuPSPs,checkSkuPayment
   };

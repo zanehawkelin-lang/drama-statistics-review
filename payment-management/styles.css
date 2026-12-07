@@ -332,3 +332,47 @@
   .sku-editor-modal .sku-input-grid {gap:12px}
   .sku-preview {gap:8px 12px}
 }
+.split-panel {
+  display:flex;align-items:center;justify-content:space-between;gap:12px 20px;
+}
+.split-panel-body {min-width:0}
+.split-panel-heading {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px}
+.split-panel-heading h2 {font-size:14px;font-weight:600}
+.split-panel .subtext {overflow-wrap:anywhere}
+.split-panel > .btn {flex-shrink:0}
+.modal.split-modal {width:800px;max-height:calc(100dvh - 36px)}
+.split-modal .modal-body {padding:16px 22px}
+.split-baseline {margin:8px 0 12px}
+.split-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.split-group {min-width:0;margin:0;padding:9px 13px 12px;border:1px solid var(--line);border-radius:10px}
+.split-group legend {padding:0 5px;font-size:13px;font-weight:600;color:#424c5d}
+.split-group .field+.field {margin-top:9px}
+.split-modal select {min-width:0;max-width:100%}
+.split-percentage {display:grid;grid-template-columns:154px minmax(0,1fr);align-items:end;gap:16px;margin-top:12px}
+.split-number {display:flex;align-items:center;gap:7px}
+.split-number input {min-width:0}
+.split-number span {color:#657083;font-size:12px}
+.split-visual {min-width:0;padding-bottom:9px}
+.split-share-labels {display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.split-share-labels span:first-child {color:#493cc1}
+.split-share-labels span:last-child {color:#286a77}
+.split-meter {height:8px;overflow:hidden;border-radius:5px;background:#85bfcc}
+.split-meter span {display:block;height:100%;background:#6554e6}
+.split-coverage {margin:9px 0 0;color:#356e4a;font-size:12px}
+.split-example {margin-top:12px;padding:10px 12px;border-radius:10px;background:#f5f6fb}
+.split-example-heading {display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:6px}
+.split-example-heading h3 {font-size:13px;font-weight:600}
+.split-sample-result {margin-top:7px;color:#424c5d;font-size:12px;line-height:1.7}
+.split-sample-result small {display:block;margin-top:4px;color:#657083;font-size:11px}
+.split-modal .modal-footer .actions {flex-wrap:wrap}
+@media(max-width:540px){
+  .split-panel {align-items:flex-start}
+  .split-panel .btn {padding-inline:11px;font-size:12px}
+  .modal.split-modal {max-height:calc(100dvh - 24px)}
+  .split-modal .modal-body {padding:16px 17px}
+  .split-groups {grid-template-columns:minmax(0,1fr);gap:9px}
+  .split-settings {grid-template-columns:minmax(0,1fr) 94px;gap:9px!important}
+  .split-percentage {grid-template-columns:108px minmax(0,1fr);gap:10px}
+  .split-percentage label {font-size:12px}
+  .split-example .form-grid {gap:11px}
+}

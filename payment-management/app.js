@@ -137,7 +137,10 @@
     $('#modalRoot').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><section class="modal${wide?' modal-wide':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><header class="modal-header"><h2 id="modalTitle">${esc(title)}</h2><button type="button" class="close-btn" aria-label="关闭对话框" data-action="close">×</button></header><div class="modal-body">${body}</div><footer class="modal-footer">${footer||'<button class="btn" data-action="close">关闭</button>'}</footer></section></div>`;
     document.body.classList.add('modal-open');requestAnimationFrame(()=>$('#modalRoot button')?.focus());
   }
-  function problems(items){return items.length?`<div class="alert alert-error" role="alert"><strong>请处理以下问题</strong><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<div class="alert alert-success">检查通过，可以保存配置。</div>';}
+  function problems(items){
+    if(!items.length)return '';
+    return `<div class="alert alert-error" role="alert"><strong>请处理以下问题</strong><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  }
   function modalError(items){const el=$('#formErrors');if(el){el.innerHTML=problems(items);el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
   function confirm(title,body,action,id=''){const label=action==='confirm-reset'?'确认重置':action==='confirm-delete-rule'?'确认删除':action.includes('disable')?'确认停用':action.includes('toggle')?'确认操作':'确认保存';modal(title,body,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="${action}" data-id="${esc(id)}">${label}</button>`);}
   function table(headers,rows){return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}"><div class="empty">暂无符合条件的记录</div></td></tr>`}</tbody></table></div>`;}

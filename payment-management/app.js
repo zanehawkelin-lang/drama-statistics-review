@@ -9,6 +9,11 @@
   const SPLIT_KEY=KEY+'-split-rules';
   const skuCategoryLabels={coins:'金币产品',membership:'会员产品',drama:'单本解锁产品'};
   const skuBenefitColumns={coins:['金币数','赠币数','赠币有效期'],membership:['会员权益','会员时长'],drama:['解锁权益']};
+  const skuNameExamples={
+    coins:{once:'例如 1,200 金币',subscription:'例如 金币周包'},
+    membership:{once:'例如 30 天会员',subscription:'例如 VIP 月度订阅'},
+    drama:{once:'例如 解锁整部剧'}
+  };
   const skuPageSizes=[10,20,50];
   const skuMoney=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
   const sourceName={global:'全局默认',site:'站点覆盖',link:'链接指定',split:'站点分流'};
@@ -1113,20 +1118,22 @@
         <span class="hint" id="skuBonusValidityHint">从赠币到账时起算。</span>
       </div>`;
     if(draft.kind==='membership')return `
-      <div class="field full">
+      <div class="field">
         <label class="required" for="skuMemberBenefit">会员权益名称</label>
         <input id="skuMemberBenefit" maxlength="60" placeholder="例如 全站 VIP 权益" value="${esc(b.name)}"${readOnly}>
       </div>
-      <div class="field">
-        <label class="required" for="skuMemberDuration">${recurring?'每期会员时长':'会员有效期'}</label>
-        <input id="skuMemberDuration" type="number" min="1" step="1" inputmode="numeric" value="${esc(b.duration||'')}"${readOnly}>
+      <div class="sku-member-term">
+        <div class="field">
+          <label class="required" for="skuMemberDuration">${recurring?'每期会员时长':'会员有效期'}</label>
+          <input id="skuMemberDuration" type="number" min="1" step="1" inputmode="numeric" value="${esc(b.duration||'')}"${readOnly}>
+        </div>
+        <div class="field">
+          <label for="skuMemberUnit">时长单位</label>
+          <select id="skuMemberUnit"${disabled}>${Object.entries(M.memberUnits).map(([key,label])=>opt(key,label,b.unit??'day')).join('')}</select>
+        </div>
       </div>
-      <div class="field">
-        <label for="skuMemberUnit">时长单位</label>
-        <select id="skuMemberUnit"${disabled}>${Object.entries(M.memberUnits).map(([key,label])=>opt(key,label,b.unit??'day')).join('')}</select>
-      </div>
-      <p class="hint full">${recurring?'按每期会员时长续费，':'购买成功后，'}会员权益发放到用户下单的站点。</p>`;
-    return '<p class="hint full">指定剧目的活动价可在充值模板中配置。</p>';
+      <p class="hint full">${recurring?'续费周期跟随会员时长。':''}会员权益发放到用户下单的站点。</p>`;
+    return '<p class="hint full">解锁当前观看剧目的全部付费集。指定剧目的活动价可在充值模板中配置。</p>';
   }
 
   function openSkuEditor(id='',copy=false){
@@ -1142,21 +1149,39 @@
     modal(isEdit?'编辑商品信息':copy?'复制为新 SKU':'新增充值产品',`
       <form id="skuForm" novalidate>
         <div class="form-grid sku-input-grid">
-          <div class="field full"><label class="required" for="skuName">商品名称</label><input id="skuName" value="${esc(draft.name)}" maxlength="60" placeholder="例如 1,200 金币"></div>
+          <div class="field full"><label class="required" for="skuName">商品名称</label><input id="skuName" value="${esc(draft.name)}" maxlength="60"></div>
           <div class="field"><label class="required" for="skuKind">商品类型</label><select id="skuKind"${locked?' disabled':''}>${Object.entries(M.skuTypes).map(([key,label])=>opt(key,label,draft.kind)).join('')}</select></div>
           <div class="field"><label class="required" for="skuTradeType">交易类型</label><select id="skuTradeType"${locked||draft.kind==='drama'?' disabled':''}>${Object.entries(M.skuTradeTypes).map(([key,label])=>opt(key,label,draft.type)).join('')}</select></div>
         </div>
         <section class="sku-form-section" aria-labelledby="skuPriceHeading">
-          <h3 id="skuPriceHeading">售价与发放权益</h3>
+          <h3 id="skuPriceHeading">商品价格</h3>
           ${locked?'<p class="hint sku-lock-note">商品已被模板或历史订单使用。调整价格、交易类型或权益请复制为新 SKU。</p>':''}
-          <div class="form-grid sku-input-grid">
-            <div class="field"><label class="required" id="skuSalesPriceLabel" for="skuSalesPrice">实际售价（USD）</label><input id="skuSalesPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="9.99" value="${esc(draft.price)}"${locked?' readonly':''}></div>
-            <div class="field" id="skuRenewalPriceField" hidden><label for="skuRenewalPrice">每期续费价（USD）</label><input id="skuRenewalPrice" type="number" step=".01" min=".01" inputmode="decimal" data-follow-first="${draft.renewalPrice==null||draft.renewalPrice===draft.price}" value="${esc(draft.renewalPrice??draft.price)}"${locked?' readonly':''}><span class="hint">默认与首购价相同。</span></div>
-            <div class="field"><label for="skuOriginalPrice">展示原价（USD，选填）</label><input id="skuOriginalPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="用于前端划线展示" value="${esc(draft.originalPrice)}"></div>
+          <div class="form-grid sku-input-grid sku-price-fields">
+            <div class="field">
+              <label class="required" id="skuSalesPriceLabel" for="skuSalesPrice">实际售价（USD）</label>
+              <input id="skuSalesPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="9.99" value="${esc(draft.price)}"${locked?' readonly':''}>
+            </div>
+            <div class="field" id="skuRenewalPriceField" hidden>
+              <label for="skuRenewalPrice">每期续费价（USD）</label>
+              <input id="skuRenewalPrice" type="number" step=".01" min=".01" inputmode="decimal"
+                aria-describedby="skuRenewalPriceHint" data-follow-first="${draft.renewalPrice==null||draft.renewalPrice===draft.price}"
+                value="${esc(draft.renewalPrice??draft.price)}"${locked?' readonly':''}>
+              <span id="skuRenewalPriceHint" class="hint">默认与首购价相同。</span>
+            </div>
+            <div class="field">
+              <label for="skuOriginalPrice">划线原价（USD，选填）</label>
+              <input id="skuOriginalPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="例如 12.99" value="${esc(draft.originalPrice)}">
+            </div>
           </div>
-          <div class="form-grid sku-input-grid sku-benefits-fields" id="skuBenefitsFields">${skuBenefitsForm(draft,locked)}</div>
         </section>
-        <div id="skuPreview" class="sku-front-preview" aria-live="polite"></div>
+        <section class="sku-form-section" aria-labelledby="skuBenefitsHeading">
+          <h3 id="skuBenefitsHeading">发放权益</h3>
+          <div class="form-grid sku-input-grid" id="skuBenefitsFields">${skuBenefitsForm(draft,locked)}</div>
+        </section>
+        <section class="sku-front-preview" aria-labelledby="skuPreviewHeading">
+          <h3 id="skuPreviewHeading" class="sku-front-preview-title">前端展示预览</h3>
+          <div id="skuPreview" aria-live="polite"></div>
+        </section>
         <div id="formErrors"></div>
       </form>`,`<button type="button" class="btn" data-action="close">取消</button>
         ${locked?`<button class="btn btn-plain" data-action="copy-sku" data-id="${esc(draft.id)}">复制为新 SKU</button>`:''}
@@ -1194,6 +1219,7 @@
   function updateSkuPreview(){
     const draft=readSkuForm();
     const recurring=draft.type==='subscription';
+    $('#skuName').placeholder=skuNameExamples[draft.kind][draft.type];
     $('#skuRenewalPriceField').hidden=!recurring;
     $('#skuSalesPriceLabel').textContent=recurring?'首购价（USD）':'实际售价（USD）';
     const {sku,issues,requiresBonusValidity}=M.skuFields(data,draft);
@@ -1207,9 +1233,8 @@
     }
     const preview=$('#skuPreview');
     $('#formErrors').innerHTML='';
-    const heading='<div class="sku-front-preview-title">前端展示预览</div>';
     if(issues.length){
-      preview.innerHTML=heading+'<p class="hint">填写商品名称、售价和权益后可预览。</p>';
+      preview.innerHTML='<p class="hint">填写必填项后可预览用户看到的商品。</p>';
       return;
     }
     const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:sku.currency});
@@ -1222,11 +1247,14 @@
         ${bonus?`<div class="sku-front-coin-parts"><span>${coins(base)} Coins</span><span>+${coins(bonus)} Bonus</span></div>`:''}
         ${bonusValidDays?`<span class="hint">Bonus valid for ${bonusValidDays} ${bonusValidDays===1?'day':'days'} after credit</span>`:''}`:
       `<strong>${esc(sku.name)}</strong><span class="hint">${esc(sku.rights)}</span>`;
-    preview.innerHTML=heading+`<div class="sku-front-preview-row">
+    preview.innerHTML=`<div class="sku-front-preview-row">
       <div class="sku-front-preview-content">${content}</div>
       <div class="sku-front-preview-price">
-        <strong>${recurring?'First payment ':''}${usd.format(sku.price)}</strong>
-        ${sku.originalPrice>sku.price?`<del class="sku-original">${usd.format(sku.originalPrice)}</del>`:''}
+        ${recurring?'<span class="hint">First payment</span>':''}
+        <div class="sku-front-preview-amount">
+          <strong>${usd.format(sku.price)}</strong>
+          ${sku.originalPrice>sku.price?`<del class="sku-original">${usd.format(sku.originalPrice)}</del>`:''}
+        </div>
         ${recurring?`<small>Renews at ${usd.format(sku.renewalPrice)} every ${cycleCount} ${cycleUnit}${cycleCount===1?'':'s'}</small>`:''}
       </div>
     </div>`;

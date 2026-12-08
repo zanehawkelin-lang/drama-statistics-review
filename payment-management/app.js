@@ -1067,7 +1067,7 @@
     const start=(ui.skuPage-1)*ui.skuPageSize;
     const rows=products.slice(start,start+ui.skuPageSize);
     const headers=['产品 ID / SKU','产品类型','产品名称','交易类型','产品价格','产品原价',
-      ...skuBenefitColumns[kind],'启用状态','最近更新','操作'];
+      ...skuBenefitColumns[kind],'启用状态','最近更新'];
     const tabs=Object.entries(skuCategoryLabels).map(([key,label])=>`<button type="button" role="tab"
       id="sku-category-${key}" data-action="sku-category" data-id="${key}"
       aria-selected="${key===kind}" aria-controls="skuCatalog" tabindex="${key===kind?'0':'-1'}">${label}</button>`).join('');
@@ -1095,11 +1095,6 @@
         ${skuBenefitCells(s)}
         <td>${skuStatusSwitch(s)}</td>
         <td class="sku-updated">${esc(s.updated||'—')}</td>
-        <td><div class="actions">
-          <button class="btn-link" data-action="sku-detail" data-id="${esc(s.id)}">详情</button>
-          <button class="btn-link" data-action="edit-sku" data-id="${esc(s.id)}">编辑</button>
-          <button class="btn-link" data-action="copy-sku" data-id="${esc(s.id)}">复制</button>
-        </div></td>
       </tr>`))}
       ${skuPagination(products.length,pages)}
       </section>`;
@@ -1388,7 +1383,6 @@
     if(name==='new-sku'){openSkuEditor();return;}
     if(name==='sku-category'){selectSkuCategory(id);return;}
     if(name==='sku-page'){ui.skuPage=Number(id);renderKeep();return;}
-    if(name==='sku-detail'){showSku(id);return;}
     if(name==='toggle-sku'){toggleSku(id);return;}
     if(name==='copy-sku'||name==='edit-sku'){openSkuEditor(id,name==='copy-sku');return;}
     if(name==='new-standard-template'){newStandardTemplate();return;}

@@ -130,15 +130,16 @@
   function loadSplitRules(state){
     try{
       const raw=localStorage.getItem(SPLIT_KEY);
-      if(!raw||raw.length>8000)return state.splitRules;
-      const rules=JSON.parse(raw);
-      const pairOK=choice=>typeof choice?.channelId==='string'&&typeof choice?.accountId==='string';
-      if(!Array.isArray(rules)||rules.length>state.sites.length||new Set(rules.map(r=>r.siteId)).size!==rules.length)return state.splitRules;
-      if(!rules.every(r=>M.get(state.sites,r.siteId)&&typeof r.enabled==='boolean'&&
-        Number.isInteger(r.revision)&&r.revision>0&&
-        Number.isInteger(r.secondaryPercent)&&r.secondaryPercent>=0&&r.secondaryPercent<=100&&
-        pairOK(r.primary)&&pairOK(r.secondary)))return state.splitRules;
-      return rules;
+      if(!raw)return state.splitRules;
+      const stored=JSON.parse(raw);
+      if(!Array.isArray(stored)||stored.length>state.sites.length)return state.splitRules;
+      const rules=stored.map(M.normalizeSplitRule);
+      if(new Set(rules.map(r=>r.siteId)).size!==rules.length)return state.splitRules;
+      return rules.filter(r=>M.get(state.sites,r.siteId)&&typeof r.enabled==='boolean'&&
+        Number.isInteger(r.revision)&&r.revision>0&&r.groups.length>=2&&
+        r.groups.every(g=>typeof g?.channelId==='string'&&typeof g.accountId==='string'&&
+          Number.isInteger(g.percent)&&g.percent>=0&&g.percent<=100)&&
+        r.groups.reduce((sum,g)=>sum+g.percent,0)===100);
     }catch(_){return state.splitRules;}
   }
   function persist(){
@@ -223,54 +224,74 @@
     const current=site(ui.site);
     const rule=current?M.getSplitRule(data,current.id):null;
     const active=data.splitRules.filter(item=>item.enabled&&!M.validateSplitRule(data,item).issues.length);
-    const description=rule?`${esc(account(rule.primary.accountId)?.name||'收款组 A')} ${100-rule.secondaryPercent}% / ${esc(account(rule.secondary.accountId)?.name||'收款组 B')} ${rule.secondaryPercent}%`:
-      current?'为本站选择两组收款账户，分配符合条件的新订单。':`${data.sites.length} 个站点 · ${data.splitRules.length} 条配置 · ${active.length} 个站点已启用`;
+    const description=rule?rule.groups.map(group=>esc(account(group.accountId)?.name||'账户不可用')+' '+group.percent+'%').join(' / '):
+      current?'按比例将符合条件的新订单分配给本站的收款账户。':`${data.sites.length} 个站点 · ${data.splitRules.length} 条配置 · ${active.length} 个站点已启用`;
     return `<section class="panel split-panel" aria-labelledby="splitPanelTitle">
       <div class="split-panel-body"><div class="split-panel-heading"><h2 id="splitPanelTitle">PSP 流量分配</h2>${current?splitStatus(rule):''}</div>
         <p class="subtext">${description}</p></div>
       <button type="button" class="btn btn-plain" id="editTrafficSplit" data-action="edit-split" data-id="${esc(current?.id||'')}">配置分流</button>
     </section>`;
   }
+  function splitAccounts(siteId){
+    return data.channels.flatMap(c=>eligibleAccounts(c.id,[siteId]));
+  }
   function suggestedSplit(siteId){
     const current=M.effective(data,siteId);
-    const primary={channelId:current.channel?.id||'',accountId:current.account?.id||''};
-    const draft={siteId,primary,secondary:{channelId:'',accountId:''},secondaryPercent:10,enabled:false};
-    const accounts=data.accounts.filter(a=>a.id!==primary.accountId);
-    const compatible=accounts.find(a=>a.channelId!==primary.channelId&&!M.validateSplitRule(data,{
-      ...draft,secondary:{channelId:a.channelId,accountId:a.id}
+    const first={channelId:current.channel?.id||'',accountId:current.account?.id||'',percent:90};
+    const second={channelId:'',accountId:'',percent:10};
+    const rule={siteId,groups:[first,second],enabled:false};
+    const candidates=splitAccounts(siteId).filter(a=>a.id!==first.accountId);
+    const compatible=candidates.filter(a=>!M.validateSplitRule(data,{
+      ...rule,groups:[first,{channelId:a.channelId,accountId:a.id,percent:10}]
     }).issues.length);
-    if(compatible)draft.secondary={channelId:compatible.channelId,accountId:compatible.id};
-    return draft;
+    const offer=compatible.find(a=>a.channelId!==first.channelId)||compatible[0];
+    if(offer)rule.groups[1]={channelId:offer.channelId,accountId:offer.id,percent:10};
+    return rule;
   }
-  function splitGroupFields(group,choice,siteId){
-    return `<fieldset class="split-group"><legend>收款组 ${group}</legend>
-      <div class="field"><label for="splitPSP${group}">PSP ${group}</label><select id="splitPSP${group}" data-split-psp="${group}">${channelOpts(choice.channelId,{siteId,placeholder:true})}</select></div>
-      <div class="field"><label for="splitAccount${group}">收款账户 ${group}</label><select id="splitAccount${group}" data-split-group="${group}">${accountOpts(choice.channelId,choice.accountId,[siteId])}</select></div>
-    </fieldset>`;
+  function splitGroupFields(groups,siteId){
+    const accounts=splitAccounts(siteId);
+    return groups.map((group,index)=>{
+      const label=M.splitGroupLabel(index);
+      const otherAccounts=new Set(groups.filter((_,i)=>i!==index).map(g=>g.accountId));
+      const available=accounts.filter(a=>!otherAccounts.has(a.id));
+      const pspOptions=data.channels.filter(c=>c.id===group.channelId||accounts.some(a=>a.channelId===c.id))
+        .map(c=>{
+          const disabled=!available.some(a=>a.channelId===c.id);
+          return `<option value="${esc(c.id)}"${c.id===group.channelId?' selected':''}${disabled?' disabled':''}>${esc(c.provider)}</option>`;
+        }).join('');
+      const accountOptions=data.accounts.filter(a=>a.id===group.accountId||(a.channelId===group.channelId&&accounts.includes(a)))
+        .map(a=>{
+          const disabled=!available.includes(a);
+          const note=otherAccounts.has(a.id)?'（已选）':disabled?'（不可用）':'';
+          return `<option value="${esc(a.id)}"${a.id===group.accountId?' selected':''}${disabled?' disabled':''}>${esc(a.name+' · '+a.code+note)}</option>`;
+        }).join('');
+      return `<div class="split-group" role="group" aria-label="收款组 ${label}">
+        <span class="split-group-label"><span class="split-swatch swatch-${index%6}" aria-hidden="true"></span>${label} 组</span>
+        <div class="field split-psp"><label for="splitPSP${label}">支付服务商</label><select id="splitPSP${label}" data-split-psp="${label}">${opt('','请选择 PSP',group.channelId)+pspOptions}</select></div>
+        <div class="field split-account"><label for="splitAccount${label}">收款账户</label><select id="splitAccount${label}" data-split-group="${label}">${opt('','请选择收款账户',group.accountId)+accountOptions}</select></div>
+        <div class="field split-percent"><label for="splitPercent${label}">流量比例</label><div class="split-number"><input id="splitPercent${label}" data-split-rate="${label}" type="number" inputmode="numeric" min="0" max="100" step="1" value="${Number.isFinite(group.percent)?group.percent:''}"><span>%</span></div></div>
+        <button type="button" class="text-btn split-remove" data-action="remove-split-group" data-id="${index}" aria-label="移除收款组 ${label}"${groups.length<=2?' disabled title="分流至少需要两个收款组"':''}>移除</button>
+      </div>`;
+    }).join('');
   }
   function editSplitRule(siteId=''){
     if(!isPaymentPage())return;
+    data.splitRules=loadSplitRules(data);
     const scoped=site(ui.site);
     const current=scoped||site(siteId)||site(data.splitRules[0]?.siteId)||data.sites[0];
     const saved=M.getSplitRule(data,current.id);
     const draft=saved||suggestedSplit(current.id);
     const baseline=M.effective(data,current.id);
-    modal('配置 PSP 流量分配',`<form id="splitForm">
+    modal('配置 PSP 流量分配',`<form id="splitForm" data-revision="${saved?.revision||0}">
       <div class="form-grid split-settings">
         <div class="field"><label for="splitSite">适用站点</label><select id="splitSite"${scoped?' disabled':''}>${siteOpts(current.id,false,true)}</select></div>
         <div class="field"><label for="splitEnabled">分流状态</label><select id="splitEnabled">${opt('true','启用',String(draft.enabled))}${opt('false','暂停',String(draft.enabled))}</select></div>
       </div>
       <p class="hint split-baseline">本站默认收款：${esc(baseline.account?.name||'待配置')}。暂停分流后，新订单继续按默认收款配置处理。</p>
-      <div class="split-groups">${splitGroupFields('A',draft.primary,current.id)}${splitGroupFields('B',draft.secondary,current.id)}</div>
-      <div class="split-percentage">
-        <div class="field"><label for="splitPercent">收款组 B 的比例</label><div class="split-number">
-          <input id="splitPercent" type="number" inputmode="numeric" min="0" max="100" step="1" value="${draft.secondaryPercent}"><span aria-hidden="true">%</span>
-        </div></div>
-        <div class="split-visual">
-          <div class="split-share-labels"><span id="splitShareA"></span><span id="splitShareB"></span></div>
-          <div class="split-meter" aria-hidden="true"><span id="splitMeterA"></span></div>
-        </div>
-      </div>
+      <div class="split-list-head"><h3>分流服务商</h3><button class="btn btn-plain" id="addSplitGroup" data-action="add-split-group" type="button">添加服务商</button></div>
+      <div class="split-columns" aria-hidden="true"><span>收款组</span><span>支付服务商</span><span>收款账户</span><span>流量比例</span><span></span></div>
+      <div id="splitGroups">${splitGroupFields(draft.groups,current.id)}</div>
+      <div class="split-allocation"><div class="split-meter" id="splitMeter" aria-hidden="true"></div><div>流量合计 <output id="splitTotal" aria-live="polite"></output></div></div>
       <div id="splitCheck" aria-live="polite"></div>
     </form>`,`<div class="actions">${saved?.enabled?`<button class="btn" data-action="pause-split" data-id="${esc(current.id)}">暂停分流</button>`:''}
       <button class="btn" data-action="close">取消</button><button type="submit" form="splitForm" class="btn btn-primary" id="saveTrafficSplit">保存分流配置</button></div>`,true);
@@ -278,21 +299,48 @@
     updateSplitForm();
   }
   function readSplitRule(){
-    const readGroup=group=>({channelId:$('#splitPSP'+group).value,accountId:$('#splitAccount'+group).value});
-    return {
-      siteId:$('#splitSite').value,enabled:$('#splitEnabled').value==='true',
-      primary:readGroup('A'),secondary:readGroup('B'),secondaryPercent:$('#splitPercent').valueAsNumber
-    };
+    const groups=[...document.querySelectorAll('#splitGroups .split-group')].map(row=>({
+      channelId:row.querySelector('[data-split-psp]').value,
+      accountId:row.querySelector('[data-split-group]').value,
+      percent:row.querySelector('[data-split-rate]').valueAsNumber
+    }));
+    return {siteId:$('#splitSite').value,enabled:$('#splitEnabled').value==='true',groups};
+  }
+  function redrawSplitGroups(rule,focusId){
+    $('#splitGroups').innerHTML=splitGroupFields(rule.groups,rule.siteId);
+    updateSplitForm();
+    document.getElementById(focusId)?.focus();
+  }
+  function addSplitGroup(){
+    const rule=readSplitRule();
+    if(rule.groups.some(group=>!group.accountId))return;
+    const choices=splitAccounts(rule.siteId).filter(a=>!rule.groups.some(g=>g.accountId===a.id));
+    const next=choices.find(a=>!rule.groups.some(g=>g.channelId===a.channelId))||choices[0];
+    if(!next)return;
+    const assigned=rule.groups.reduce((sum,g)=>sum+(Number.isFinite(g.percent)?g.percent:0),0);
+    rule.groups.push({channelId:next.channelId,accountId:next.id,percent:Math.max(0,Math.min(100,100-assigned))});
+    redrawSplitGroups(rule,'splitPercent'+M.splitGroupLabel(rule.groups.length-1));
+  }
+  function removeSplitGroup(index){
+    const rule=readSplitRule();
+    if(rule.groups.length<=2||!Number.isInteger(index)||index<0||index>=rule.groups.length)return;
+    rule.groups.splice(index,1);
+    redrawSplitGroups(rule,'splitPSP'+M.splitGroupLabel(Math.min(index,rule.groups.length-1)));
   }
   function updateSplitForm(){
     const rule=readSplitRule();
     const {issues}=M.validateSplitRule(data,rule);
-    const rate=rule.secondaryPercent;
-    const validRate=Number.isInteger(rate)&&rate>=0&&rate<=100;
-    $('#splitShareA').textContent='A '+(validRate?(100-rate)+'%':'—');
-    $('#splitShareB').textContent='B '+(validRate?rate+'%':'—');
-    $('#splitMeterA').style.width=(validRate?100-rate:0)+'%';
-    $('#splitCheck').innerHTML=issues.length?problems(issues):'';
+    const total=rule.groups.reduce((sum,g)=>sum+g.percent,0);
+    const complete=Number.isFinite(total);
+    $('#splitTotal').textContent=complete?total+'%':'—';
+    $('#splitTotal').classList.toggle('split-total-error',complete&&total!==100);
+    $('#splitMeter').innerHTML=rule.groups.map((g,i)=>`<span class="swatch-${i%6}" style="width:${Number.isFinite(g.percent)?Math.max(0,Math.min(100,g.percent)):0}%"></span>`).join('');
+    const add=$('#addSplitGroup');
+    const incomplete=rule.groups.some(group=>!group.accountId);
+    const exhausted=!splitAccounts(rule.siteId).some(a=>!rule.groups.some(g=>g.accountId===a.id));
+    add.disabled=incomplete||exhausted;
+    add.title=incomplete?'请先选齐各组的收款账户':exhausted?'本站可用的收款账户已全部添加':'';
+    $('#splitCheck').innerHTML=problems(issues);
     const save=$('#saveTrafficSplit');
     save.disabled=!!issues.length;
     save.textContent=rule.enabled?'保存并启用':'保存为暂停';
@@ -304,11 +352,21 @@
     renderKeep();
     toast(message);
   }
+  function currentSplitState(siteId,revision){
+    const latest={...data,splitRules:loadSplitRules(data)};
+    if((M.getSplitRule(latest,siteId)?.revision||0)===revision)return latest;
+    data=latest;
+    editSplitRule(siteId);
+    toast('本站分流配置已更新，请核对最新比例后再保存。',true);
+    return null;
+  }
   function saveSplitRule(){
     if(!isPaymentPage()||!$('#splitForm'))return;
     const rule=readSplitRule();
     if(ui.site!=='all'&&ui.site!==rule.siteId)return;
-    const result=M.checkSplitSave(data,rule);
+    const latest=currentSplitState(rule.siteId,Number($('#splitForm').dataset.revision));
+    if(!latest)return;
+    const result=M.checkSplitSave(latest,rule);
     if(result.issues.length){updateSplitForm();return;}
     applySplit(result.next,site(rule.siteId).name+(rule.enabled?' 分流规则已启用。':' 分流配置已保存，当前为暂停。'));
   }
@@ -323,8 +381,10 @@
         <button class="btn btn-primary" data-action="confirm-pause-split" data-id="${esc(siteId)}">确认暂停</button>`);
       return;
     }
-    const splitRules=data.splitRules.map(item=>item.siteId===siteId?{...item,enabled:false}:item);
-    applySplit({...data,splitRules},site(siteId).name+' 已暂停分流，本站默认收款生效。');
+    const latest=currentSplitState(siteId,rule.revision);
+    if(!latest)return;
+    const splitRules=latest.splitRules.map(item=>item.siteId===siteId?{...item,enabled:false,revision:item.revision+1}:item);
+    applySplit({...latest,splitRules},site(siteId).name+' 已暂停分流，本站默认收款生效。');
   }
   function showSiteResults(){
     modal('各站当前默认收款结果',table(['站点','默认 PSP / 收款账户','本站支付方式','配置来源','PSP 流量分配'],data.sites.map(s=>{
@@ -1403,6 +1463,8 @@
   }
   function action(name,id,target,event){
     if(name==='edit-split'){editSplitRule(id);return;}
+    if(name==='add-split-group'){addSplitGroup();return;}
+    if(name==='remove-split-group'){removeSplitGroup(Number(id));return;}
     if(name==='pause-split'||name==='confirm-pause-split'){pauseSplitRule(id,name==='confirm-pause-split');return;}
     if(name==='go-global'){switchScope('all',{page:'global'});return;}
     if(name==='show-site-results'){showSiteResults();return;}
@@ -1480,10 +1542,14 @@
     if(el.id==='pageSite'){switchScope(el.value);return;}
     if(el.id==='splitSite'){editSplitRule(el.value);return;}
     if(el.dataset.splitPsp){
-      $('#splitAccount'+el.dataset.splitPsp).innerHTML=accountOpts(el.value,'',[$('#splitSite').value]);
-      updateSplitForm();return;
+      const rule=readSplitRule(),label=el.dataset.splitPsp;
+      const index=rule.groups.findIndex((_,i)=>M.splitGroupLabel(i)===label);
+      const choices=eligibleAccounts(el.value,[rule.siteId]).filter(a=>!rule.groups.some((g,i)=>i!==index&&g.accountId===a.id));
+      rule.groups[index].accountId=choices.length===1?choices[0].id:'';
+      redrawSplitGroups(rule,'splitPSP'+label);return;
     }
-    if(el.id==='splitEnabled'||el.dataset.splitGroup){updateSplitForm();return;}
+    if(el.dataset.splitGroup){redrawSplitGroups(readSplitRule(),el.id);return;}
+    if(el.id==='splitEnabled'){updateSplitForm();return;}
     if(el.id==='linkStatus'){ui.linkStatus=el.value;renderKeep();return;}
     if(el.id==='skuStatusFilter'){ui.skuStatus=el.value;ui.skuPage=1;renderKeep();return;}
     if(el.id==='skuPageSize'){ui.skuPageSize=Number(el.value);ui.skuPage=1;renderKeep();return;}
@@ -1524,7 +1590,7 @@
   });
   document.addEventListener('input',e=>{
     const el=e.target;
-    if(el.id==='splitPercent'){updateSplitForm();return;}
+    if(el.hasAttribute('data-split-rate')){updateSplitForm();return;}
     if(el.id==='skuSearch'){ui.search=el.value;ui.skuPage=1;renderKeep();return;}
     if(el.id==='linkSearch'){ui.linkSearch=el.value;renderKeep();return;}
     if(el.id==='campaignCatalogSearch'){renderCampaignCatalog();return;}

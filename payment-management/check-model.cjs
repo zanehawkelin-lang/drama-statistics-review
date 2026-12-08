@@ -276,7 +276,11 @@ test('按 SKU 售价下单，记录整剧、权益与实际收款账户', ()=>{
   assert.equal(o.accountId,'waffo-main');
 });
 
-test('站点分流校验两组账户、比例、站点授权及共同方式',()=>{
+const splitGroup=(channelId,accountId,percent)=>({channelId,accountId,percent});
+const splitDraft=(groups,siteId='dv')=>({siteId,enabled:true,groups});
+const threeGroups=()=>[splitGroup('waffo','waffo-main',60),splitGroup('subotiz','subotiz-main',30),splitGroup('latipay','latipay-main',10)];
+
+test('站点分流校验账户、比例、站点授权及共同方式',()=>{
   const d=M.seed(),draft={...M.getSplitRule(d,'dv'),enabled:true};
   const result=M.checkSplitSave(d,draft);
   assert.deepEqual(result.issues,[]);
@@ -286,9 +290,10 @@ test('站点分流校验两组账户、比例、站点授权及共同方式',()=
   assert.equal(M.getSplitRule(result.next,'dv').revision,2);
   assert.deepEqual(result.next.globalDefault,d.globalDefault);
   assert.equal(M.getSplitRule(d,'dv').enabled,false);
-  assert.ok(M.validateSplitRule(d,{...draft,secondary:draft.primary}).issues.some(s=>s.includes('不同')));
-  assert.ok(M.validateSplitRule(d,{...draft,secondaryPercent:101}).issues.some(s=>s.includes('0–100')));
-  assert.ok(M.validateSplitRule(d,{...draft,siteId:'lumi',secondary:pair('waffo','waffo-second')}).issues.some(s=>s.includes('未授权')));
+  const [first,second]=draft.groups;
+  assert.ok(M.validateSplitRule(d,splitDraft([first,{...first,percent:10}])).issues.some(s=>s.includes('不同')));
+  assert.ok(M.validateSplitRule(d,splitDraft([first,{...second,percent:101}])).issues.some(s=>s.includes('0–100')));
+  assert.ok(M.validateSplitRule(d,splitDraft([first,splitGroup('waffo','waffo-second',10)],'lumi')).issues.some(s=>s.includes('未授权')));
   M.get(d.accounts,'subotiz-main').siteMethods.dv=['Apple Pay'];
   assert.ok(M.validateSplitRule(d,draft).issues.some(s=>s.includes('共同启用')));
 });
@@ -302,7 +307,7 @@ test('合格订单按站点和订单号稳定分配，实际命中接近配置�
   assert.equal(M.snapshot({...saved,nextOrder:100},form(),'dv-500','2026-12-07','银行卡').order.accountId,outcomes[99].accountId);
 });
 test('指定链接、订阅、非共同支付方式和其他站点沿用原收款关系',()=>{
-  const d=M.seed(),saved=M.checkSplitSave(d,{...M.getSplitRule(d,'dv'),enabled:true,secondaryPercent:100}).next;
+  const d=M.seed(),saved=M.checkSplitSave(d,splitDraft([splitGroup('waffo','waffo-main',0),splitGroup('subotiz','subotiz-main',100)])).next;
   const snap=(f,sku,method)=>M.snapshot(saved,f,sku,'2026-12-07',method).order;
   assert.equal(snap(form('specific','waffo','waffo-second'),'dv-500','银行卡').source,'link');
   assert.equal(snap(form(),'dv-vip','银行卡').accountId,'waffo-main');
@@ -314,7 +319,7 @@ test('指定链接、订阅、非共同支付方式和其他站点沿用原收�
 test('在用分流阻止账户停用，暂停后新订单走默认且保留旧订单账户',()=>{
   const d=M.seed();
   M.get(d.links,'demo-1004').enabled=false;
-  const draft={...M.getSplitRule(d,'dv'),secondary:pair('latipay','latipay-main'),secondaryPercent:100,enabled:true};
+  const draft=splitDraft([splitGroup('waffo','waffo-main',0),splitGroup('latipay','latipay-main',100)]);
   const saved=M.checkSplitSave(d,draft).next;
   const order=M.snapshot(saved,form(),'dv-500','2026-12-07','银行卡').order;
   assert.equal(order.accountId,'latipay-main');
@@ -324,5 +329,60 @@ test('在用分流阻止账户停用，暂停后新订单走默认且保留旧�
   assert.deepEqual(M.checkAccount(paused,disabled).issues,[]);
   assert.equal(M.snapshot(paused,form(),'dv-500','2026-12-07','银行卡').order.accountId,'waffo-main');
   assert.equal(order.accountId,'latipay-main');
+});
+test('旧双组配置保留账户、比例、版本及原来每个订单的命中结果',()=>{
+  const d=M.seed();
+  d.splitRules=[{siteId:'dv',enabled:true,revision:8,primary:pair('waffo','waffo-main'),secondary:pair('subotiz','subotiz-main'),secondaryPercent:35}];
+  const rule=M.getSplitRule(d,'dv');
+  assert.deepEqual(rule.groups,[splitGroup('waffo','waffo-main',65),splitGroup('subotiz','subotiz-main',35)]);
+  const outcomes=Array.from({length:16},(_,i)=>M.snapshot({...d,nextOrder:i+1},form(),'dv-500','2026-12-08','银行卡').order);
+  assert.equal(outcomes.map(o=>o.splitGroup).join(''),'ABAABAABBAABAAAB');
+  assert.ok(outcomes.every(o=>o.splitRevision===8));
+  const saved=M.checkSplitSave(d,d.splitRules[0]).next.splitRules[0];
+  assert.deepEqual(saved,{...rule,revision:9});
+});
+test('任意组数检查合计、整数、重复账户和所有组的可用能力',()=>{
+  const d=M.seed(),groups=threeGroups();
+  const errors=entries=>M.validateSplitRule(d,splitDraft(entries)).issues.join(' ');
+  assert.match(errors(groups.slice(0,1)),/至少/);
+  for(const percent of [0,11])assert.match(errors([...groups.slice(0,2),{...groups[2],percent}]),/合计须为 100%/);
+  assert.match(errors([...groups.slice(0,2),{...groups[2],percent:9.5}]),/整数/);
+  assert.match(errors([...groups,{...groups[0],percent:0}]),/收款组 D.*不同/);
+  assert.equal(errors([...groups,splitGroup('waffo','waffo-second',0)]),'');
+  M.get(d.accounts,'latipay-main').siteMethods.dv=[];
+  assert.match(errors(groups),/收款组 C.*未启用/);
+  const e=M.seed(); M.get(e.accounts,'latipay-main').types=['subscription'];
+  assert.ok(M.validateSplitRule(e,splitDraft(groups)).issues.some(i=>i.includes('一次性商品')));
+  assert.deepEqual([0,25,26,39].map(M.splitGroupLabel),['A','Z','AA','AN']);
+});
+test('三服务商按 60/30/10 分配订单，修改或删除组后可追溯原订单',()=>{
+  const d=M.seed(),groups=threeGroups(),saved=M.checkSplitSave(d,splitDraft(groups)).next;
+  const counts=[0,0,0];
+  const outcomes=Array.from({length:4000},(_,i)=>M.snapshot({...saved,nextOrder:i+1},form(),'dv-500','2026-12-08','银行卡').order);
+  for(const o of outcomes){
+    const index=groups.findIndex(g=>g.accountId===o.accountId);
+    assert.ok(index>=0);
+    assert.equal(o.splitGroup,M.splitGroupLabel(index));
+    counts[index]++;
+  }
+  groups.forEach((g,i)=>assert.ok(Math.abs(counts[i]/40-g.percent)<2));
+  const prior=outcomes.find(o=>o.splitGroup==='C');
+  saved.orders.push(prior);
+  const reduced=M.checkSplitSave(saved,splitDraft([splitGroup('waffo','waffo-main',0),splitGroup('subotiz','subotiz-main',100)])).next;
+  assert.deepEqual(reduced.orders[0],prior);
+  assert.equal(reduced.orders[0].accountId,'latipay-main');
+  const future=M.snapshot(reduced,form(),'dv-500','2026-12-08','银行卡').order;
+  assert.equal(future.accountId,'subotiz-main');assert.equal(future.splitRevision,prior.splitRevision+1);
+});
+test('四个账户可分别接单，新增组受在用规则保护',()=>{
+  const d=M.seed(),groups=[...threeGroups(),splitGroup('waffo','waffo-second',10)];
+  groups[0].percent=50;
+  const saved=M.checkSplitSave(d,splitDraft(groups)).next;
+  const accounts=new Set(Array.from({length:500},(_,i)=>M.snapshot({...saved,nextOrder:i+1},form(),'dv-500','2026-12-08','银行卡').order.accountId));
+  assert.deepEqual(accounts,new Set(groups.map(g=>g.accountId)));
+  M.get(saved.links,'demo-1004').enabled=false;
+  assert.ok(M.checkAccount(saved,{...M.get(saved.accounts,'latipay-main'),enabled:false}).issues.some(i=>i.includes('PSP 流量分配')));
+  assert.equal(M.snapshot(saved,form('specific','subotiz','subotiz-main'),'dv-500','2026-12-08','银行卡').order.source,'link');
+  assert.equal(M.snapshot(saved,form(),'dv-vip','2026-12-08','银行卡').order.source,'global');
 });
 console.log(`通过 ${checks} 项业务规则检查`);

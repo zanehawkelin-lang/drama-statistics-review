@@ -437,32 +437,48 @@
 .split-panel-heading h2 {font-size:14px;font-weight:600}
 .split-panel .subtext {overflow-wrap:anywhere}
 .split-panel > .btn {flex-shrink:0}
-.modal.split-modal {width:800px;max-height:calc(100dvh - 36px)}
-.split-modal .modal-body {padding:16px 22px}
-.split-baseline {margin:8px 0 12px}
-.split-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.split-group {min-width:0;margin:0;padding:9px 13px 12px;border:1px solid var(--line);border-radius:10px}
-.split-group legend {padding:0 5px;font-size:13px;font-weight:600;color:#424c5d}
-.split-group .field+.field {margin-top:9px}
-.split-modal select {min-width:0;max-width:100%}
-.split-percentage {display:grid;grid-template-columns:154px minmax(0,1fr);align-items:end;gap:16px;margin-top:12px}
-.split-number {display:flex;align-items:center;gap:7px}
-.split-number input {min-width:0}
-.split-number span {color:#657083;font-size:12px}
-.split-visual {min-width:0;padding-bottom:9px}
-.split-share-labels {display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-.split-share-labels span:first-child {color:#493cc1}
-.split-share-labels span:last-child {color:#286a77}
-.split-meter {height:8px;overflow:hidden;border-radius:5px;background:#85bfcc}
-.split-meter span {display:block;height:100%;background:#6554e6}
+.modal.split-modal {width:860px;max-height:calc(100dvh - 36px)}
+.split-modal .modal-body {padding:16px 22px 20px}
+.split-settings .field select:disabled {color:#566174;opacity:1}
+.split-baseline {margin:8px 0 20px}
+.split-list-head,.split-allocation {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.split-list-head {margin-bottom:12px}
+.split-list-head h3 {font-size:14px;font-weight:600}
+.split-list-head .btn {padding:4px 14px}
+.split-columns,.split-group {display:grid;grid-template-columns:52px minmax(108px,.86fr) minmax(164px,1.6fr) 91px 42px;align-items:center;gap:10px;padding:10px}
+.split-columns {background:#f6f7fb;border-radius:7px;color:#59647a;font-size:12px}
+.split-group {border-bottom:1px solid var(--line);min-width:0}
+.split-group .field,.split-group select,.split-number input {min-width:0;width:100%}
+.split-group .field>label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.split-group-label {display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.split-swatch {flex:none;width:7px;height:7px;border-radius:50%}
+.swatch-0 {background:#6554e6}.swatch-1 {background:#4e97a8}.swatch-2 {background:#ae7c3f}
+.swatch-3 {background:#75638e}.swatch-4 {background:#58886e}.swatch-5 {background:#a46575}
+.split-number {display:flex;align-items:center;gap:4px}
+.split-number input {padding-inline:10px;font-variant-numeric:tabular-nums}
+.split-number span {color:#59647a;font-size:12px}
+.split-remove {padding:5px 0;color:var(--primary);border:0;background:transparent;font:inherit;font-size:12px;cursor:pointer}
+.split-remove:enabled:hover {text-decoration:underline}
+.split-remove:disabled {color:#9aa0ad;cursor:default}
+.split-allocation {font-size:12px;color:#566174;margin-top:16px}
+.split-allocation output {font-variant-numeric:tabular-nums;font-weight:600;color:#313a4e}
+.split-allocation .split-total-error {color:#ad402f}
+.split-meter {flex:1;display:flex;overflow:hidden;height:6px;border-radius:5px;background:#eeeef5}
+.split-meter span {flex:none;height:100%}
 .split-modal .modal-footer .actions {flex-wrap:wrap}
-@media(max-width:540px){
+@media(max-width:660px){
   .split-panel {align-items:flex-start}
   .split-panel .btn {padding-inline:11px;font-size:12px}
   .modal.split-modal {max-height:calc(100dvh - 24px)}
   .split-modal .modal-body {padding:16px 17px}
-  .split-groups {grid-template-columns:minmax(0,1fr);gap:9px}
   .split-settings {grid-template-columns:minmax(0,1fr) 94px;gap:9px!important}
-  .split-percentage {grid-template-columns:108px minmax(0,1fr);gap:10px}
-  .split-percentage label {font-size:12px}
+  .split-baseline {margin-bottom:14px}
+  .split-columns {display:none}
+  .split-group {grid-template-columns:minmax(0,1fr) minmax(78px,0.58fr);grid-template-areas:"group remove" "psp rate" "account account";gap:7px 14px;padding:12px 0}
+  .split-group:first-child {border-top:1px solid var(--line)}
+  .split-group-label {grid-area:group}
+  .split-remove {grid-area:remove;justify-self:end;padding:4px}
+  .split-psp {grid-area:psp}.split-account {grid-area:account}.split-percent {grid-area:rate}
+  .split-group .field>label {position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:12px}
+  .split-allocation {gap:12px}
 }

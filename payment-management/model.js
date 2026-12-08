@@ -120,9 +120,11 @@
       links.push({id:'demo-'+(1006+i),name:s.name+' · 跟随默认',site:s.id,template:s.template,mode:'default',channelId:'',accountId:'',enabled:true,created:'2026-11-03 10:45'});
     });
     const splitRules = [{
-      siteId:'dv',enabled:false,revision:1,secondaryPercent:10,
-      primary:{channelId:'waffo',accountId:'waffo-main'},
-      secondary:{channelId:'subotiz',accountId:'subotiz-main'}
+      siteId:'dv',enabled:false,revision:1,
+      groups:[
+        {channelId:'waffo',accountId:'waffo-main',percent:90},
+        {channelId:'subotiz',accountId:'subotiz-main',percent:10}
+      ]
     }];
     return {version:9,sites,skus,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
   }
@@ -180,34 +182,57 @@
     });
     return [...new Set(issues)];
   }
-  const getSplitRule = (data, siteId) => (data.splitRules||[]).find(rule=>rule.siteId===siteId);
+  function normalizeSplitRule(rule) {
+    if(Array.isArray(rule?.groups)) return rule;
+    const groups=[];
+    if(rule?.primary && rule.secondary && !Object.hasOwn(rule,'groups')) {
+      groups.push({...rule.primary,percent:100-rule.secondaryPercent},
+        {...rule.secondary,percent:rule.secondaryPercent});
+    }
+    return {siteId:rule?.siteId,enabled:rule?.enabled,revision:rule?.revision,groups};
+  }
+  function getSplitRule(data,siteId) {
+    const rule=(data.splitRules||[]).find(item=>item.siteId===siteId);
+    return rule && normalizeSplitRule(rule);
+  }
+  function splitGroupLabel(index) {
+    let label='';
+    for(let n=index+1;n>0;n=Math.floor((n-1)/26)) {
+      label=String.fromCharCode(65+(n-1)%26)+label;
+    }
+    return label;
+  }
 
   function validateSplitRule(data, rule) {
     const issues=[];
-    const {siteId,primary,secondary,secondaryPercent}=rule;
+    const {siteId,enabled,groups}=normalizeSplitRule(rule);
     if(!get(data.sites,siteId)) issues.push('请选择适用站点');
-    if(typeof rule.enabled!=='boolean') issues.push('请选择分流状态');
-    if(!Number.isInteger(secondaryPercent)||secondaryPercent<0||secondaryPercent>100) {
-      issues.push('分流比例须为 0–100 的整数');
-    }
-    issues.push(...pairIssues(data,primary,[siteId]).map(issue=>'收款组 A：'+issue));
-    issues.push(...pairIssues(data,secondary,[siteId]).map(issue=>'收款组 B：'+issue));
-    if(primary?.accountId&&primary.accountId===secondary?.accountId) {
-      issues.push('收款组 A 和 B 需选择不同的收款账户');
-    }
+    if(typeof enabled!=='boolean') issues.push('请选择分流状态');
+    if(groups.length<2) issues.push('请至少配置两个收款组');
+    const usedAccounts=new Set();
+    let total=0;
+    groups.forEach((group,index)=>{
+      const label='收款组 '+splitGroupLabel(index);
+      issues.push(...pairIssues(data,group,[siteId]).map(issue=>label+'：'+issue));
+      if(group?.accountId && usedAccounts.has(group.accountId)) issues.push(label+' 需选择与其他组不同的收款账户');
+      if(group?.accountId) usedAccounts.add(group.accountId);
+      if(!Number.isInteger(group?.percent)||group.percent<0||group.percent>100) {
+        issues.push(label+' 的比例须为 0–100 的整数');
+      }
+      total+=group?.percent;
+    });
+    if(!issues.length && total!==100) issues.push(total<100?'还需分配 '+(100-total)+'% 流量，合计须为 100%':'已超出 '+(total-100)+'% 流量，合计须为 100%');
     if(issues.length) return {issues,methods:[],skuIds:[]};
 
     const baseline=effective(data,siteId);
-    const accountA=get(data.accounts,primary.accountId);
-    const accountB=get(data.accounts,secondary.accountId);
-    const methodsA=methodsFor(data,siteId,accountA.id);
-    const methodsB=methodsFor(data,siteId,accountB.id);
+    const accounts=groups.map(group=>get(data.accounts,group.accountId));
+    const groupMethods=accounts.map(account=>methodsFor(data,siteId,account.id));
     const methods=methodsFor(data,siteId,baseline.account?.id).filter(method=>
-      methodsA.includes(method)&&methodsB.includes(method));
+      groupMethods.every(options=>options.includes(method)));
     const skuIds=data.skus.filter(sku=>sku.enabled&&sku.type==='once'&&
-      !skuPaymentIssues(accountA,sku).length&&!skuPaymentIssues(accountB,sku).length).map(sku=>sku.id);
-    if(!methods.length) issues.push('两组账户与站点默认配置之间没有共同启用的支付方式');
-    if(!skuIds.length) issues.push('本站暂无两组账户都能收款的一次性商品');
+      accounts.every(account=>!skuPaymentIssues(account,sku).length)).map(sku=>sku.id);
+    if(!methods.length) issues.push('各收款组与站点默认配置之间没有共同启用的支付方式');
+    if(!skuIds.length) issues.push('各收款组没有共同支持的已启用一次性商品');
     return {issues,methods,skuIds};
   }
   function checkSplitSave(data, rule) {
@@ -216,7 +241,7 @@
     const previous=getSplitRule(data,rule.siteId);
     const next=copy(data);
     next.splitRules=(next.splitRules||[]).filter(saved=>saved.siteId!==rule.siteId);
-    next.splitRules.push({...copy(rule),revision:(previous?.revision||0)+1});
+    next.splitRules.push({...copy(normalizeSplitRule(rule)),revision:(previous?.revision||0)+1});
     return {...result,next};
   }
   function splitBucket(siteId, orderId) {
@@ -230,11 +255,17 @@
     if(form.mode!=='default'||sku.type!=='once'||!rule?.enabled) return baseline;
     const {issues,methods,skuIds}=validateSplitRule(data,rule);
     if(issues.length||!skuIds.includes(sku.id)||!methods.includes(method)) return baseline;
-    const splitGroup=splitBucket(form.site,orderId)<rule.secondaryPercent?'B':'A';
-    const choice=splitGroup==='B'?rule.secondary:rule.primary;
-    return {...baseline,source:'split',rule:{name:baseline.site.name+' PSP 流量分配'},
-      channel:get(data.channels,choice.channelId),account:get(data.accounts,choice.accountId),
-      splitGroup,splitRevision:rule.revision};
+    // Count down from 99 so existing A/B rules keep their original order assignments.
+    let bucket=99-splitBucket(form.site,orderId);
+    for(const [index,group] of rule.groups.entries()) {
+      if(bucket<group.percent) {
+        return {...baseline,source:'split',rule:{name:baseline.site.name+' PSP 流量分配'},
+          channel:get(data.channels,group.channelId),account:get(data.accounts,group.accountId),
+          splitGroup:splitGroupLabel(index),splitRevision:rule.revision};
+      }
+      bucket-=group.percent;
+    }
+    return baseline;
   }
   function routingIssues(data) {
     const issues=pairIssues(data,data.globalDefault).map(x=>'全局默认：'+x);
@@ -617,7 +648,7 @@
     seed,copy,get,providers,skuTypes,skuTradeTypes,memberUnits,maxSkus,maxTemplates,siteDramas,
     skuFields,skuTermsLocked,checkSkuSave,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
-    getSplitRule,validateSplitRule,checkSplitSave,
+    getSplitRule,normalizeSplitRule,splitGroupLabel,validateSplitRule,checkSplitSave,
     panelAudienceNames,templatePanel,templateSkuIds,panelSkuIdsForDrama,templateDramaIssues,templateIssues,templateAccounts,checkTemplateSave,
     demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault
   };

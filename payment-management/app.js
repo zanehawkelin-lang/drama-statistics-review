@@ -7,6 +7,10 @@
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16);
   const KEY='dramavideo-payment-sites-demo-v1';
   const SPLIT_KEY=KEY+'-split-rules';
+  const skuCategoryLabels={coins:'金币产品',membership:'会员产品',drama:'单本解锁产品'};
+  const skuBenefitColumns={coins:['金币数','赠币数','赠币有效期'],membership:['会员权益','会员时长'],drama:['解锁权益']};
+  const skuPageSizes=[10,20,50];
+  const skuMoney=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
   const sourceName={global:'全局默认',site:'站点覆盖',link:'链接指定',split:'站点分流'};
   const sourceTag=r=>tag(sourceName[r.source]||'待配置',r.source==='link'?'success':['site','split'].includes(r.source)?'primary':'info');
   function cycleLabel(sku){
@@ -22,7 +26,7 @@
   data.splitRules=loadSplitRules(data);
   const site=id=>M.get(data.sites,id), channel=id=>M.get(data.channels,id), account=id=>M.get(data.accounts,id), template=id=>M.get(data.templates,id);
   const scopes=loadPageScopes();
-  const ui={page:'products',search:'',skuStatus:'all',linkSearch:'',linkStatus:'all',channelStatus:'all',accountProvider:'all',ruleDraft:null,channelDraft:null,accountDraft:null,linkForm:null,campaignDraft:null,templateAudience:'default',skuEditor:null,validated:null,pendingMutation:null};
+  const ui={page:'products',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkSearch:'',linkStatus:'all',channelStatus:'all',accountProvider:'all',ruleDraft:null,channelDraft:null,accountDraft:null,linkForm:null,campaignDraft:null,templateAudience:'default',skuEditor:null,validated:null,pendingMutation:null};
   Object.defineProperty(ui,'site',{get:()=>scopes.get(ui.page),set:value=>scopes.set(ui.page,value)});
   let modalFocus,toastTimer;
 
@@ -164,10 +168,9 @@
   function table(headers,rows){return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}"><div class="empty">暂无符合条件的记录</div></td></tr>`}</tbody></table></div>`;}
   function heading(title,desc,actions=''){
     const current=site(ui.site),payment=isPaymentPage(),linkContext=P.group(ui.page)==='links';
-    const moduleName=payment?'支付管理':linkContext?'推广链接管理':ui.page==='products'?'商品 SKU 管理':'充值模板管理';
+    const moduleName=payment?'支付管理':linkContext?'推广链接管理':'充值模板管理';
     const breadcrumb=`投放中心 <span>/</span> ${moduleName}${ui.page==='create'?' <span>/</span> 新建推广链接':''}`;
     const head=`<div class="breadcrumb">${breadcrumb}</div><div class="page-head"><div><h1>${esc(payment?'支付管理':title)}</h1>${desc?`<p class="subtext">${esc(desc)}</p>`: ''}</div><div class="actions">${actions}</div></div>`;
-    if(ui.page==='products')return head;
     const helper=ui.page==='create'?'切换站点后，付费面板和收款选择会重置，请重新校验。':payment?'选择站点查看生效配置和关联账户；共享账户变更会提示全部影响范围。':`筛选仅影响${moduleName}，其他模块的站点选择保持独立。`;
     const scopeInfo=['templates','links'].includes(ui.page)?'':`<div class="page-scope-info"><strong>${current?esc(current.name+' · '+current.domain):'全部站点'}</strong><span>${esc(helper)}</span></div>`;
     return head+`<div class="page-scope-bar"><div class="field page-site-field"><label for="pageSite">站点</label><select id="pageSite">${siteOpts(ui.site,true,true)}</select></div>${scopeInfo}</div>`;
@@ -191,13 +194,14 @@
   function checkedValues(name){return [...document.querySelectorAll(`[name="${name}"]:checked`)].map(e=>e.value);}
   function visibleSite(id){return ui.site==='all'||ui.site===id;}
   function render(){
-    document.title=(isPaymentPage()?'支付管理':({links:'推广链接管理',create:'新建推广链接',products:'商品 SKU 管理',templates:'充值模板管理'}[ui.page]||'支付与推广管理'))+' · DramaVideo Backend';
+    document.body.classList.toggle('recharge-products',ui.page==='products');
+    document.title=(isPaymentPage()?'支付管理':({links:'推广链接管理',create:'新建推广链接',products:'充值产品管理',templates:'充值模板管理'}[ui.page]||'支付与推广管理'))+' · DramaVideo Backend';
     const activePage=isPaymentPage()?'payment':ui.page==='create'?'links':ui.page;
     document.querySelectorAll('.sidebar [data-page]').forEach(b=>{const active=b.dataset.page===activePage;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     $('#view').innerHTML=({payment:renderPayment,links:renderLinks,create:renderCreate,products:renderProducts,templates:renderTemplates}[ui.page]||renderPayment)();
   }
   function renderKeep(){const active=document.activeElement,id=active?.id,start=active?.selectionStart,end=active?.selectionEnd,x=window.scrollX,y=window.scrollY;render();if(id){const next=document.getElementById(id);next?.focus({preventScroll:true});if(next?.setSelectionRange&&typeof start==='number')try{next.setSelectionRange(start,end);}catch(_){}}window.scrollTo(x,y);}
-  function navigate(page){closeModal();ui.page=P.group(page)==='payment'?'payment':page;ui.search='';if(ui.page==='create'){newLink();return;}render();window.scrollTo(0,0);}
+  function navigate(page){closeModal();ui.page=P.group(page)==='payment'?'payment':page;ui.search='';if(ui.page==='products')ui.skuPage=1;if(ui.page==='create'){newLink();return;}render();window.scrollTo(0,0);}
 
   function paymentSummary(){
     const global=ui.site==='all',s=site(ui.site),r=global?{...data.globalDefault,channel:channel(data.globalDefault.channelId),account:account(data.globalDefault.accountId),source:'global'}:M.effective(data,ui.site);
@@ -640,7 +644,7 @@
         <span class="campaign-price">${esc(price(sku))}</span>
       </label>`;
     }).join(''):`<p class="hint template-products-empty">${catalog.length?
-      '没有符合筛选条件的商品。':'暂无已启用商品，请到「商品 SKU 管理」维护。'}</p>`;
+      '没有符合筛选条件的商品。':'暂无已启用商品，请到「充值产品管理」维护。'}</p>`;
     $('#campaignCatalog .modal-body').scrollTop=0;
     updateCampaignCatalogCount();
   }
@@ -1004,24 +1008,91 @@
       <span class="sku-switch-track" aria-hidden="true"></span><span aria-hidden="true">${sku.enabled?'已启用':'已停用'}</span>
     </button>`;
   }
-  function renderProducts(){
-    const actions='<button type="button" class="btn btn-primary" data-action="new-sku">＋ 新建 SKU</button>';
-    const query=ui.search.trim().toLowerCase();
-    const rows=data.skus.filter(s=>
-      (ui.skuStatus==='all'||String(s.enabled)===ui.skuStatus) &&
-      (!query||[s.name,s.code,M.skuTypes[s.kind],M.skuTradeTypes[s.type]].join(' ').toLowerCase().includes(query)));
-    return `${heading('商品 SKU 管理','各站充值模板可选用已启用商品。',actions)}
-      <section class="panel sku-catalog"><div class="filter-bar sku-filters">
-        <div class="field grow"><label for="skuSearch">商品搜索</label><input id="skuSearch" value="${esc(ui.search)}" placeholder="商品名称 / SKU 编号 / 类型"></div>
-        <div class="field"><label for="skuStatusFilter">启用状态</label><select id="skuStatusFilter">
-          ${opt('all','全部状态',ui.skuStatus)}${opt('true','已启用',ui.skuStatus)}${opt('false','已停用',ui.skuStatus)}
-        </select></div>
+
+  function skuPriceCell(sku){
+    const amount=skuMoney.format(sku.price);
+    if(sku.type!=='subscription')return amount;
+    return `<div>首期 ${amount}</div><div class="subtext">每 ${esc(cycleLabel(sku))}续费 ${skuMoney.format(sku.renewalPrice)}</div>`;
+  }
+
+  function skuBenefitCells(sku){
+    const benefit=sku.benefit;
+    if(sku.kind==='coins'){
+      const period=sku.type==='subscription'?'每期 ':'';
+      return `<td class="sku-number">${period}${benefit.base.toLocaleString('en-US')}</td>
+        <td class="sku-number">${benefit.bonus?period+benefit.bonus.toLocaleString('en-US'):'—'}</td>
+        <td>${benefit.bonusValidDays?benefit.bonusValidDays+' 天':'—'}</td>`;
+    }
+    if(sku.kind==='membership'){
+      return `<td>${esc(benefit.name)}</td><td>${sku.type==='subscription'?'每期 ':''}${benefit.duration} ${esc(M.memberUnits[benefit.unit])}</td>`;
+    }
+    return `<td>${esc(sku.rights)}</td>`;
+  }
+
+  function skuPagination(total,pages){
+    const first=Math.max(1,Math.min(ui.skuPage-2,pages-4));
+    const buttons=Array.from({length:Math.min(pages,5)},(_,i)=>{
+      const page=first+i,active=page===ui.skuPage;
+      return `<button type="button" class="sku-page-button" data-action="sku-page" data-id="${page}" id="sku-page-${page}"
+        aria-label="第 ${page} 页"${active?' aria-current="page"':''}>${page}</button>`;
+    }).join('');
+    return `<nav class="sku-pagination" aria-label="商品分页">
+      <div class="field"><select id="skuPageSize" aria-label="每页条数">${skuPageSizes.map(size=>opt(String(size),size+' 条/页',String(ui.skuPageSize))).join('')}</select></div>
+      <div class="sku-page-controls">
+        <button type="button" class="sku-page-button sku-page-step" id="sku-prev-page" data-action="sku-page"
+          data-id="${ui.skuPage-1}"${ui.skuPage===1?' disabled':''}>上一页</button>
+        ${buttons}
+        <button type="button" class="sku-page-button sku-page-step" id="sku-next-page" data-action="sku-page"
+          data-id="${ui.skuPage+1}"${ui.skuPage===pages?' disabled':''}>下一页</button>
       </div>
-      ${table(['商品 / SKU','商品类型','交易类型','售价 / 权益','启用状态','最近更新','操作'],rows.map(s=>`<tr>
-        <td><strong>${esc(s.name)}</strong><div class="subtext mono">${esc(s.code)}</div></td>
-        <td>${esc(M.skuTypes[s.kind])}</td>
+      <span class="sku-page-total" aria-live="polite">共 ${total} 条</span>
+    </nav>`;
+  }
+
+  function selectSkuCategory(kind){
+    if(!Object.hasOwn(skuCategoryLabels,kind))return;
+    ui.skuCategory=kind;
+    ui.skuPage=1;
+    renderKeep();
+    $('#sku-category-'+kind).focus({preventScroll:true});
+  }
+
+  function renderProducts(){
+    const kind=ui.skuCategory, query=ui.search.trim().toLowerCase();
+    const products=data.skus.filter(s=>s.kind===kind &&
+      (ui.skuStatus==='all'||String(s.enabled)===ui.skuStatus) &&
+      (!query||[s.name,s.code,M.skuTradeTypes[s.type]].join(' ').toLowerCase().includes(query)));
+    const pages=Math.max(1,Math.ceil(products.length/ui.skuPageSize));
+    ui.skuPage=Math.min(pages,Math.max(1,ui.skuPage));
+    const start=(ui.skuPage-1)*ui.skuPageSize;
+    const rows=products.slice(start,start+ui.skuPageSize);
+    const headers=['产品 ID / SKU','产品类型','产品名称','交易类型','产品价格','产品原价',
+      ...skuBenefitColumns[kind],'启用状态','最近更新','操作'];
+    const tabs=Object.entries(skuCategoryLabels).map(([key,label])=>`<button type="button" role="tab"
+      id="sku-category-${key}" data-action="sku-category" data-id="${key}"
+      aria-selected="${key===kind}" aria-controls="skuCatalog" tabindex="${key===kind?'0':'-1'}">${label}</button>`).join('');
+    return `<h1 class="sku-page-title">充值产品管理</h1>
+      <section class="panel sku-category-panel">
+        <div class="sku-category-tabs" role="tablist" aria-label="充值产品类型">${tabs}</div>
+      </section>
+      <section class="panel sku-catalog sku-kind-${kind}" id="skuCatalog" role="tabpanel" aria-labelledby="sku-category-${kind}">
+        <div class="sku-toolbar">
+          <div class="sku-filters">
+            <div class="field"><input id="skuSearch" aria-label="产品搜索" value="${esc(ui.search)}" placeholder="产品名称 / SKU 编号"></div>
+            <div class="field"><select id="skuStatusFilter" aria-label="筛选启用状态">
+              ${opt('all','全部状态',ui.skuStatus)}${opt('true','已启用',ui.skuStatus)}${opt('false','已停用',ui.skuStatus)}
+            </select></div>
+          </div>
+          <button type="button" class="btn btn-primary sku-add-product" data-action="new-sku">＋ 新增充值产品</button>
+        </div>
+      ${table(headers,rows.map(s=>`<tr>
+        <td class="sku-product-code">${esc(s.code)}</td>
+        <td>${skuCategoryLabels[s.kind]}</td>
+        <td class="sku-product-name">${esc(s.name)}</td>
         <td>${tag(M.skuTradeTypes[s.type],s.type==='subscription'?'primary':'info')}</td>
-        <td><strong>${skuPrice(s)}</strong><div class="subtext">${skuRights(s)}</div></td>
+        <td class="sku-number">${skuPriceCell(s)}</td>
+        <td class="sku-number">${s.originalPrice==null?'—':skuMoney.format(s.originalPrice)}</td>
+        ${skuBenefitCells(s)}
         <td>${skuStatusSwitch(s)}</td>
         <td class="sku-updated">${esc(s.updated||'—')}</td>
         <td><div class="actions">
@@ -1029,7 +1100,9 @@
           <button class="btn-link" data-action="edit-sku" data-id="${esc(s.id)}">编辑</button>
           <button class="btn-link" data-action="copy-sku" data-id="${esc(s.id)}">复制</button>
         </div></td>
-      </tr>`))}</section>`;
+      </tr>`))}
+      ${skuPagination(products.length,pages)}
+      </section>`;
   }
 
   function skuBenefitsForm(draft,locked=false){
@@ -1069,9 +1142,9 @@
     const isEdit=original&&!copy;
     const locked=isEdit&&M.skuTermsLocked(data,original);
     const draft=original?{...M.copy(original),id:isEdit?id:'',name:copy?original.name.slice(0,55)+' · 副本':original.name}:
-      {id:'',kind:'coins',type:'once',enabled:true,name:'',price:'',originalPrice:null,benefit:{}};
+      {id:'',kind:ui.skuCategory,type:'once',enabled:true,name:'',price:'',originalPrice:null,benefit:{}};
     ui.skuEditor={id:draft.id,locked,enabled:draft.enabled};
-    modal(isEdit?'编辑商品信息':copy?'复制为新 SKU':'新建 SKU',`
+    modal(isEdit?'编辑商品信息':copy?'复制为新 SKU':'新增充值产品',`
       <form id="skuForm" novalidate>
         <div class="form-grid sku-input-grid">
           <div class="field full"><label class="required" for="skuName">商品名称</label><input id="skuName" value="${esc(draft.name)}" maxlength="60" placeholder="例如 1,200 金币"></div>
@@ -1178,7 +1251,12 @@
     const draft=readSkuForm(),result=M.checkSkuSave(data,draft,now());
     if(result.issues.length){modalError(result.issues);return;}
     data=result.next;
-    if(!draft.id){ui.search='';ui.skuStatus='all';}
+    if(!draft.id||ui.skuCategory!==draft.kind){
+      ui.skuCategory=draft.kind;
+      ui.skuPage=1;
+      ui.search='';
+      ui.skuStatus='all';
+    }
     closeModal();
     renderKeep();
     persist();
@@ -1308,6 +1386,8 @@
     if(name==='site-methods'){editSiteMethods(id);return;}
     if(name==='save-site-methods'){if(ui.site!==ui.methodsSite)return;const out=M.checkSiteMethods(data,ui.site,ui.methodsAccount,checkedValues('siteMethods'));if(out.issues.length){modalError(out.issues);return;}apply(out.next,'已保存 '+site(ui.site).name+' 的支付方式。');return;}
     if(name==='new-sku'){openSkuEditor();return;}
+    if(name==='sku-category'){selectSkuCategory(id);return;}
+    if(name==='sku-page'){ui.skuPage=Number(id);renderKeep();return;}
     if(name==='sku-detail'){showSku(id);return;}
     if(name==='toggle-sku'){toggleSku(id);return;}
     if(name==='copy-sku'||name==='edit-sku'){openSkuEditor(id,name==='copy-sku');return;}
@@ -1361,7 +1441,7 @@
     if(name==='confirm-disable-link'){const l=M.get(data.links,id);if(l)l.enabled=false;persist();closeModal();render();toast('推广链接已停用。');return;}
     if(name==='record-order'){recordOrder(id);return;}
     if(name==='reset'){reset();return;}
-    if(name==='confirm-reset'){data=M.seed();persist();persistSplitRules();closeModal();scopes.reset();persistPageScopes();Object.assign(ui,{page:'payment',search:'',skuStatus:'all',channelStatus:'all',accountProvider:'all',linkForm:null,validated:null,savedDraft:null,pendingAccount:null,ruleDraft:null,accountDraft:null,channelDraft:null,methodsAccount:null,methodsSite:null});try{localStorage.removeItem(KEY+'-scope');}catch(_){}render();toast('已恢复 Waffo 主账户全局默认和多账户示例。');return;}
+    if(name==='confirm-reset'){data=M.seed();persist();persistSplitRules();closeModal();scopes.reset();persistPageScopes();Object.assign(ui,{page:'payment',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,channelStatus:'all',accountProvider:'all',linkForm:null,validated:null,savedDraft:null,pendingAccount:null,ruleDraft:null,accountDraft:null,channelDraft:null,methodsAccount:null,methodsSite:null});try{localStorage.removeItem(KEY+'-scope');}catch(_){}render();toast('已恢复 Waffo 主账户全局默认和多账户示例。');return;}
     if(name==='reset-filters'){ui.search='';ui.channelStatus='all';ui.accountProvider='all';render();}
   }
   document.addEventListener('click',e=>{const button=e.target.closest('[data-action]');if(button){if(button.dataset.action==='backdrop'&&e.target!==button)return;if(button.disabled)return;e.preventDefault();action(button.dataset.action,button.dataset.id,button,e);return;}const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();navigate(nav.dataset.page);}});
@@ -1375,7 +1455,8 @@
     }
     if(el.id==='splitEnabled'||el.dataset.splitGroup){updateSplitForm();return;}
     if(el.id==='linkStatus'){ui.linkStatus=el.value;renderKeep();return;}
-    if(el.id==='skuStatusFilter'){ui.skuStatus=el.value;renderKeep();return;}
+    if(el.id==='skuStatusFilter'){ui.skuStatus=el.value;ui.skuPage=1;renderKeep();return;}
+    if(el.id==='skuPageSize'){ui.skuPageSize=Number(el.value);ui.skuPage=1;renderKeep();return;}
     if(['skuKind','skuTradeType'].includes(el.id)){updateSkuBenefits();return;}
     if(el.id==='skuRenewalPrice'&&el.dataset.followFirst==='true'&&!el.value){
       el.value=$('#skuSalesPrice').value;
@@ -1414,7 +1495,7 @@
   document.addEventListener('input',e=>{
     const el=e.target;
     if(el.id==='splitPercent'){updateSplitForm();return;}
-    if(el.id==='skuSearch'){ui.search=el.value;renderKeep();return;}
+    if(el.id==='skuSearch'){ui.search=el.value;ui.skuPage=1;renderKeep();return;}
     if(el.id==='linkSearch'){ui.linkSearch=el.value;renderKeep();return;}
     if(el.id==='campaignCatalogSearch'){renderCampaignCatalog();return;}
     if(el.closest('#skuForm')){
@@ -1430,6 +1511,15 @@
   });
   document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='linkForm')generateLink();if(e.target.id==='splitForm')saveSplitRule();if(e.target.id==='skuForm')saveSku();if(e.target.id==='campaignForm')saveCampaignTemplate();if(e.target.id==='ruleForm')action('save-rule');if(e.target.id==='channelForm')action('save-channel');if(e.target.id==='accountForm')action('save-account');});
   document.addEventListener('keydown',e=>{
+    const categoryTab=e.target.closest?.('.sku-category-tabs [role="tab"]');
+    if(categoryTab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+      const categories=Object.keys(skuCategoryLabels),index=categories.indexOf(ui.skuCategory);
+      const offset=e.key==='ArrowLeft'?-1:1;
+      const next=e.key==='Home'?0:e.key==='End'?categories.length-1:(index+offset+categories.length)%categories.length;
+      e.preventDefault();
+      selectSkuCategory(categories[next]);
+      return;
+    }
     const root=$('#modalRoot'),catalog=$('#campaignCatalog');
     if(!root.firstElementChild)return;
     if(e.key==='Escape'){

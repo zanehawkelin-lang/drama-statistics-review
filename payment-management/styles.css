@@ -253,11 +253,88 @@
   .link-template-picker .btn {font-size:12px;padding-inline:10px}
 }
 
-.sku-filters {display:grid;grid-template-columns:minmax(0,440px) minmax(135px,165px);margin-bottom:14px}
+.recharge-products {
+  --primary:#2f6df2;
+  --primary-hover:#245ed9;
+  --primary-soft:#eaf3ff;
+}
+.recharge-products .nav-item.active,
+.recharge-products .topnav button.selected {background:#e0effd;color:var(--primary)}
+.recharge-products .tag-primary {background:var(--primary-soft);color:#255acb}
+.sku-page-title {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sku-category-panel {padding:19px 26px;margin-bottom:20px}
+.sku-category-tabs {
+  display:inline-flex;
+  align-items:stretch;
+  border:1px solid var(--control-line);
+  border-radius:18px;
+}
+.sku-category-tabs button {
+  border:0;
+  border-right:1px solid var(--control-line);
+  padding:4px 15px;
+  min-height:30px;
+  background:#fff;
+  color:var(--secondary);
+  font-size:13px;
+  font-weight:600;
+}
+.sku-category-tabs button:first-child {border-radius:17px 0 0 17px}
+.sku-category-tabs button:last-child {border-right:0;border-radius:0 17px 17px 0}
+.sku-category-tabs button[aria-selected="true"] {background:var(--primary);color:#fff}
+.sku-category-tabs button[aria-selected="false"]:hover {background:#f4f7fb}
+.sku-category-tabs button:focus-visible {position:relative;z-index:1;outline:2px solid var(--primary);outline-offset:2px}
+.sku-catalog {padding:20px 26px}
+.sku-toolbar {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.sku-filters {display:grid;grid-template-columns:minmax(0,1fr) 136px;gap:12px;width:min(100%,490px)}
 .sku-filters .field {min-width:0}
-.sku-catalog .data-table td {vertical-align:middle}
-.sku-catalog .data-table td .subtext {margin-top:3px}
-.sku-catalog .sku-updated {white-space:nowrap;font-variant-numeric:tabular-nums}
+.sku-filters .field input,.sku-filters .field select {width:100%;height:34px}
+.sku-add-product {flex-shrink:0}
+.sku-catalog .data-table {min-width:990px}
+.sku-catalog.sku-kind-coins .data-table {min-width:1160px}
+.sku-catalog .data-table th {
+  background:#f7f7f8;
+  color:#8a909b;
+  padding:12px 10px;
+  text-align:center;
+  font-size:13px;
+}
+.sku-catalog .data-table td {padding:7px 10px;vertical-align:middle;text-align:center}
+.sku-catalog .data-table .sku-product-name {min-width:132px;max-width:280px;overflow-wrap:anywhere}
+.sku-catalog .data-table td .subtext {margin-top:2px}
+.sku-catalog .sku-number,.sku-catalog .sku-updated,.sku-catalog .sku-product-code {
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.sku-catalog .actions {justify-content:center;gap:4px}
+.sku-pagination {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:24px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+  color:var(--secondary);
+  font-size:13px;
+}
+.sku-pagination .field select {width:112px;height:32px}
+.sku-page-controls {display:flex;gap:5px;align-items:center}
+.sku-page-button {
+  min-width:32px;
+  min-height:32px;
+  border:0;
+  border-radius:16px;
+  background:#f0f2f6;
+  font-size:13px;
+}
+.sku-page-step {padding:0 9px}
+.sku-page-button[aria-current="page"] {background:var(--primary);color:#fff}
+.sku-page-button:hover:not(:disabled):not([aria-current]) {background:var(--primary-soft);color:var(--primary)}
+.sku-page-button:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+.sku-page-button:disabled {color:#8e96a3;background:#f5f6f9}
+.sku-page-total {white-space:nowrap}
 .sku-status-switch {
   display:inline-flex;
   align-items:center;
@@ -327,7 +404,12 @@
 .template-impact {margin-top:9px}
 .template-products-empty {padding:12px}
 @media(max-width:540px){
-  .sku-filters {grid-template-columns:1fr}
+  .sku-category-panel,.sku-catalog {padding-inline:14px}
+  .sku-category-tabs button {padding-inline:10px}
+  .sku-toolbar {flex-wrap:wrap;justify-content:flex-end;gap:10px}
+  .sku-filters {grid-template-columns:minmax(0,1fr) 114px}
+  .sku-pagination {gap:8px}
+  .sku-page-button {min-width:28px}
   .sku-editor-modal .sku-input-grid {gap:12px}
   .sku-preview {gap:8px 12px}
 }

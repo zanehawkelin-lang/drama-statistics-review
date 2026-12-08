@@ -14,7 +14,14 @@ test('链接可指定相同 PSP 下的第二账户',()=>{const r=M.effective(M.s
 test('链接指定整组优先于站点覆盖',()=>{const d=M.seed(),r=M.effective(d,'lumi',pair('waffo','waffo-main'));assert.equal(r.source,'link');assert.equal(r.account.id,'waffo-main');});
 test('只指定 PSP 不能从其他层补账户',()=>{const r=M.effective(M.seed(),'dv',pair('waffo',''));assert.ok(r.error.includes('请选择收款账户'));assert.equal(r.source,'link');assert.equal(r.account,undefined);});
 test('其他 PSP 的账户不能混配',()=>{const r=M.effective(M.seed(),'dv',pair('waffo','subotiz-main'));assert.ok(r.error.includes('不属于'));});
-test('同 PSP 新账户可保存且不会复制映射',()=>{const d=M.seed(),a={...M.copy(d.accounts[0]),id:'waffo-new',name:'第三账户',code:'WAFFO-DEMO-003',supports:[]},out=M.checkAccount(d,a);assert.deepEqual(out.issues,[]);assert.equal(out.next.accounts.filter(a=>a.channelId==='waffo').length,3);assert.ok(M.compatible(out.next,'dv','waffo',a.id,'dv-standard').some(x=>x.includes('尚未关联所选收款账户')));assert.equal(d.accounts.length,4);});
+test('同 PSP 新账户按交易能力承接商品',()=>{
+  const d=M.seed(), a={...M.copy(d.accounts[0]),id:'waffo-new',name:'第三账户',code:'WAFFO-DEMO-003'};
+  const out=M.checkAccount(d,a);
+  assert.deepEqual(out.issues,[]);
+  assert.equal(out.next.accounts.filter(account=>account.channelId==='waffo').length,3);
+  assert.deepEqual(M.compatible(out.next,'dv','waffo',a.id,'dv-standard'),[]);
+  assert.equal(d.accounts.length,4);
+});
 test('同 PSP 同环境重复商户号被拒绝',()=>{const d=M.seed(),a={...d.accounts[0],id:'duplicate'};assert.ok(M.checkAccount(d,a).issues.some(x=>x.includes('已存在此商户号')));});
 test('不同 PSP 可使用相同示例商户号',()=>{const d=M.seed(),a={...d.accounts[0],id:'subotiz-other',channelId:'subotiz'};assert.deepEqual(M.checkAccount(d,a).issues,[]);});
 test('已有账户身份不能被改写',()=>{const d=M.seed(),a={...d.accounts[0],code:'CHANGED'};assert.ok(M.checkAccount(d,a).issues.some(x=>x.includes('不能修改')));});
@@ -29,15 +36,28 @@ test('无引用账户可停用且不影响同 PSP 其他账户',()=>{const d=M.s
 test('停用站点覆盖后整组恢复全局',()=>{const d=M.seed(),out=M.checkRule(d,{...d.rules[0],enabled:false});assert.deepEqual(out.issues,[]);assert.equal(M.effective(out.next,'lumi').account.id,'waffo-main');});
 test('同站点的重复启用配置被拒绝',()=>{const d=M.seed();assert.ok(M.checkRule(d,rule(d,{siteIds:['lumi'],accountId:'waffo-main'})).issues.some(x=>x.includes('QuikDrama')));});
 test('一条配置可以覆盖多个站点',()=>{const d=M.seed(),out=M.checkRule(d,rule(d,{siteIds:['dv','mini']}));assert.deepEqual(out.issues,[]);assert.equal(M.effective(out.next,'mini').account.id,'waffo-second');});
-test('账户映射变更会检查在用链接',()=>{const d=M.seed(),a={...d.accounts[1],supports:['mini-500']};assert.ok(M.checkAccount(d,a).issues.some(x=>x.includes('Waffo 第二账户')));});
-test('所选映射必须符合账户能力',()=>{const d=M.seed(),a={...d.accounts[3],supports:['dv-vip']};assert.ok(M.checkAccount(d,a).issues.some(x=>x.includes('账户商品关联')));});
+test('账户交易能力变更会检查在用链接',()=>{
+  const d=M.seed(), account={...d.accounts[1],types:['subscription']};
+  assert.ok(M.checkAccount(d,account).issues.some(issue=>issue.includes('TideWatch · Waffo 第二账户')&&issue.includes('一次性购买')));
+});
 test('测试账户不能用于正式配置',()=>{const d=M.seed();d.accounts.push({...d.accounts[1],id:'waffo-test',environment:'test'});assert.ok(M.checkGlobal(d,pair('waffo','waffo-test')).issues.some(x=>x.includes('测试环境')));});
 test('PSP 不重复创建，新增账户复用服务商',()=>{const d=M.seed(),c={...d.channels[0],id:'waffo-copy'};assert.ok(M.checkChannel(d,c).issues.some(x=>x.includes('新增账户')));});
 test('历史订单在同 PSP 账户切换后仍固定原账户',()=>{const d=M.seed(),first=M.snapshot(d,form(),'dv-500','2026-11-03 11:00').order,out=M.checkGlobal(d,pair('waffo','waffo-second')),second=M.snapshot(out.next,form(),'dv-500','2026-11-03 11:05').order;assert.equal(first.provider,second.provider);assert.equal(first.accountId,'waffo-main');assert.equal(first.accountCode,'WAFFO-DEMO-001');assert.equal(second.accountId,'waffo-second');});
 test('账户重命名不会改写历史订单快照',()=>{const d=M.seed(),first=M.snapshot(d,form(),'dv-500','2026-11-03').order,out=M.checkAccount(d,{...d.accounts[0],name:'新名称'});assert.deepEqual(out.issues,[]);assert.equal(first.account,'Waffo 主收款账户');assert.equal(M.snapshot(out.next,form(),'dv-500','2026-11-03').order.account,'新名称');});
 
 test('用户提供的六个域名分别对应六个独立站点',()=>{const sites=M.seed().sites;assert.equal(sites.length,6);assert.equal(new Set(sites.map(s=>s.id)).size,6);assert.deepEqual(sites.map(s=>s.domain),['tide-watch.com','quikdrama.com','plotnests.com','prutora.com','dramazas.com','dramuzi.com']);});
-test('六站分别拥有自己的面板和商品',()=>{const d=M.seed();d.sites.forEach(s=>{const t=M.get(d.templates,s.template);assert.equal(t.site,s.id);assert.ok(t.skus.length>0);t.skus.forEach(id=>assert.equal(M.get(d.skus,id).site,s.id));});assert.ok(M.compatible(d,'prutora','waffo','waffo-main','dramuzi-standard').includes('付费面板不属于本站'));});
+test('模板保留站点归属，各站可选同一个全局 SKU',()=>{
+  const d=M.seed();
+  d.sites.forEach(site=>{
+    const template=M.get(d.templates,site.template);
+    assert.equal(template.site,site.id);
+    assert.ok(template.skus.every(id=>M.get(d.skus,id).enabled));
+  });
+  assert.ok(M.get(d.templates,'dv-standard').skus.includes('dv-500'));
+  assert.ok(M.get(d.templates,'mini-coins').skus.includes('dv-500'));
+  assert.ok(d.skus.every(sku=>!Object.hasOwn(sku,'site')));
+  assert.ok(M.compatible(d,'prutora','waffo','waffo-main','dramuzi-standard').includes('付费面板不属于本站'));
+});
 
 test('同一账户在不同站点可启用不同支付方式',()=>{const d=M.seed();assert.deepEqual(M.methodsFor(d,'dv','waffo-main'),['银行卡','Google Pay']);assert.deepEqual(M.methodsFor(d,'mini','waffo-main'),['银行卡']);});
 test('本站支付方式变更不会修改其他站点或账户能力',()=>{const d=M.seed(),out=M.checkSiteMethods(d,'lumi','subotiz-main',['银行卡']);assert.deepEqual(out.issues,[]);assert.deepEqual(M.methodsFor(out.next,'lumi','subotiz-main'),['银行卡']);assert.deepEqual(M.methodsFor(out.next,'dv','subotiz-main'),['银行卡','Apple Pay']);assert.deepEqual(out.next.accounts[2].methods,['银行卡','Apple Pay']);assert.deepEqual(M.methodsFor(d,'lumi','subotiz-main'),['银行卡','Apple Pay']);});
@@ -47,60 +67,23 @@ test('默认账户不能清空本站支付方式',()=>{const out=M.checkSiteMeth
 test('本站覆盖只改变当前站点而不改全局',()=>{const d=M.seed(),out=M.checkSiteDefault(d,'dv',pair('waffo','waffo-second'),'2026-11-03');assert.deepEqual(out.issues,[]);assert.equal(M.effective(out.next,'dv').account.id,'waffo-second');assert.equal(M.effective(out.next,'mini').account.id,'waffo-main');assert.deepEqual(out.next.globalDefault,d.globalDefault);});
 test('在共享站点配置中单独修改本站保留其他站点',()=>{const d=M.seed(),shared=M.checkRule(d,{id:'shared',name:'共享',siteIds:['dv','mini'],channelId:'subotiz',accountId:'subotiz-main',enabled:true});assert.deepEqual(shared.issues,[]);const out=M.checkSiteDefault(shared.next,'dv',pair('waffo','waffo-second'));assert.deepEqual(out.issues,[]);assert.equal(M.effective(out.next,'dv').account.id,'waffo-second');assert.equal(M.effective(out.next,'mini').account.id,'subotiz-main');assert.deepEqual(out.next.rules.find(r=>r.id==='shared').siteIds,['mini']);});
 test('本站恢复继承不会停用共享配置的其他站点',()=>{const d=M.seed(),shared=M.checkRule(d,{id:'shared',name:'共享',siteIds:['dv','mini'],channelId:'subotiz',accountId:'subotiz-main',enabled:true});const out=M.checkSiteDefault(shared.next,'dv',null);assert.deepEqual(out.issues,[]);assert.equal(M.effective(out.next,'dv').source,'global');assert.equal(M.effective(out.next,'mini').source,'site');});
-test('商品关联 PSP 必须覆盖在用面板和链接',()=>{const out=M.checkSkuPSPs(M.seed(),'dv-vip',['waffo']);assert.ok(out.issues.some(x=>x.includes('未关联 Subotiz')));});
-test('商品支持 PSP 可以多选且不修改其他站点商品',()=>{const d=M.seed(),before=M.copy(d.skuPSPs),out=M.checkSkuPSPs(d,'mini-500',['waffo','subotiz']);assert.deepEqual(out.issues,[]);assert.deepEqual(out.next.skuPSPs['mini-500'],['waffo','subotiz']);Object.keys(before).filter(id=>id!=='mini-500').forEach(id=>assert.deepEqual(out.next.skuPSPs[id],before[id]));});
-test('下单只能使用本站实际启用的支付方式',()=>{const d=M.seed(),f={...form(),site:'mini',template:'mini-coins'};assert.ok(M.snapshot(d,f,'mini-500','2026-11-03','Google Pay').issues.some(x=>x.includes('不可用')));});
+test('下单只能使用本站实际启用的支付方式',()=>{const d=M.seed(),f={...form(),site:'mini',template:'mini-coins'};assert.ok(M.snapshot(d,f,'dv-500','2026-11-03','Google Pay').issues.some(x=>x.includes('不可用')));});
 test('历史订单固定站点和支付方式',()=>{const d=M.seed(),first=M.snapshot(d,form(),'dv-500','2026-11-03','Google Pay').order,out=M.checkSiteMethods(d,'dv','waffo-main',['银行卡']);assert.deepEqual(out.issues,[]);assert.equal(first.siteId,'dv');assert.equal(first.paymentMethod,'Google Pay');assert.equal(M.snapshot(out.next,form(),'dv-500','2026-11-03').order.paymentMethod,'银行卡');});
-test('SKU 支付配置同时维护 PSP 与账户且不改其他商品',()=>{
-  const d=M.seed(),out=M.checkSkuPayment(d,'mini-500',['waffo','subotiz'],['waffo-main','waffo-second','subotiz-main'],'2026-11-04');
-  assert.deepEqual(out.issues,[]);
-  assert.deepEqual(out.next.skuPSPs['mini-500'],['waffo','subotiz']);
-  assert.ok(!M.get(out.next.accounts,'latipay-main').supports.includes('mini-500'));
-  d.skus.filter(s=>s.id!=='mini-500').forEach(s=>{
-    assert.deepEqual(out.next.skuPSPs[s.id],d.skuPSPs[s.id]);
-    d.accounts.forEach(a=>assert.equal(M.get(out.next.accounts,a.id).supports.includes(s.id),a.supports.includes(s.id)));
-  });
-  d.accounts.forEach(a=>['types','currencies','methods','siteIds'].forEach(k=>assert.deepEqual(M.get(out.next.accounts,a.id)[k],a[k])));
-  assert.ok(M.get(d.accounts,'latipay-main').supports.includes('mini-500'));
-});
-test('SKU 页面可为已授权新账户关联商品',()=>{
-  const d=M.seed();d.accounts.push({...M.copy(d.accounts[0]),id:'waffo-new',name:'新增账户',code:'WAFFO-DEMO-009',supports:[]});
-  const out=M.checkSkuPayment(d,'dv-500',d.skuPSPs['dv-500'],['waffo-main','waffo-second','subotiz-main','latipay-main','waffo-new']);
-  assert.deepEqual(out.issues,[]);assert.ok(M.get(out.next.accounts,'waffo-new').supports.includes('dv-500'));
-  assert.deepEqual(M.get(d.accounts,'waffo-new').supports,[]);
-});
-test('SKU 支付配置不能使用未授权给本站的账户',()=>{
-  const d=M.seed(),out=M.checkSkuPayment(d,'lumi-600',['waffo','subotiz'],['waffo-main','waffo-second','subotiz-main']);
-  assert.ok(out.issues.some(x=>x.includes('未授权给 QuikDrama')));
-});
-test('SKU 自动续费能力沿用账户且不能通过关联开通',()=>{
-  const d=M.seed(),before=M.copy(d.accounts[3].types),out=M.checkSkuPayment(d,'dv-vip',['waffo','subotiz','latipay'],['waffo-main','waffo-second','subotiz-main','latipay-main']);
-  assert.ok(out.issues.some(x=>x.includes('未开通自动续费')));assert.deepEqual(d.accounts[3].types,before);
-});
-test('SKU 移除在用账户关联被拦截且原始配置未变',()=>{
-  const d=M.seed(),out=M.checkSkuPayment(d,'dv-500',d.skuPSPs['dv-500'],['waffo-main','subotiz-main','latipay-main']);
-  assert.ok(out.issues.some(x=>x.includes('Waffo 第二账户')));assert.ok(d.accounts[1].supports.includes('dv-500'));
-});
-test('每个已选 PSP 需要明确关联收款账户',()=>{
-  const out=M.checkSkuPayment(M.seed(),'mini-500',['waffo','subotiz'],['waffo-main']);
-  assert.ok(out.issues.some(x=>x.includes('Subotiz 尚未关联收款账户')));
-});
-const gift = (fields={}) => ({site:'dv',name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200,bonusValidDays:7},...fields});
+const gift = (fields={}) => ({name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200,bonusValidDays:7},...fields});
 const standardTemplate = (skus, fields={}) => ({id:'test-standard',site:'dv',name:'活动模板',version:'V1',sourceId:'',skus,recommendedSku:'',...fields});
 
-test('六站均有独立的金币连续订阅示例，按周期发币',()=>{
+test('两个商品类型各有一次性和订阅的共用示例',()=>{
   const d=M.seed();
-  for(const site of d.sites){
-    const [sample]=d.skus.filter(s=>s.site===site.id);
-    assert.equal(M.skuTypes[sample.kind],'金币连续订阅包');
-    assert.equal(sample.type,'subscription');
-    assert.equal(sample.price,4.99);
-    assert.equal(sample.renewalPrice,9.99);
-    assert.deepEqual(sample.benefit,{base:500,bonus:100,bonusValidDays:7,cycleDays:7});
-    assert.ok(M.skuAccounts(d,sample).length>0);
-  }
-  assert.equal(M.get(d.skus,'dv-vip').benefit.memberId,'site-vip');
+  const weekly=M.get(d.skus,'dv-coin-weekly');
+  assert.equal(weekly.kind,'coins');
+  assert.equal(weekly.type,'subscription');
+  assert.equal(weekly.renewalPrice,9.99);
+  assert.deepEqual(weekly.benefit,{base:500,bonus:100,bonusValidDays:7,cycleDays:7});
   assert.equal(M.get(d.skus,'dv-500').type,'once');
+  assert.equal(M.get(d.skus,'vip-7d').type,'once');
+  assert.equal(M.get(d.skus,'dv-vip').type,'subscription');
+  assert.ok(!Object.hasOwn(d,'skuPSPs'));
+  assert.ok(d.accounts.every(account=>!Object.hasOwn(account,'supports')));
 });
 test('金币续费价默认跟随首购价，并分别校验周期、金额和赠币有效期',()=>{
   const d=M.seed(),sample=M.get(d.skus,'dv-coin-weekly');
@@ -116,17 +99,17 @@ test('金币续费价默认跟随首购价，并分别校验周期、金额和�
   }
   const invalid={...sample,benefit:{...sample.benefit,bonusValidDays:null}};
   assert.ok(M.skuFields(d,invalid,{restoring:true}).issues.some(i=>i.includes('赠币有效期')));
-  assert.deepEqual(M.checkSkuSave(d,{...draft,site:'mini'}).issues,[]);
 });
 test('金币订阅沿用续费收款能力，每份新购收首期价并固定当期条款',()=>{
   const d=M.seed(),sample=M.get(d.skus,'dv-coin-weekly');
-  assert.ok(M.checkSkuPayment(d,sample.id,['latipay'],['latipay-main']).issues.some(i=>i.includes('自动续费')));
   const panel=standardTemplate([sample.id]);
   const saved=M.checkTemplateSave(d,panel);
   assert.deepEqual(saved.issues,[]);
   assert.ok(M.checkSkuSave(saved.next,{...sample,renewalPrice:12.99}).issues.some(i=>i.includes('复制 SKU')));
   assert.ok(M.checkSkuSave(saved.next,{...sample,benefit:{...sample.benefit,cycleDays:10}}).issues.some(i=>i.includes('复制 SKU')));
   const link={...form(),template:panel.id};
+  const unsupported={...form('specific','latipay','latipay-main'),template:panel.id};
+  assert.ok(M.checkLink(saved.next,unsupported).issues.some(i=>i.includes('账户不支持自动续费')));
   for(let purchase=0;purchase<2;purchase++){
     const {order}=M.snapshot(saved.next,link,sample.id,'2026-12-08','银行卡','demo-dv-a');
     assert.equal(order.amount,4.99);
@@ -142,12 +125,12 @@ test('新 SKU 直接保存为商品，价格和到账权益明确', ()=>{
   assert.deepEqual(result.issues,[]);
   const saved=M.get(result.next.skus,result.id);
   assert.equal(saved.code,'SKU-0001');
-  assert.ok(!Object.hasOwn(saved,'status'));
+  assert.equal(saved.enabled,true);
   assert.equal(saved.price,9.99);
   assert.equal(saved.originalPrice,12.99);
   assert.equal(saved.rights,'1,200 金币');
   assert.equal(saved.benefit.bonusValidDays,7);
-  assert.deepEqual(result.next.skuPSPs[saved.id],[]);
+  assert.ok(!Object.hasOwn(saved,'site'));
   assert.ok(M.checkSkuSave(result.next,gift({price:9.999})).issues.length);
   assert.ok(M.checkSkuSave(result.next,gift({originalPrice:6.99})).issues.length);
 });
@@ -169,43 +152,72 @@ test('旧赠币权益可读回，复制为新商品时补填有效期', ()=>{
   assert.deepEqual(M.checkSkuSave(d,{...sku,name:'旧金币包'}).issues,[]);
   assert.ok(M.checkSkuSave(d,{...sku,id:''}).issues.some(issue=>issue.includes('赠币有效期')));
 });
-test('本站商品配置可用收款账户后可以直接保存到模板', ()=>{
+test('新建 SKU 后，各站模板可直接引用并按实际账户下单',()=>{
   const saved=M.checkSkuSave(M.seed(),gift());
-  assert.ok(M.checkTemplateSave(saved.next,standardTemplate([saved.id])).issues.some(x=>x.includes('收款账户')));
-  assert.ok(M.checkTemplateSave(saved.next,standardTemplate(['lumi-600'])).issues.some(x=>x.includes('本站')));
-  const configured=M.checkSkuPayment(saved.next,saved.id,['waffo'],['waffo-main']);
-  assert.deepEqual(configured.issues,[]);
-  const draft=standardTemplate([saved.id]);
-  const template=M.checkTemplateSave(configured.next,draft);
-  assert.deepEqual(template.issues,[]);
-  const sku=M.get(template.next.skus,saved.id);
-  assert.ok(M.checkSkuSave(template.next,{...sku,benefit:{...sku.benefit,bonusValidDays:14}}).issues.some(issue=>issue.includes('复制 SKU')));
-  const order=M.snapshot(template.next,{...form(),template:draft.id},sku.id,'2026-12-07').order;
-  assert.equal(order.benefit.bonusValidDays,7);
-  assert.deepEqual(configured.next.globalDefault,saved.next.globalDefault);
+  const tidePanel=standardTemplate([saved.id]);
+  const tide=M.checkTemplateSave(saved.next,tidePanel);
+  assert.deepEqual(tide.issues,[]);
+  const quikPanel=standardTemplate([saved.id],{id:'quik-gift',site:'lumi'});
+  const quik=M.checkTemplateSave(tide.next,quikPanel);
+  assert.deepEqual(quik.issues,[]);
+  const sku=M.get(quik.next.skus,saved.id);
+  assert.ok(M.checkSkuSave(quik.next,{...sku,benefit:{...sku.benefit,bonusValidDays:14}}).issues.some(issue=>issue.includes('复制 SKU')));
+  for(const [panel,account] of [[tidePanel,'waffo-main'],[quikPanel,'subotiz-main']]){
+    const order=M.snapshot(quik.next,{...form(),site:panel.site,template:panel.id},sku.id,'2026-12-08').order;
+    assert.equal(order.skuId,sku.id);
+    assert.equal(order.benefit.bonusValidDays,7);
+    assert.equal(order.siteId,panel.site);
+    assert.equal(order.accountId,account);
+  }
 });
-test('复制到新站点时重新生成 SKU 并让账户关联从空开始', ()=>{
-  const d=M.seed(),source=M.get(d.skus,'dv-500');
-  const copied=M.checkSkuSave(d,{...source,id:'',site:'lumi',name:'QuikDrama 金币副本'});
+
+test('复制 SKU 生成新编号并保留配置',()=>{
+  const d=M.seed(), old=M.get(d.skus,'dv-500');
+  const copied=M.checkSkuSave(d,{...old,id:'',name:'500 金币副本'});
   assert.deepEqual(copied.issues,[]);
   const sku=M.get(copied.next.skus,copied.id);
-  assert.equal(sku.site,'lumi');
-  assert.ok(!Object.hasOwn(sku,'status'));
-  assert.notEqual(sku.code,source.code);
-  assert.deepEqual(copied.next.skuPSPs[sku.id],[]);
-  assert.ok(copied.next.accounts.every(a=>!a.supports.includes(sku.id)));
+  assert.notEqual(sku.code,old.code);
+  assert.deepEqual(sku.benefit,old.benefit);
+  assert.equal(sku.enabled,true);
+  assert.ok(!Object.hasOwn(sku,'site'));
 });
-test('会员取指定站点的已有权益和交易能力', ()=>{
-  const d=M.seed(),fields=gift({kind:'membership',name:'VIP',benefit:{memberId:'site-vip'}});
-  const saved=M.checkSkuSave(d,fields);
-  assert.equal(M.get(saved.next.skus,saved.id).type,'subscription');
-  assert.ok(M.checkSkuSave(d,{...fields,site:'mini'}).issues.some(x=>x.includes('本站已有')));
-  assert.ok(M.checkSkuPayment(saved.next,saved.id,['latipay'],['latipay-main']).issues.some(x=>x.includes('自动续费')));
+
+test('SKU 配置会员权益，订单使用下单站点和所购交易类型',()=>{
+  let state=M.seed();
+  for(const type of ['once','subscription']){
+    const benefit={name:'全站 VIP 权益',duration:7,unit:'day'};
+    const saved=M.checkSkuSave(state,{kind:'membership',name:'7 天会员 '+type,type,price:6.99,benefit});
+    assert.deepEqual(saved.issues,[]);
+    state=saved.next;
+    for(const site of ['mini','lumi']){
+      const template=standardTemplate([saved.id],{id:'member-'+site+'-'+type,site,name:'会员 '+type});
+      const selected=M.checkTemplateSave(state,template);
+      assert.deepEqual(selected.issues,[]);
+      state=selected.next;
+      const order=M.snapshot(state,{...form(),site,template:template.id},saved.id,'2026-12-08').order;
+      assert.equal(order.siteId,site);
+      assert.equal(order.type,type);
+      assert.equal(order.kind,'membership');
+      assert.deepEqual(order.benefit,benefit);
+    }
+  }
 });
-test('模板组合需要同一个账户支持全部商品', ()=>{
-  const restricted=M.checkSkuPayment(M.seed(),'dv-1200',['latipay'],['latipay-main']);
-  assert.deepEqual(restricted.issues,[]);
-  assert.ok(M.checkTemplateSave(restricted.next,standardTemplate(['dv-1200','dv-vip'])).issues.some(x=>x.includes('同一个')));
+
+test('旧会员和金币订阅保留权益与扣款条款',()=>{
+  const d=M.seed();
+  const member=M.skuFields(d,{...M.get(d.skus,'dv-vip'),site:'dv',benefit:{memberId:'site-vip'}},{restoring:true});
+  assert.deepEqual(member.issues,[]);
+  assert.deepEqual(member.sku.benefit,{name:'全站 VIP 权益',duration:1,unit:'month'});
+  const current=M.get(d.skus,'dv-coin-weekly');
+  const legacy=M.skuFields(d,{...current,kind:'coinSubscription',site:'dv'},{restoring:true});
+  assert.deepEqual(legacy.issues,[]);
+  assert.deepEqual(legacy.sku,current);
+});
+
+test('模板组合要求本站一个账户支持全部交易类型',()=>{
+  const d=M.seed();
+  d.accounts.forEach((account,index)=>{account.types=[index%2?'subscription':'once'];});
+  assert.ok(M.checkTemplateSave(d,standardTemplate(['dv-1200','dv-vip'])).issues.some(issue=>issue.includes('同一个收款账户')));
 });
 test('在用模板改商品必须兼容已有链接的收款账户', ()=>{
   const d=M.seed(),t=M.get(d.templates,'dv-coins');
@@ -213,26 +225,54 @@ test('在用模板改商品必须兼容已有链接的收款账户', ()=>{
   assert.ok(next.issues.some(x=>x.includes('TideWatch · 金币专属')));
   assert.deepEqual(t.skus,['dv-500','dv-1200']);
 });
-test('在用 SKU 保持原售价和可用收款关系', ()=>{
-  const d=M.seed(),sku=M.get(d.skus,'dv-1200');
-  assert.ok(M.checkSkuSave(d,{...sku,price:8.99}).issues.some(x=>x.includes('复制 SKU')));
-  assert.ok(M.checkSkuPayment(d,sku.id,[],[]).issues.some(x=>x.includes('TideWatch · 金币专属')));
-  M.get(d.links,'demo-1004').enabled=false;
-  const cleared=M.checkSkuPayment(d,sku.id,[],[]);
-  assert.deepEqual(cleared.issues,[]);
-  assert.equal(M.skuAccounts(cleared.next,sku).length,0);
-  assert.ok(M.checkSkuPayment(d,'dv-500',[],[]).issues.some(x=>x.includes('默认面板')));
+test('停用商品前需从在用面板移除，订单按原快照展示',()=>{
+  const d=M.seed(), sku=M.get(d.skus,'dv-1200');
+  const panel=M.get(d.templates,'dv-coins');
+  const order=M.snapshot(d,{...form(),template:panel.id},sku.id,'2026-12-08').order;
+  d.orders.push(order);
+  assert.ok(M.checkSkuSave(d,{...sku,price:8.99}).issues.some(issue=>issue.includes('复制 SKU')));
+  const disallowed=M.checkSkuSave(d,{...sku,enabled:false});
+  assert.ok(disallowed.issues.some(issue=>issue.includes('在用模板')&&issue.includes('金币专属面板')));
+  assert.equal(M.get(disallowed.next.skus,sku.id).enabled,true);
+  const removed=M.checkTemplateSave(d,{...panel,skus:['dv-500']});
+  assert.deepEqual(removed.issues,[]);
+  const disabled=M.checkSkuSave(removed.next,{...sku,enabled:false});
+  assert.deepEqual(disabled.issues,[]);
+  assert.equal(M.get(disabled.next.skus,sku.id).enabled,false);
+  assert.deepEqual(disabled.next.orders,[order]);
+  assert.ok(M.checkTemplateSave(disabled.next,standardTemplate([sku.id])).issues.some(issue=>issue.includes('已停用')));
+});
+
+test('默认和人群面板限制停用，未在用的模板可后续调整',()=>{
+  const d=M.seed(), sku=M.get(d.skus,'vip-7d');
+  const idle=standardTemplate([sku.id]);
+  const idleSaved=M.checkTemplateSave(d,idle);
+  assert.deepEqual(idleSaved.issues,[]);
+  const disabled=M.checkSkuSave(idleSaved.next,{...sku,enabled:false});
+  assert.deepEqual(disabled.issues,[]);
+  assert.deepEqual(M.templateIssues(disabled.next,idle,{allowDisabled:true}),[]);
+  assert.ok(M.checkLink(disabled.next,{...form(),template:idle.id}).issues.some(issue=>issue.includes('已停用')));
+  const active=M.get(d.templates,'dv-standard');
+  const updated=M.checkTemplateSave(d,{...active,audiences:{unpaid:{skus:[sku.id]}}});
+  assert.deepEqual(updated.issues,[]);
+  assert.ok(M.checkSkuSave(updated.next,{...sku,enabled:false}).issues.some(issue=>issue.includes('标准付费面板')));
 });
 test('按 SKU 售价下单，记录整剧、权益与实际收款账户', ()=>{
   const draft=M.checkSkuSave(M.seed(),gift({kind:'drama',name:'整剧解锁',benefit:{mode:'current'}}));
-  const paid=M.checkSkuPayment(draft.next,draft.id,['waffo'],['waffo-main']);
   const t=standardTemplate([draft.id]);
-  const saved=M.checkTemplateSave(paid.next,t);
+  const saved=M.checkTemplateSave(draft.next,t);
   const o=M.snapshot(saved.next,{...form(),template:t.id},draft.id,'2026-11-23','银行卡').order;
   assert.equal(o.skuId,draft.id);
   assert.equal(o.amount,9.99);
   assert.equal(o.drama,'The Hidden Heiress');
   assert.deepEqual(o.benefit,{mode:'current'});
+  const mini=standardTemplate([draft.id],{id:'mini-drama',site:'mini',dramaScopes:{[draft.id]:['mini-drama-2']}});
+  const miniSaved=M.checkTemplateSave(saved.next,mini);
+  assert.deepEqual(miniSaved.issues,[]);
+  assert.deepEqual(M.panelSkuIdsForDrama(miniSaved.next,mini,'mini','mini-drama-1'),[]);
+  const other=M.snapshot(miniSaved.next,{...form(),site:'mini',template:mini.id},draft.id,'2026-12-08','银行卡','','mini-drama-2').order;
+  assert.equal(other.drama,'Before We Say Goodbye');
+  assert.equal(other.siteId,'mini');
   assert.equal(o.accountId,'waffo-main');
 });
 
@@ -241,7 +281,7 @@ test('站点分流校验两组账户、比例、站点授权及共同方式',()=
   const result=M.checkSplitSave(d,draft);
   assert.deepEqual(result.issues,[]);
   assert.deepEqual(result.methods,['银行卡']);
-  assert.deepEqual(result.skuIds,['dv-500','dv-1200']);
+  assert.deepEqual(result.skuIds,['dv-500','lumi-600','dv-1200','vip-7d']);
   assert.equal(result.next.splitRules.length,1);
   assert.equal(M.getSplitRule(result.next,'dv').revision,2);
   assert.deepEqual(result.next.globalDefault,d.globalDefault);
@@ -268,7 +308,7 @@ test('指定链接、订阅、非共同支付方式和其他站点沿用原收�
   assert.equal(snap(form(),'dv-vip','银行卡').accountId,'waffo-main');
   assert.equal(snap(form(),'dv-500','Google Pay').accountId,'waffo-main');
   assert.equal(snap({...form(),site:'lumi',template:'lumi-standard'},'lumi-600','银行卡').source,'site');
-  M.get(saved.accounts,'subotiz-main').supports=M.get(saved.accounts,'subotiz-main').supports.filter(id=>id!=='dv-1200');
+  M.get(saved.accounts,'subotiz-main').types=['subscription'];
   assert.equal(snap({...form(),template:'dv-coins'},'dv-1200','银行卡').source,'global');
 });
 test('在用分流阻止账户停用，暂停后新订单走默认且保留旧订单账户',()=>{

@@ -3,10 +3,11 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const get = (items, id) => items.find(item => item.id === id);
   const providers = ['Waffo', 'Subotiz', 'Latipay', 'Antom'];
-  const skuTypes = {coins:'金币包',coinSubscription:'金币连续订阅包',membership:'会员',drama:'整剧解锁'};
+  const skuTypes = {coins:'金币包',membership:'会员',drama:'整剧解锁'};
+  const skuTradeTypes = {once:'一次性',subscription:'订阅'};
+  const memberUnits = {day:'天',month:'个月'};
   const maxSkus = 126;
   const maxTemplates = 70;
-  const memberBenefits = (data, siteId) => get(data.sites, siteId)?.memberBenefits || [];
   const siteDramas = (data, siteId) => get(data.sites, siteId)?.dramas || [];
   const panelAudienceNames = {default:'通用面板',unpaid:'未付费用户',paid:'已付费用户'};
   const audienceOverrides = ['unpaid','paid'];
@@ -21,16 +22,16 @@
     return [...new Set(panels.flatMap(panel=>panel?.skus||[]))];
   }
 
-  function panelSkuIdsForDrama(data, panel, dramaId) {
-    const wholeDramaSkus = panel.skus.filter(id=>get(data.skus,id)?.kind==='drama');
-    if(!wholeDramaSkus.length) return panel.skus;
-    const siteId = get(data.skus,wholeDramaSkus[0]).site;
+  function panelSkuIdsForDrama(data, panel, siteId, dramaId) {
+    const available = panel.skus.filter(id=>get(data.skus,id)?.enabled);
+    const wholeDramaSkus = available.filter(id=>get(data.skus,id)?.kind==='drama');
+    if(!wholeDramaSkus.length) return available;
     const hasDrama = !!get(siteDramas(data,siteId),dramaId);
     const scopes = panel.dramaScopes || {};
     const specific = hasDrama ? wholeDramaSkus.filter(id=>scopes[id]?.includes(dramaId)) : [];
     const general = hasDrama ? wholeDramaSkus.filter(id=>!Object.hasOwn(scopes,id)) : [];
     const offered = specific.length ? specific : general;
-    return panel.skus.filter(id=>!wholeDramaSkus.includes(id)||offered.includes(id));
+    return available.filter(id=>!wholeDramaSkus.includes(id)||offered.includes(id));
   }
 
   function demoUsers(siteId) {
@@ -65,53 +66,35 @@
         {id:site.id+'-drama-1',title:site.drama},
         {id:site.id+'-drama-2',title:moreDramaTitles[site.id]}
       ];
-      site.memberBenefits = site.id === 'mini' ? [] : [
-        {id:'site-vip',name:'本站 VIP 权益',type:'subscription',rights:'本站 VIP，按月自动续费'}
-      ];
     }
     const skus = [
-      {id:'dv-500', site:'dv', name:'500 金币', code:'TW-COIN-500', price:4.99, currency:'USD', type:'once', rights:'500 金币'},
-      {id:'dv-1200', site:'dv', name:'1,200 金币', code:'TW-COIN-1200', price:9.99, currency:'USD', type:'once', rights:'1,200 金币'},
-      {id:'dv-vip', site:'dv', name:'VIP 月度订阅', code:'TW-VIP-MONTH', price:19.99, currency:'USD', type:'subscription', rights:'本站 VIP，按月自动续费'},
-      {id:'lumi-600', site:'lumi', name:'600 金币', code:'QD-COIN-600', price:5.99, currency:'USD', type:'once', rights:'600 金币'},
-      {id:'lumi-vip', site:'lumi', name:'VIP 月度订阅', code:'QD-VIP-MONTH', price:17.99, currency:'USD', type:'subscription', rights:'本站 VIP，按月自动续费'},
-      {id:'mini-500', site:'mini', name:'500 金币', code:'PN-COIN-500', price:4.99, currency:'USD', type:'once', rights:'500 金币'}
-    ];
+      {id:'dv-500',name:'500 金币',code:'COIN-500',kind:'coins',price:4.99,benefit:{base:500,bonus:0}},
+      {id:'lumi-600',name:'600 金币',code:'COIN-600',kind:'coins',price:5.99,benefit:{base:600,bonus:0}},
+      {id:'dv-1200',name:'1,200 金币',code:'COIN-1200',kind:'coins',price:9.99,benefit:{base:1200,bonus:0}},
+      {id:'dv-coin-weekly',name:'金币连续订阅包 · 周包',code:'COIN-WEEK',kind:'coins',type:'subscription',
+        price:4.99,renewalPrice:9.99,benefit:{cycleDays:7,base:500,bonus:100,bonusValidDays:7}},
+      {id:'vip-7d',name:'VIP 7 天',code:'VIP-7D',kind:'membership',price:6.99,
+        benefit:{name:'全站 VIP 权益',duration:7,unit:'day'}},
+      {id:'dv-vip',name:'VIP 月度订阅',code:'VIP-MONTH-1999',kind:'membership',type:'subscription',price:19.99,
+        benefit:{name:'全站 VIP 权益',duration:1,unit:'month'}},
+      {id:'lumi-vip',name:'VIP 月度订阅 · 优惠价',code:'VIP-MONTH-1799',kind:'membership',type:'subscription',price:17.99,
+        benefit:{name:'全站 VIP 权益',duration:1,unit:'month'}}
+    ].map(draft=>skuFields({skus:[]},{...draft,updated:'2026-12-08 10:00'}).sku);
     const templates = [
       {id:'dv-standard',site:'dv',name:'标准付费面板',skus:['dv-500','dv-vip'],version:'V3'},
       {id:'dv-coins',site:'dv',name:'金币专属面板',skus:['dv-500','dv-1200'],version:'V2'},
       {id:'lumi-standard',site:'lumi',name:'QuikDrama 标准面板',skus:['lumi-600','lumi-vip'],version:'V1'},
-      {id:'mini-coins',site:'mini',name:'PlotNests 金币面板',skus:['mini-500'],version:'V1'}
+      {id:'mini-coins',site:'mini',name:'PlotNests 金币面板',skus:['dv-500'],version:'V1'}
     ];
     sites.filter(s=>['prutora','dramazas','dramuzi'].includes(s.id)).forEach(s=>{
-      skus.push(
-        {id:s.id+'-500',site:s.id,name:'500 金币',code:s.id.toUpperCase()+'-COIN-500',price:4.99,currency:'USD',type:'once',rights:'500 金币'},
-        {id:s.id+'-vip',site:s.id,name:'VIP 月度订阅',code:s.id.toUpperCase()+'-VIP-MONTH',price:19.99,currency:'USD',type:'subscription',rights:'本站 VIP，按月自动续费'}
-      );
-      templates.push({id:s.template,site:s.id,name:s.name+' 标准面板',skus:[s.id+'-500',s.id+'-vip'],version:'V1'});
+      templates.push({id:s.template,site:s.id,name:s.name+' 标准面板',skus:['dv-500','dv-vip'],version:'V1'});
     });
-    for (const sku of skus) {
-      const isMember = sku.type === 'subscription';
-      Object.assign(sku, {
-        kind:isMember?'membership':'coins',
-        benefit:isMember?{memberId:'site-vip'}:{base:Number(sku.name.replaceAll(/[^0-9]/g,'')),bonus:0},
-        originalPrice:null,updated:'2026-11-03 10:00'
-      });
-    }
-    for (const site of sites) {
-      const {sku} = skuFields({sites,skus},{
-        id:site.id+'-coin-weekly',site:site.id,code:site.id.toUpperCase()+'-COIN-WEEK',
-        name:'金币连续订阅包 · 周包',kind:'coinSubscription',price:4.99,renewalPrice:9.99,
-        benefit:{cycleDays:7,base:500,bonus:100,bonusValidDays:7},updated:'2026-12-08 10:00'
-      });
-      skus.splice(skus.findIndex(item=>item.site===site.id),0,sku);
-    }
     const channels = [
       {id:'waffo',provider:'Waffo',name:'Waffo',enabled:true,revision:1},
       {id:'subotiz',provider:'Subotiz',name:'Subotiz',enabled:true,revision:1},
       {id:'latipay',provider:'Latipay',name:'Latipay',enabled:true,revision:1}
     ];
-    const account = (id,channelId,name,code,siteIds,types,methods) => ({id,channelId,name,code,siteIds,types,methods,currencies:['USD'],regions:['美国'],environment:'live',enabled:true,revision:1,supports:skus.filter(s=>siteIds.includes(s.site)&&types.includes(s.type)).map(s=>s.id),updated:'2026-11-03 10:00'});
+    const account = (id,channelId,name,code,siteIds,types,methods) => ({id,channelId,name,code,siteIds,types,methods,currencies:['USD'],regions:['美国'],environment:'live',enabled:true,revision:1,updated:'2026-11-03 10:00'});
     const accounts = [
       account('waffo-main','waffo','Waffo 主收款账户','WAFFO-DEMO-001',sites.map(s=>s.id),['once','subscription'],['银行卡','Google Pay']),
       account('waffo-second','waffo','Waffo 第二收款账户','WAFFO-DEMO-002',sites.filter(s=>s.id!=='lumi').map(s=>s.id),['once','subscription'],['银行卡','Apple Pay']),
@@ -122,7 +105,6 @@
     accounts[0].siteMethods.mini=['银行卡'];
     accounts[1].siteMethods.dv=['银行卡'];
     accounts[2].siteMethods.prutora=['银行卡'];
-    const skuPSPs=Object.fromEntries(skus.map(s=>[s.id,channels.filter(c=>accounts.some(a=>a.channelId===c.id&&a.supports.includes(s.id))).map(c=>c.id)]));
     const rules = [
       {id:'cover-lumi',name:'QuikDrama 收款配置',siteIds:['lumi'],channelId:'subotiz',accountId:'subotiz-main',enabled:true,updated:'2026-11-03 10:10'},
       {id:'cover-mini',name:'PlotNests 停用配置',siteIds:['mini'],channelId:'latipay',accountId:'latipay-main',enabled:false,updated:'2026-11-03 10:15'}
@@ -142,7 +124,7 @@
       primary:{channelId:'waffo',accountId:'waffo-main'},
       secondary:{channelId:'subotiz',accountId:'subotiz-main'}
     }];
-    return {version:8,sites,skus,skuPSPs,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
+    return {version:9,sites,skus,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
   }
   const linkChoice = link => link.mode==='specific'?{channelId:link.channelId,accountId:link.accountId}:null;
   function pairIssues(data, choice, siteIds=[]) {
@@ -178,12 +160,10 @@
     if(issues.length) return {...result,error:issues.join('；')+'。请调整配置，系统不会自动切换账户。'};
     return result;
   }
-  function skuPaymentIssues(data, channelId, account, sku) {
+  function skuPaymentIssues(account, sku) {
     const issues = [];
-    if(!(data.skuPSPs[sku.id]||[]).includes(channelId)) issues.push(sku.name+'：未关联 '+get(data.channels,channelId).provider+' PSP');
     if(!account.currencies.includes(sku.currency)) issues.push(sku.name+'：账户不支持 '+sku.currency);
     if(!account.types.includes(sku.type)) issues.push(sku.name+'：账户不支持'+(sku.type==='subscription'?'自动续费':'一次性购买'));
-    if(!account.supports.includes(sku.id)) issues.push(sku.name+'：尚未关联所选收款账户，请到商品 SKU 管理中配置');
     return issues;
   }
   function compatible(data, siteId, channelId, accountId, templateId) {
@@ -194,8 +174,9 @@
     if(!account.methods.length) issues.push('账户未配置可用支付方式');
     templateSkuIds(template).forEach(id=>{
       const sku=get(data.skus,id);
-      if(!sku||sku.site!==siteId) {issues.push('面板引用了无效商品');return;}
-      issues.push(...skuPaymentIssues(data,channelId,account,sku));
+      if(!sku) issues.push('面板引用了无效商品');
+      else if(!sku.enabled) issues.push(sku.name+' 已停用，请从面板移除');
+      else issues.push(...skuPaymentIssues(account,sku));
     });
     return [...new Set(issues)];
   }
@@ -223,9 +204,8 @@
     const methodsB=methodsFor(data,siteId,accountB.id);
     const methods=methodsFor(data,siteId,baseline.account?.id).filter(method=>
       methodsA.includes(method)&&methodsB.includes(method));
-    const skuIds=data.skus.filter(sku=>sku.site===siteId&&sku.type==='once'&&
-      !skuPaymentIssues(data,primary.channelId,accountA,sku).length&&
-      !skuPaymentIssues(data,secondary.channelId,accountB,sku).length).map(sku=>sku.id);
+    const skuIds=data.skus.filter(sku=>sku.enabled&&sku.type==='once'&&
+      !skuPaymentIssues(accountA,sku).length&&!skuPaymentIssues(accountB,sku).length).map(sku=>sku.id);
     if(!methods.length) issues.push('两组账户与站点默认配置之间没有共同启用的支付方式');
     if(!skuIds.length) issues.push('本站暂无两组账户都能收款的一次性商品');
     return {issues,methods,skuIds};
@@ -333,10 +313,6 @@
     if(!account.methods.length) issues.push('请至少选择一种支付方式');
     if(!account.types.length) issues.push('账户交易能力尚未就绪，请核对已有账户配置');
     if(account.siteMethods&&Object.entries(account.siteMethods).some(([id,methods])=>!account.siteIds.includes(id)||!Array.isArray(methods)||methods.some(m=>!account.methods.includes(m)))) issues.push('本站支付方式不能超出账户能力和关联站点');
-    account.supports.forEach(id=>{
-      const sku=get(data.skus,id);
-      if(!sku||!account.siteIds.includes(sku.site)||!account.types.includes(sku.type)||!account.currencies.includes(sku.currency)) issues.push((sku?.name||'所选商品')+'：账户商品关联与站点或交易能力不匹配');
-    });
     if(!account.enabled) issues.push(...referenceIssues(dependencies(data,account.channelId,account.id),'该账户'));
     const next=copy(data), index=next.accounts.findIndex(a=>a.id===account.id);
     if(index>=0) next.accounts[index]=copy(account); else next.accounts.push(copy(account));
@@ -344,13 +320,18 @@
     return {next,issues:[...new Set(issues)]};
   }
 
-  function panelIssues(data, siteId, panel) {
+  function panelIssues(data, panel, {allowDisabled=false}={}) {
     if(!panel || typeof panel!=='object' || Array.isArray(panel)) return ['面板商品配置无效'];
     const issues = [];
     const skus = Array.isArray(panel.skus) ? panel.skus : [];
     if (!skus.length) issues.push('请至少选择一个商品');
-    else if (new Set(skus).size !== skus.length || skus.some(id => get(data.skus, id)?.site !== siteId)) {
-      issues.push('请选择本站已有商品，每个商品只能添加一次');
+    else if (new Set(skus).size !== skus.length || skus.some(id => !get(data.skus,id))) {
+      issues.push('请选择已有商品，每个商品只能添加一次');
+    } else if (!allowDisabled) {
+      for (const id of skus) {
+        const sku=get(data.skus,id);
+        if(!sku.enabled) issues.push(sku.name+' 已停用，请从面板移除');
+      }
     }
     const recommended = panel.recommendedSku ?? '';
     if (typeof recommended !== 'string' || (recommended && !skus.includes(recommended))) {
@@ -397,7 +378,7 @@
     return issues;
   }
 
-  function templateIssues(data, draft, dramaOptions) {
+  function templateIssues(data, draft, options) {
     const issues = [];
     const source = get(data.templates, draft.sourceId);
     const name = typeof draft.name === 'string' ? draft.name.trim() : '';
@@ -409,7 +390,7 @@
     else if (data.templates.some(t => t.id!==draft.id && t.site === draft.site && t.name.toLowerCase() === name.toLowerCase())) {
       issues.push('本站已有同名模板，请修改名称');
     }
-    issues.push(...panelIssues(data,draft.site,draft));
+    issues.push(...panelIssues(data,draft,options));
     if (draft.audiences !== undefined) {
       const variants = draft.audiences;
       if (!variants || typeof variants !== 'object' || Array.isArray(variants)) {
@@ -420,11 +401,11 @@
             issues.push('请选择有效的面板人群');
             continue;
           }
-          issues.push(...panelIssues(data,draft.site,panel).map(issue=>panelAudienceNames[key]+'：'+issue));
+          issues.push(...panelIssues(data,panel,options).map(issue=>panelAudienceNames[key]+'：'+issue));
         }
       }
     }
-    issues.push(...templateDramaIssues(data,draft,dramaOptions));
+    issues.push(...templateDramaIssues(data,draft,options));
     return issues;
   }
 
@@ -473,7 +454,7 @@
     const {key,panel}=templatePanel(template,audience);
     const dramas=siteDramas(data,form.site);
     const watchedDrama=watchedDramaId?get(dramas,watchedDramaId):dramas[0];
-    if(!sku||!panelSkuIdsForDrama(data,panel,watchedDrama?.id).includes(skuId)) {
+    if(!sku||!panelSkuIdsForDrama(data,panel,form.site,watchedDrama?.id).includes(skuId)) {
       return {issues:['请选择当前付费面板中的商品']};
     }
     const baseline=result.resolved,methods=methodsFor(data,form.site,baseline.account.id),paymentMethod=method||methods[0];
@@ -484,7 +465,8 @@
     return {order:{
       id,site:r.site.name,siteId:r.site.id,paymentMethod,
       sku:sku.name,skuId:sku.id,skuCode:sku.code,amount:sku.price,currency:sku.currency,
-      ...(sku.kind==='coinSubscription'?{renewalPrice:sku.renewalPrice}:{}),
+      kind:sku.kind,type:sku.type,
+      ...(sku.type==='subscription'?{renewalPrice:sku.renewalPrice}:{}),
       rights:sku.rights,benefit:copy(sku.benefit),drama:drama?.title||'',dramaId:drama?.id||'',
       provider:r.channel.provider,channelId:r.channel.id,account:r.account.name,
       accountId:r.account.id,accountCode:r.account.code,source:r.source,rule:r.rule?.name||'',
@@ -520,32 +502,29 @@
     }
     return {next,issues:routingIssues(next)};
   }
-  function checkSkuPSPs(data,skuId,channelIds) {
-    const sku=get(data.skus,skuId),issues=[];
-    if(!sku) issues.push('商品不存在');
-    if(!Array.isArray(channelIds)||!channelIds.length||channelIds.some(id=>!get(data.channels,id))) issues.push('请至少选择一个有效 PSP');
-    const next=copy(data);
-    if(!issues.length){next.skuPSPs[skuId]=[...new Set(channelIds)];issues.push(...routingIssues(next));}
-    return {next,issues:[...new Set(issues)]};
-  }
   function skuFields(data, draft, {restoring=false}={}) {
     const issues = [];
-    const site = get(data.sites,draft.site);
     const name = typeof draft.name==='string'?draft.name.trim():'';
     const validMoney = n => typeof n==='number' && n>0 &&
       Number.isSafeInteger(Math.round(n*100)) && Math.round(n*100)/100===n;
-    if (!site) issues.push('请选择所属站点');
+    const legacyCoinSubscription = restoring && draft.kind==='coinSubscription';
+    const kind = legacyCoinSubscription?'coins':draft.kind;
+    const type = kind==='drama'?'once':legacyCoinSubscription?'subscription':draft.type??'once';
+    const recurring = type==='subscription';
+    const enabled = draft.enabled??true;
     if (!name || name.length>60) issues.push('请填写 1–60 个字符的商品名称');
-    const recurringCoins = draft.kind==='coinSubscription';
-    if (!validMoney(draft.price)) issues.push((recurringCoins?'首购价':'销售价')+'须大于 0，最多保留两位小数');
+    if (!Object.hasOwn(skuTradeTypes,type)) issues.push('请选择交易类型');
+    if (typeof enabled!=='boolean') issues.push('请选择启用状态');
+    if (!validMoney(draft.price)) issues.push((recurring?'首购价':'销售价')+'须大于 0，最多保留两位小数');
     if (draft.originalPrice!=null && (!validMoney(draft.originalPrice)||draft.originalPrice<draft.price)) {
       issues.push('展示原价须大于或等于销售价，最多保留两位小数');
     }
 
     const input = draft.benefit || {};
-    let benefit = {}, rights = '', type = 'once', requiresBonusValidity = false;
+    let benefit = {}, rights = '', requiresBonusValidity = false;
     const renewalPrice = draft.renewalPrice ?? draft.price;
-    if (draft.kind==='coins'||recurringCoins) {
+    if (recurring && !validMoney(renewalPrice)) issues.push('续费价须大于 0，最多保留两位小数');
+    if (kind==='coins') {
       const {base,bonus,bonusValidDays} = input;
       benefit = {base,bonus};
       if (!Number.isSafeInteger(base)||base<1||!Number.isSafeInteger(bonus)||bonus<0||!Number.isSafeInteger(base+bonus)) {
@@ -556,44 +535,57 @@
       if (bonus>0) {
         const previous=get(data.skus,draft.id);
         const legacy=previous?.kind==='coins' && previous.benefit.bonus===bonus && previous.benefit.bonusValidDays==null;
-        requiresBonusValidity=recurringCoins||(!restoring&&!legacy);
+        requiresBonusValidity=recurring||(!restoring&&!legacy);
         if (Number.isSafeInteger(bonusValidDays)&&bonusValidDays>0) {
           benefit.bonusValidDays=bonusValidDays;
         } else if (requiresBonusValidity||bonusValidDays!=null) {
           issues.push('赠币有效期须为大于 0 的整数天数');
         }
       }
-      if (recurringCoins) {
-        type='subscription';
+      if (recurring) {
         benefit.cycleDays=input.cycleDays;
         if (!Number.isSafeInteger(input.cycleDays)||input.cycleDays<1) issues.push('扣款周期须为大于 0 的整数天数');
-        if (!validMoney(renewalPrice)) issues.push('续费价须大于 0，最多保留两位小数');
         if (!issues.length) {
           rights='每期 '+base.toLocaleString('en-US')+' 基础金币'+(bonus?' + '+bonus.toLocaleString('en-US')+' 赠币（到账后 '+bonusValidDays+' 天有效）':'');
         }
       }
-    } else if (draft.kind==='membership') {
-      const member = get(memberBenefits(data,draft.site),input.memberId);
-      benefit = {memberId:input.memberId};
-      if (!member) issues.push('请选择本站已有的会员权益');
-      else {type=member.type;rights=member.rights;}
-    } else if (draft.kind==='drama') {
+    } else if (kind==='membership') {
+      const legacy = restoring && input.memberId==='site-vip';
+      const benefitName = legacy?'全站 VIP 权益':typeof input.name==='string'?input.name.trim():'';
+      const duration = legacy?1:input.duration;
+      const unit = legacy?'month':input.unit;
+      benefit={name:benefitName,duration,unit};
+      if (!benefitName || benefitName.length>60) issues.push('请填写 1–60 个字符的会员权益名称');
+      if (!Number.isSafeInteger(duration)||duration<1||!Object.hasOwn(memberUnits,unit)) {
+        issues.push('请填写大于 0 的整数会员时长，并选择单位');
+      } else {
+        rights=benefitName+' · '+(recurring?'每期 ':'')+duration+' '+memberUnits[unit];
+      }
+    } else if (kind==='drama') {
       benefit={mode:'current'};
       rights='解锁当前观看剧目的全部付费集';
     } else {
       issues.push('请选择商品类型');
     }
     return {issues,requiresBonusValidity,sku:{
-      id:draft.id,site:draft.site,name,code:draft.code,price:draft.price,originalPrice:draft.originalPrice??null,
-      currency:'USD',kind:draft.kind,type,benefit,rights,
-      ...(recurringCoins?{renewalPrice}:{}),
+      id:draft.id,name,code:draft.code,price:draft.price,originalPrice:draft.originalPrice??null,
+      currency:'USD',kind,type,enabled,benefit,rights,
+      ...(recurring?{renewalPrice}:{}),
       updated:draft.updated||''
     }};
   }
 
   function skuTermsLocked(data, sku) {
     return data.templates.some(t=>templateSkuIds(t).includes(sku.id)) ||
-      data.orders.some(o=>o.siteId===sku.site&&(o.skuId?o.skuId===sku.id:o.sku===sku.name));
+      data.orders.some(o=>o.skuId?o.skuId===sku.id:o.skuCode?o.skuCode===sku.code:o.sku===sku.name);
+  }
+
+  function skuDisableIssues(data, skuId) {
+    const activeTemplates = new Set(data.sites.map(site=>site.template));
+    data.links.filter(link=>link.enabled).forEach(link=>activeTemplates.add(link.template));
+    return data.templates
+      .filter(template=>activeTemplates.has(template.id) && templateSkuIds(template).includes(skuId))
+      .map(template=>'请先从在用模板「'+get(data.sites,template.site).name+' · '+template.name+'」移除该商品');
   }
 
   function checkSkuSave(data, draft, when='') {
@@ -601,12 +593,9 @@
     const {issues,sku}=skuFields(data,draft);
     const next=copy(data);
     if (draft.id && !old) issues.push('商品不存在');
-    if (old && old.site!==sku.site) issues.push('已有商品的所属站点固定，可复制到其他站点');
-    const termsChanged=old && (old.kind!==sku.kind||old.price!==sku.price||old.renewalPrice!==sku.renewalPrice||JSON.stringify(old.benefit)!==JSON.stringify(sku.benefit));
+    const termsChanged=old && (old.kind!==sku.kind||old.type!==sku.type||old.price!==sku.price||old.renewalPrice!==sku.renewalPrice||JSON.stringify(old.benefit)!==JSON.stringify(sku.benefit));
     if (termsChanged && skuTermsLocked(data,old)) issues.push('该商品已被模板或历史订单使用，请复制 SKU 后调整价格或权益');
-    if (old && old.type!==sku.type && data.accounts.some(a=>a.supports.includes(old.id)&&!a.types.includes(sku.type))) {
-      issues.push('已有收款账户不支持新商品类型，请调整账户关联或复制 SKU');
-    }
+    if (old?.enabled && !sku.enabled) issues.push(...skuDisableIssues(data,sku.id));
     if (!old && data.skus.length>=maxSkus) issues.push('已达到商品演示上限');
     if (issues.length) return {next,issues};
     if (old) {
@@ -620,60 +609,17 @@
       sku.code='SKU-'+String(serial).padStart(4,'0');
       sku.updated=when;
       next.skus.unshift(sku);
-      next.skuPSPs[sku.id]=[];
     }
     return {next,issues,id:sku.id};
   }
 
-  function skuAccountIssues(data, sku, account) {
-    const issues=pairIssues(data,{channelId:account.channelId,accountId:account.id},[sku.site]);
-    if (!account.currencies.includes('USD')) issues.push(account.name+' 未开通美元交易');
-    if (!account.types.includes(sku.type)) issues.push(account.name+' 未开通'+(sku.type==='subscription'?'自动续费':'一次性支付'));
-    return issues;
-  }
-
-  function skuAccounts(data,sku) {
-    return data.accounts.filter(a=>a.supports.includes(sku.id) &&
-      (data.skuPSPs[sku.id]||[]).includes(a.channelId) && !skuAccountIssues(data,sku,a).length);
-  }
-
-  function checkSkuPayment(data,skuId,channelIds,accountIds,when='') {
-    const sku=get(data.skus,skuId),issues=[],next=copy(data);
-    const channels=Array.isArray(channelIds)?[...new Set(channelIds)]:[],accounts=Array.isArray(accountIds)?[...new Set(accountIds)]:[];
-    const clearing=!channels.length&&!accounts.length;
-    if(!sku)issues.push('商品不存在');
-    if(!clearing&&(!channels.length||channels.some(id=>!get(data.channels,id))))issues.push('请至少选择一个有效 PSP');
-    if(!clearing&&!accounts.length)issues.push('请至少关联一个收款账户');
-    if(sku){
-      if(sku.currency!=='USD')issues.push('当前商品统一使用美元（USD）');
-      accounts.forEach(id=>{
-        const a=get(data.accounts,id);
-        if(!a){issues.push('所选收款账户不存在');return;}
-        if(!channels.includes(a.channelId))issues.push(a.name+' 所属 PSP 未被选择');
-        issues.push(...skuAccountIssues(data,sku,a));
-      });
-      channels.forEach(id=>{if(!accounts.some(aid=>get(data.accounts,aid)?.channelId===id))issues.push((get(data.channels,id)?.provider||'该 PSP')+' 尚未关联收款账户');});
-    }
-    if(!issues.length){
-      get(next.skus,skuId).updated=when||sku.updated;
-      next.skuPSPs[skuId]=channels;
-      next.accounts.forEach(a=>{
-        const had=a.supports.includes(skuId),selected=accounts.includes(a.id);
-        if(had===selected)return;
-        a.supports=selected?[...a.supports,skuId]:a.supports.filter(id=>id!==skuId);
-        a.revision++;if(when)a.updated=when;
-      });
-      issues.push(...routingIssues(next));
-    }
-    return {next,issues:[...new Set(issues)]};
-  }
   const api={
-    seed,copy,get,providers,skuTypes,maxSkus,maxTemplates,memberBenefits,siteDramas,
-    skuFields,skuTermsLocked,checkSkuSave,skuAccountIssues,skuAccounts,
+    seed,copy,get,providers,skuTypes,skuTradeTypes,memberUnits,maxSkus,maxTemplates,siteDramas,
+    skuFields,skuTermsLocked,checkSkuSave,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
     getSplitRule,validateSplitRule,checkSplitSave,
     panelAudienceNames,templatePanel,templateSkuIds,panelSkuIdsForDrama,templateDramaIssues,templateIssues,templateAccounts,checkTemplateSave,
-    demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault,checkSkuPSPs,checkSkuPayment
+    demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault
   };
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.PSPModel=api;

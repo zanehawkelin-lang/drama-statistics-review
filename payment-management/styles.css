@@ -367,6 +367,7 @@
 .modal.sku-editor-modal {width:760px}
 .sku-editor-modal .sku-input-grid {gap:13px 20px}
 @media(min-width:721px){
+  .sku-editor-modal .sku-create-fields {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .sku-editor-modal .sku-price-fields {
     grid-template-columns:none;
     grid-auto-flow:column;

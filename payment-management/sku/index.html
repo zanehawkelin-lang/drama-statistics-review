@@ -376,6 +376,7 @@
 .modal.sku-editor-modal {width:760px}
 .sku-editor-modal .sku-input-grid {gap:13px 20px}
 @media(min-width:721px){
+  .sku-editor-modal .sku-create-fields {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .sku-editor-modal .sku-price-fields {
     grid-template-columns:none;
     grid-auto-flow:column;
@@ -2309,16 +2310,24 @@
     const original=id?M.get(data.skus,id):null;
     if(id&&!original)return;
     clearTimeout(toastTimer);$('#toast').className='toast';
+    const fromCategory=!original;
     const isEdit=original&&!copy;
     const locked=isEdit&&M.skuTermsLocked(data,original);
     const draft=original?{...M.copy(original),id:isEdit?id:'',name:copy?original.name.slice(0,55)+' · 副本':original.name}:
       {id:'',kind:ui.skuCategory,type:'once',enabled:true,name:'',price:'',originalPrice:null,benefit:{}};
-    ui.skuEditor={id:draft.id,locked,enabled:draft.enabled};
-    modal(isEdit?'编辑商品信息':copy?'复制为新 SKU':'新增充值产品',`
+    ui.skuEditor={id:draft.id,kind:draft.kind,locked,enabled:draft.enabled};
+    const title=fromCategory?'新增'+skuCategoryLabels[draft.kind]:copy?'复制为新 SKU':'编辑商品信息';
+    modal(title,`
       <form id="skuForm" novalidate>
-        <div class="form-grid sku-input-grid">
-          <div class="field full"><label class="required" for="skuName">商品名称</label><input id="skuName" value="${esc(draft.name)}" maxlength="60"></div>
-          <div class="field"><label class="required" for="skuKind">商品类型</label><select id="skuKind"${locked?' disabled':''}>${Object.entries(M.skuTypes).map(([key,label])=>opt(key,label,draft.kind)).join('')}</select></div>
+        <div class="form-grid sku-input-grid${fromCategory?' sku-create-fields':''}">
+          <div class="field${fromCategory?'':' full'}">
+            <label class="required" for="skuName">商品名称</label>
+            <input id="skuName" value="${esc(draft.name)}" maxlength="60">
+          </div>
+          ${fromCategory?'':`<div class="field">
+            <label class="required" for="skuKind">商品类型</label>
+            <select id="skuKind"${locked?' disabled':''}>${Object.entries(M.skuTypes).map(([key,label])=>opt(key,label,draft.kind)).join('')}</select>
+          </div>`}
           <div class="field"><label class="required" for="skuTradeType">交易类型</label><select id="skuTradeType"${locked||draft.kind==='drama'?' disabled':''}>${Object.entries(M.skuTradeTypes).map(([key,label])=>opt(key,label,draft.type)).join('')}</select></div>
         </div>
         <section class="sku-form-section" aria-labelledby="skuPriceHeading">
@@ -2359,7 +2368,7 @@
   }
 
   function readSkuForm(){
-    const kind=$('#skuKind').value;
+    const kind=$('#skuKind')?.value??ui.skuEditor.kind;
     const type=kind==='drama'?'once':$('#skuTradeType').value;
     const renewal=$('#skuRenewalPrice');
     let benefit={};

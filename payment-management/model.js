@@ -3,8 +3,8 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const get = (items, id) => items.find(item => item.id === id);
   const providers = ['Waffo', 'Subotiz', 'Latipay', 'Antom'];
-  const skuTypes = {coins:'金币包',membership:'会员',drama:'整剧解锁'};
-  const maxSkus = 120;
+  const skuTypes = {coins:'金币包',coinSubscription:'金币连续订阅包',membership:'会员',drama:'整剧解锁'};
+  const maxSkus = 126;
   const maxTemplates = 70;
   const memberBenefits = (data, siteId) => get(data.sites, siteId)?.memberBenefits || [];
   const siteDramas = (data, siteId) => get(data.sites, siteId)?.dramas || [];
@@ -98,6 +98,14 @@
         originalPrice:null,updated:'2026-11-03 10:00'
       });
     }
+    for (const site of sites) {
+      const {sku} = skuFields({sites,skus},{
+        id:site.id+'-coin-weekly',site:site.id,code:site.id.toUpperCase()+'-COIN-WEEK',
+        name:'金币连续订阅包 · 周包',kind:'coinSubscription',price:4.99,renewalPrice:9.99,
+        benefit:{cycleDays:7,base:500,bonus:100,bonusValidDays:7},updated:'2026-12-08 10:00'
+      });
+      skus.splice(skus.findIndex(item=>item.site===site.id),0,sku);
+    }
     const channels = [
       {id:'waffo',provider:'Waffo',name:'Waffo',enabled:true,revision:1},
       {id:'subotiz',provider:'Subotiz',name:'Subotiz',enabled:true,revision:1},
@@ -134,7 +142,7 @@
       primary:{channelId:'waffo',accountId:'waffo-main'},
       secondary:{channelId:'subotiz',accountId:'subotiz-main'}
     }];
-    return {version:7,sites,skus,skuPSPs,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
+    return {version:8,sites,skus,skuPSPs,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
   }
   const linkChoice = link => link.mode==='specific'?{channelId:link.channelId,accountId:link.accountId}:null;
   function pairIssues(data, choice, siteIds=[]) {
@@ -476,6 +484,7 @@
     return {order:{
       id,site:r.site.name,siteId:r.site.id,paymentMethod,
       sku:sku.name,skuId:sku.id,skuCode:sku.code,amount:sku.price,currency:sku.currency,
+      ...(sku.kind==='coinSubscription'?{renewalPrice:sku.renewalPrice}:{}),
       rights:sku.rights,benefit:copy(sku.benefit),drama:drama?.title||'',dramaId:drama?.id||'',
       provider:r.channel.provider,channelId:r.channel.id,account:r.account.name,
       accountId:r.account.id,accountCode:r.account.code,source:r.source,rule:r.rule?.name||'',
@@ -527,14 +536,16 @@
       Number.isSafeInteger(Math.round(n*100)) && Math.round(n*100)/100===n;
     if (!site) issues.push('请选择所属站点');
     if (!name || name.length>60) issues.push('请填写 1–60 个字符的商品名称');
-    if (!validMoney(draft.price)) issues.push('销售价须大于 0，最多保留两位小数');
+    const recurringCoins = draft.kind==='coinSubscription';
+    if (!validMoney(draft.price)) issues.push((recurringCoins?'首购价':'销售价')+'须大于 0，最多保留两位小数');
     if (draft.originalPrice!=null && (!validMoney(draft.originalPrice)||draft.originalPrice<draft.price)) {
       issues.push('展示原价须大于或等于销售价，最多保留两位小数');
     }
 
     const input = draft.benefit || {};
     let benefit = {}, rights = '', type = 'once', requiresBonusValidity = false;
-    if (draft.kind==='coins') {
+    const renewalPrice = draft.renewalPrice ?? draft.price;
+    if (draft.kind==='coins'||recurringCoins) {
       const {base,bonus,bonusValidDays} = input;
       benefit = {base,bonus};
       if (!Number.isSafeInteger(base)||base<1||!Number.isSafeInteger(bonus)||bonus<0||!Number.isSafeInteger(base+bonus)) {
@@ -545,11 +556,20 @@
       if (bonus>0) {
         const previous=get(data.skus,draft.id);
         const legacy=previous?.kind==='coins' && previous.benefit.bonus===bonus && previous.benefit.bonusValidDays==null;
-        requiresBonusValidity=!restoring&&!legacy;
+        requiresBonusValidity=recurringCoins||(!restoring&&!legacy);
         if (Number.isSafeInteger(bonusValidDays)&&bonusValidDays>0) {
           benefit.bonusValidDays=bonusValidDays;
         } else if (requiresBonusValidity||bonusValidDays!=null) {
           issues.push('赠币有效期须为大于 0 的整数天数');
+        }
+      }
+      if (recurringCoins) {
+        type='subscription';
+        benefit.cycleDays=input.cycleDays;
+        if (!Number.isSafeInteger(input.cycleDays)||input.cycleDays<1) issues.push('扣款周期须为大于 0 的整数天数');
+        if (!validMoney(renewalPrice)) issues.push('续费价须大于 0，最多保留两位小数');
+        if (!issues.length) {
+          rights='每期 '+base.toLocaleString('en-US')+' 基础金币'+(bonus?' + '+bonus.toLocaleString('en-US')+' 赠币（到账后 '+bonusValidDays+' 天有效）':'');
         }
       }
     } else if (draft.kind==='membership') {
@@ -566,6 +586,7 @@
     return {issues,requiresBonusValidity,sku:{
       id:draft.id,site:draft.site,name,code:draft.code,price:draft.price,originalPrice:draft.originalPrice??null,
       currency:'USD',kind:draft.kind,type,benefit,rights,
+      ...(recurringCoins?{renewalPrice}:{}),
       updated:draft.updated||''
     }};
   }
@@ -581,7 +602,7 @@
     const next=copy(data);
     if (draft.id && !old) issues.push('商品不存在');
     if (old && old.site!==sku.site) issues.push('已有商品的所属站点固定，可复制到其他站点');
-    const termsChanged=old && (old.kind!==sku.kind||old.price!==sku.price||JSON.stringify(old.benefit)!==JSON.stringify(sku.benefit));
+    const termsChanged=old && (old.kind!==sku.kind||old.price!==sku.price||old.renewalPrice!==sku.renewalPrice||JSON.stringify(old.benefit)!==JSON.stringify(sku.benefit));
     if (termsChanged && skuTermsLocked(data,old)) issues.push('该商品已被模板或历史订单使用，请复制 SKU 后调整价格或权益');
     if (old && old.type!==sku.type && data.accounts.some(a=>a.supports.includes(old.id)&&!a.types.includes(sku.type))) {
       issues.push('已有收款账户不支持新商品类型，请调整账户关联或复制 SKU');

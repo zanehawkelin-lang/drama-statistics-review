@@ -9,7 +9,11 @@
   const SPLIT_KEY=KEY+'-split-rules';
   const sourceName={global:'全局默认',site:'站点覆盖',link:'链接指定',split:'站点分流'};
   const sourceTag=r=>tag(sourceName[r.source]||'待配置',r.source==='link'?'success':['site','split'].includes(r.source)?'primary':'info');
-  const price=s=>`${s.currency} ${s.price.toFixed(2)}${s.type==='subscription'?' / 月':''}`;
+  function price(sku){
+    const first=sku.currency+' '+sku.price.toFixed(2);
+    if(sku.kind==='coinSubscription')return '首期 '+first+'，每 '+sku.benefit.cycleDays+' 天续费 '+sku.currency+' '+sku.renewalPrice.toFixed(2);
+    return first+(sku.type==='subscription'?' / 月':'');
+  }
   let data=load();
   data.splitRules=loadSplitRules(data);
   const site=id=>M.get(data.sites,id), channel=id=>M.get(data.channels,id), account=id=>M.get(data.accounts,id), template=id=>M.get(data.templates,id);
@@ -47,12 +51,12 @@
       const textOK=(x,n=80)=>typeof x==='string'&&x.length<=n;
       const strings=a=>Array.isArray(a)&&a.every(x=>textOK(x,160));
       const unique=a=>new Set(a.map(x=>x.id)).size===a.length;
-      if(![6,7].includes(d.version)||!['channels','accounts','rules','links','orders'].every(k=>Array.isArray(d[k]))) return base;
+      if(![6,7,8].includes(d.version)||!['channels','accounts','rules','links','orders'].every(k=>Array.isArray(d[k]))) return base;
       if(d.channels.length>8||d.accounts.length>40||d.rules.length>30||d.links.length>50||d.orders.length>30) return base;
       if(!d.channels.every(c=>idOK(c.id)&&M.providers.includes(c.provider)&&textOK(c.name,60)&&typeof c.enabled==='boolean')||!unique(d.channels)||new Set(d.channels.map(c=>c.provider)).size!==d.channels.length) return base;
       if(!d.accounts.every(a=>idOK(a.id)&&d.channels.some(c=>c.id===a.channelId)&&textOK(a.name,60)&&textOK(a.code,60)&&typeof a.enabled==='boolean'&&strings(a.siteIds)&&a.siteIds.every(id=>base.sites.some(s=>s.id===id))&&['supports','types','methods','currencies','regions'].every(k=>strings(a[k]))&&['live','test'].includes(a.environment))||!unique(d.accounts)) return base;
       if(new Set(d.accounts.map(a=>a.channelId+'|'+a.environment+'|'+a.code.toLowerCase())).size!==d.accounts.length) return base;
-      const storedSkus=d.version===6?base.skus:d.skus;
+      const storedSkus=d.version===6?base.skus.filter(s=>s.kind!=='coinSubscription'):d.skus;
       if(!Array.isArray(storedSkus)||storedSkus.length>M.maxSkus||!unique(storedSkus)) return base;
       const skus=[],legacyDramaIds=new Map();
       for(const raw of storedSkus){
@@ -97,6 +101,16 @@
         return sku&&!o.skuId?{...o,skuId:sku.id,skuCode:sku.code}:o;
       }):d.orders;
       const next={...base,skus,channels:d.channels,accounts:d.accounts,skuPSPs:d.skuPSPs,rules:d.rules,templates,links:d.links,orders,globalDefault:d.globalDefault,globalRevision:Number(d.globalRevision)||1,nextLink:Number(d.nextLink)||1009,nextOrder:Number(d.nextOrder)||1};
+      if(d.version<8){
+        for(const sample of base.skus.filter(s=>s.kind==='coinSubscription')){
+          if(M.get(skus,sample.id))continue;
+          const at=skus.findIndex(s=>s.site===sample.site);
+          skus.splice(at<0?skus.length:at,0,sample);
+          const eligible=next.accounts.filter(a=>M.get(base.accounts,a.id)?.supports.includes(sample.id)&&!M.skuAccountIssues(next,sample,a).length);
+          for(const account of eligible)account.supports.push(sample.id);
+          next.skuPSPs[sample.id]=[...new Set(eligible.map(a=>a.channelId))];
+        }
+      }
       return M.routingIssues(next).length?base:next;
     }catch(_){return base;}
   }
@@ -968,6 +982,9 @@
 
   function skuPrice(sku){
     const original=sku.originalPrice>sku.price?` <del class="sku-original">USD ${sku.originalPrice.toFixed(2)}</del>`:'';
+    if(sku.kind==='coinSubscription'){
+      return `首期 USD ${sku.price.toFixed(2)}${original}<br><span class="subtext">每 ${sku.benefit.cycleDays} 天续费 USD ${sku.renewalPrice.toFixed(2)}</span>`;
+    }
     return esc(price(sku))+original;
   }
   function skuRights(sku){
@@ -982,15 +999,16 @@
     const actions='<button type="button" class="btn btn-primary" data-action="new-sku">＋ 新建 SKU</button>';
     const query=ui.search.trim().toLowerCase();
     const rows=data.skus.filter(s=>visibleSite(s.site)&&
-      (!query||(s.name+' '+s.code).toLowerCase().includes(query)));
+      (!query||(s.name+' '+s.code+' '+M.skuTypes[s.kind]).toLowerCase().includes(query)));
     return `${heading('商品 SKU 管理','维护本站卖什么、收多少钱和付款后发放的权益。',actions)}
       <section class="panel sku-catalog"><div class="filter-bar sku-filters">
-        <div class="field"><label for="skuSearch">商品搜索</label><input id="skuSearch" value="${esc(ui.search)}" placeholder="商品名称 / SKU 编号"></div>
+        <div class="field"><label for="skuSearch">商品搜索</label><input id="skuSearch" value="${esc(ui.search)}" placeholder="商品名称 / SKU 编号 / 商品类型"></div>
       </div>
-      ${table(['商品 / SKU','所属站点','售价 / 权益','可用收款账户','最近更新','操作'],rows.map(s=>{
+      ${table(['商品 / SKU','商品类型','所属站点','售价 / 权益','可用收款账户','最近更新','操作'],rows.map(s=>{
         const linked=M.skuAccounts(data,s);
         return `<tr>
-          <td><strong>${esc(s.name)}</strong><div class="subtext mono">${esc(s.code)}</div><div class="subtext">${esc(M.skuTypes[s.kind])}</div></td>
+          <td><strong>${esc(s.name)}</strong><div class="subtext mono">${esc(s.code)}</div></td>
+          <td>${tag(M.skuTypes[s.kind],s.kind==='coinSubscription'?'primary':'info')}</td>
           <td>${esc(site(s.site).name)}</td>
           <td><strong>${skuPrice(s)}</strong><div class="subtext">${skuRights(s)}</div></td>
           <td>${linked.length?`${[...new Set(linked.map(a=>a.channelId))].map(id=>tag(channel(id).provider,'primary')).join(' ')}<div class="subtext">${linked.length} 个账户</div>`:tag('无可用账户','warning')}</td>
@@ -1006,9 +1024,11 @@
 
   function skuBenefitsForm(draft,locked=false){
     const b=draft.benefit,readOnly=locked?' readonly':'',disabled=locked?' disabled':'';
-    if(draft.kind==='coins')return `
-      <div class="field"><label class="required" for="skuCoinBase">基础金币</label><input id="skuCoinBase" type="number" min="1" step="1" placeholder="例如 1000" value="${esc(b.base||'')}"${readOnly}></div>
-      <div class="field"><label for="skuCoinBonus">赠送金币</label><input id="skuCoinBonus" type="number" min="0" step="1" placeholder="0" value="${esc(b.bonus??'')}"${readOnly}></div>
+    const recurring=draft.kind==='coinSubscription';
+    if(draft.kind==='coins'||recurring)return `
+      ${recurring?`<div class="field"><label class="required" for="skuCycleDays">扣款周期（天）</label><input id="skuCycleDays" type="number" min="1" step="1" placeholder="例如 7" value="${esc(b.cycleDays||'')}"${readOnly}></div>`:''}
+      <div class="field"><label class="required" for="skuCoinBase">${recurring?'每期基础金币':'基础金币'}</label><input id="skuCoinBase" type="number" min="1" step="1" placeholder="例如 1000" value="${esc(b.base||'')}"${readOnly}></div>
+      <div class="field"><label for="skuCoinBonus">${recurring?'每期赠币':'赠送金币'}</label><input id="skuCoinBonus" type="number" min="0" step="1" placeholder="0" value="${esc(b.bonus??'')}"${readOnly}></div>
       <div class="field" id="skuBonusValidityField" hidden>
         <label for="skuBonusValidDays">赠币有效期（天）</label>
         <input id="skuBonusValidDays" type="number" min="1" step="1" inputmode="numeric" aria-describedby="skuBonusValidityHint" value="${esc(b.bonusValidDays)}"${readOnly}>
@@ -1044,7 +1064,8 @@
           <h3 id="skuPriceHeading">售价与发放权益</h3>
           ${locked?'<p class="hint sku-lock-note">商品已被模板或历史订单使用。调整售价或权益请复制为新 SKU。</p>':''}
           <div class="form-grid sku-input-grid">
-            <div class="field"><label class="required" for="skuSalesPrice">实际售价（USD）</label><input id="skuSalesPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="9.99" value="${esc(draft.price)}"${locked?' readonly':''}></div>
+            <div class="field"><label class="required" id="skuSalesPriceLabel" for="skuSalesPrice">实际售价（USD）</label><input id="skuSalesPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="9.99" value="${esc(draft.price)}"${locked?' readonly':''}></div>
+            <div class="field" id="skuRenewalPriceField" hidden><label for="skuRenewalPrice">每期续费价（USD）</label><input id="skuRenewalPrice" type="number" step=".01" min=".01" inputmode="decimal" data-follow-first="${draft.renewalPrice==null}" value="${esc(draft.renewalPrice??draft.price)}" aria-describedby="skuRenewalHint"${locked?' readonly':''}><span class="hint" id="skuRenewalHint">默认等于首购价，可单独修改。</span></div>
             <div class="field"><label for="skuOriginalPrice">展示原价（USD，选填）</label><input id="skuOriginalPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="用于前端划线展示" value="${esc(draft.originalPrice)}"></div>
           </div>
           <div class="form-grid sku-input-grid sku-benefits-fields" id="skuBenefitsFields">${skuBenefitsForm(draft,locked)}</div>
@@ -1061,20 +1082,27 @@
   function readSkuForm(){
     const kind=$('#skuKind').value;
     let benefit={};
-    if(kind==='coins'){
+    if(kind==='coins'||kind==='coinSubscription'){
       const validity=$('#skuBonusValidDays');
+      const bonus=$('#skuCoinBonus');
       benefit={
         base:Number($('#skuCoinBase')?.value||0),
-        bonus:Number($('#skuCoinBonus')?.value||0),
+        bonus:bonus?.validity.badInput?NaN:Number(bonus?.value||0),
         bonusValidDays:validity?.validity.badInput?NaN:validity?.value?Number(validity.value):null
       };
+      if(kind==='coinSubscription')benefit.cycleDays=Number($('#skuCycleDays')?.value||0);
     }
     if(kind==='membership')benefit={memberId:$('#skuMember')?.value||''};
+    const renewal=$('#skuRenewalPrice');
     return {id:ui.skuEditor.id,site:$('#skuSite').value,name:$('#skuName').value,kind,benefit,
+      ...(kind==='coinSubscription'?{renewalPrice:renewal.validity.badInput?NaN:renewal.value===''?null:renewal.valueAsNumber}:{}),
       price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value)};
   }
   function updateSkuPreview(){
     const draft=readSkuForm();
+    const recurring=draft.kind==='coinSubscription';
+    $('#skuRenewalPriceField').hidden=!recurring;
+    $('#skuSalesPriceLabel').textContent=recurring?'首购价（USD）':'实际售价（USD）';
     const {sku,issues,requiresBonusValidity}=M.skuFields(data,draft);
     const validityField=$('#skuBonusValidityField');
     if(validityField){
@@ -1092,18 +1120,19 @@
       return;
     }
     const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:sku.currency});
-    const {base,bonus,bonusValidDays}=sku.benefit;
+    const {base,bonus,bonusValidDays,cycleDays}=sku.benefit;
     const coins=value=>value.toLocaleString('en-US');
-    const content=sku.kind==='coins'?
-      `<strong>${coins(base+bonus)} Coins Total</strong>
+    const content=sku.kind==='coins'||recurring?
+      `<strong>${coins(base+bonus)} ${recurring?'Coins per billing period':'Coins Total'}</strong>
         ${bonus?`<div class="sku-front-coin-parts"><span>${coins(base)} Coins</span><span>+${coins(bonus)} Bonus</span></div>`:''}
         ${bonusValidDays?`<span class="hint">Bonus valid for ${bonusValidDays} ${bonusValidDays===1?'day':'days'} after credit</span>`:''}`:
       `<strong>${esc(sku.name)}</strong><span class="hint">${esc(sku.rights)}</span>`;
     preview.innerHTML=heading+`<div class="sku-front-preview-row">
       <div class="sku-front-preview-content">${content}</div>
       <div class="sku-front-preview-price">
-        <strong>${usd.format(sku.price)}</strong>
+        <strong>${recurring?'First payment ':''}${usd.format(sku.price)}</strong>
         ${sku.originalPrice>sku.price?`<del class="sku-original">${usd.format(sku.originalPrice)}</del>`:''}
+        ${recurring?`<small>Renews at ${usd.format(sku.renewalPrice)} every ${cycleDays} ${cycleDays===1?'day':'days'}</small>`:''}
       </div>
     </div>`;
   }
@@ -1135,7 +1164,8 @@
     const available=linked.map(a=>`<li><span>${esc(a.name)}</span><small class="subtext">${esc(a.code)}</small></li>`).join('');
     modal('商品详情',`
       <div class="panel-head"><div><h3>${esc(sku.name)}</h3><p class="subtext">${esc(current.name)} · ${esc(sku.code)} · ${esc(M.skuTypes[sku.kind])}</p></div></div>
-      <div class="sku-preview"><div><span>实际售价</span><strong>${skuPrice(sku)}</strong></div><div><span>到账权益</span><strong>${skuRights(sku)}</strong></div></div>
+      <div class="sku-preview"><div><span>${sku.kind==='coinSubscription'?'首购与自动续费':'实际售价'}</span><strong>${skuPrice(sku)}</strong></div><div><span>到账权益</span><strong>${skuRights(sku)}</strong></div></div>
+      ${sku.kind==='coinSubscription'?'<p class="hint">同档可重复订阅，每份独立扣款。每份新订阅首期按首购价扣款，首购和续费成功后均发放本期金币。</p>':''}
       <section class="sku-account-section"><h3>可用收款账户</h3>${available?`<ul class="sku-account-summary">${available}</ul>`:'<p class="hint">尚未关联可用账户，可在「配置收款」中添加。</p>'}</section>`,
       `<button class="btn" data-action="close">关闭</button>
         <button class="btn" data-action="edit-sku" data-id="${esc(id)}">编辑信息</button>
@@ -1349,6 +1379,10 @@
     if(el.id==='splitEnabled'||el.dataset.splitGroup){updateSplitForm();return;}
     if(el.id==='linkStatus'){ui.linkStatus=el.value;renderKeep();return;}
     if(['skuSite','skuKind'].includes(el.id)){updateSkuBenefits();return;}
+    if(el.id==='skuRenewalPrice'&&el.dataset.followFirst==='true'&&!el.value){
+      el.value=$('#skuSalesPrice').value;
+      updateSkuPreview();return;
+    }
     if(el.id==='templateSite'&&ui.campaignDraft){
       Object.assign(ui.campaignDraft,{site:el.value,skus:[],recommendedSku:'',dramaScopes:{},audiences:{}});
       ui.templateAudience='default';
@@ -1387,7 +1421,12 @@
     if(el.id==='skuSearch'){ui.search=el.value;renderKeep();return;}
     if(el.id==='linkSearch'){ui.linkSearch=el.value;renderKeep();return;}
     if(el.id==='campaignCatalogSearch'){renderCampaignCatalog();return;}
-    if(el.closest('#skuForm')){updateSkuPreview();return;}
+    if(el.closest('#skuForm')){
+      const renewal=$('#skuRenewalPrice');
+      if(el===renewal)renewal.dataset.followFirst=String(!el.value&&!el.validity.badInput);
+      if(el.id==='skuSalesPrice'&&renewal.dataset.followFirst==='true')renewal.value=el.value;
+      updateSkuPreview();return;
+    }
     if(el.id==='campaignName'){$('#formErrors').innerHTML='';return;}
     if(el.id==='ruleName'){updateRulePreview();return;}
     if(el.id==='channelSearch'){ui.search=el.value;renderKeep();return;}

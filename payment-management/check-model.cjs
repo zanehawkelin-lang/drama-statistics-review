@@ -88,6 +88,55 @@ test('每个已选 PSP 需要明确关联收款账户',()=>{
 const gift = (fields={}) => ({site:'dv',name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200,bonusValidDays:7},...fields});
 const standardTemplate = (skus, fields={}) => ({id:'test-standard',site:'dv',name:'活动模板',version:'V1',sourceId:'',skus,recommendedSku:'',...fields});
 
+test('六站均有独立的金币连续订阅示例，按周期发币',()=>{
+  const d=M.seed();
+  for(const site of d.sites){
+    const [sample]=d.skus.filter(s=>s.site===site.id);
+    assert.equal(M.skuTypes[sample.kind],'金币连续订阅包');
+    assert.equal(sample.type,'subscription');
+    assert.equal(sample.price,4.99);
+    assert.equal(sample.renewalPrice,9.99);
+    assert.deepEqual(sample.benefit,{base:500,bonus:100,bonusValidDays:7,cycleDays:7});
+    assert.ok(M.skuAccounts(d,sample).length>0);
+  }
+  assert.equal(M.get(d.skus,'dv-vip').benefit.memberId,'site-vip');
+  assert.equal(M.get(d.skus,'dv-500').type,'once');
+});
+test('金币续费价默认跟随首购价，并分别校验周期、金额和赠币有效期',()=>{
+  const d=M.seed(),sample=M.get(d.skus,'dv-coin-weekly');
+  const draft={...sample,id:'',renewalPrice:null,benefit:{base:500,bonus:0,cycleDays:30}};
+  const saved=M.checkSkuSave(d,draft);
+  assert.deepEqual(saved.issues,[]);
+  assert.equal(M.get(saved.next.skus,saved.id).renewalPrice,4.99);
+  for(const renewalPrice of [0,-2,9.999,NaN]){
+    assert.ok(M.checkSkuSave(d,{...draft,renewalPrice}).issues.some(i=>i.includes('续费价')));
+  }
+  for(const cycleDays of [null,0,-1,1.5]){
+    assert.ok(M.checkSkuSave(d,{...draft,benefit:{...draft.benefit,cycleDays}}).issues.some(i=>i.includes('扣款周期')));
+  }
+  const invalid={...sample,benefit:{...sample.benefit,bonusValidDays:null}};
+  assert.ok(M.skuFields(d,invalid,{restoring:true}).issues.some(i=>i.includes('赠币有效期')));
+  assert.deepEqual(M.checkSkuSave(d,{...draft,site:'mini'}).issues,[]);
+});
+test('金币订阅沿用续费收款能力，每份新购收首期价并固定当期条款',()=>{
+  const d=M.seed(),sample=M.get(d.skus,'dv-coin-weekly');
+  assert.ok(M.checkSkuPayment(d,sample.id,['latipay'],['latipay-main']).issues.some(i=>i.includes('自动续费')));
+  const panel=standardTemplate([sample.id]);
+  const saved=M.checkTemplateSave(d,panel);
+  assert.deepEqual(saved.issues,[]);
+  assert.ok(M.checkSkuSave(saved.next,{...sample,renewalPrice:12.99}).issues.some(i=>i.includes('复制 SKU')));
+  assert.ok(M.checkSkuSave(saved.next,{...sample,benefit:{...sample.benefit,cycleDays:10}}).issues.some(i=>i.includes('复制 SKU')));
+  const link={...form(),template:panel.id};
+  for(let purchase=0;purchase<2;purchase++){
+    const {order}=M.snapshot(saved.next,link,sample.id,'2026-12-08','银行卡','demo-dv-a');
+    assert.equal(order.amount,4.99);
+    assert.equal(order.renewalPrice,9.99);
+    assert.deepEqual(order.benefit,sample.benefit);
+    saved.next.orders.push(order);
+    saved.next.nextOrder++;
+  }
+});
+
 test('新 SKU 直接保存为商品，价格和到账权益明确', ()=>{
   const result=M.checkSkuSave(M.seed(),gift());
   assert.deepEqual(result.issues,[]);

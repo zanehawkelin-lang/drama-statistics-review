@@ -258,6 +258,35 @@
 .sku-catalog .data-table td {vertical-align:middle}
 .sku-catalog .data-table td .subtext {margin-top:3px}
 .sku-catalog .sku-updated {white-space:nowrap;font-variant-numeric:tabular-nums}
+.sku-status-switch {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:34px;
+  padding:4px 0;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:var(--secondary);
+  font:inherit;
+  font-size:12px;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.sku-status-switch:focus-visible {outline:2px solid var(--primary);outline-offset:3px}
+.sku-switch-track {position:relative;width:34px;height:20px;border-radius:10px;background:#8a94a5}
+.sku-switch-track::after {
+  content:"";
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:#fff;
+}
+.sku-status-switch[aria-checked="true"] .sku-switch-track {background:var(--primary)}
+.sku-status-switch[aria-checked="true"] .sku-switch-track::after {left:17px}
 .sku-original {color:#677387;font-size:11px;font-weight:400;white-space:nowrap}
 .modal.sku-editor-modal {width:760px}
 .sku-editor-modal .sku-input-grid {gap:13px 20px}

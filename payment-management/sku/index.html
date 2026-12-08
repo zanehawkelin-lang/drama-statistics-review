@@ -267,6 +267,35 @@
 .sku-catalog .data-table td {vertical-align:middle}
 .sku-catalog .data-table td .subtext {margin-top:3px}
 .sku-catalog .sku-updated {white-space:nowrap;font-variant-numeric:tabular-nums}
+.sku-status-switch {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:34px;
+  padding:4px 0;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:var(--secondary);
+  font:inherit;
+  font-size:12px;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.sku-status-switch:focus-visible {outline:2px solid var(--primary);outline-offset:3px}
+.sku-switch-track {position:relative;width:34px;height:20px;border-radius:10px;background:#8a94a5}
+.sku-switch-track::after {
+  content:"";
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:#fff;
+}
+.sku-status-switch[aria-checked="true"] .sku-switch-track {background:var(--primary)}
+.sku-status-switch[aria-checked="true"] .sku-switch-track::after {left:17px}
 .sku-original {color:#677387;font-size:11px;font-weight:400;white-space:nowrap}
 .modal.sku-editor-modal {width:760px}
 .sku-editor-modal .sku-input-grid {gap:13px 20px}
@@ -2040,6 +2069,12 @@
     return `${esc(sku.rights)} <span class="subtext">含赠送 ${bonus.toLocaleString('en-US')} 金币${validity}</span>`;
   }
   function skuStatusTag(sku){return sku.enabled?tag('已启用','success'):tag('已停用');}
+  function skuStatusSwitch(sku){
+    return `<button class="sku-status-switch" type="button" role="switch" data-action="toggle-sku"
+      id="sku-status-${esc(sku.id)}" data-id="${esc(sku.id)}" aria-checked="${sku.enabled}" aria-label="${esc(sku.name)} 启用状态">
+      <span class="sku-switch-track" aria-hidden="true"></span><span aria-hidden="true">${sku.enabled?'已启用':'已停用'}</span>
+    </button>`;
+  }
   function renderProducts(){
     const actions='<button type="button" class="btn btn-primary" data-action="new-sku">＋ 新建 SKU</button>';
     const query=ui.search.trim().toLowerCase();
@@ -2058,7 +2093,7 @@
         <td>${esc(M.skuTypes[s.kind])}</td>
         <td>${tag(M.skuTradeTypes[s.type],s.type==='subscription'?'primary':'info')}</td>
         <td><strong>${skuPrice(s)}</strong><div class="subtext">${skuRights(s)}</div></td>
-        <td>${skuStatusTag(s)}</td>
+        <td>${skuStatusSwitch(s)}</td>
         <td class="sku-updated">${esc(s.updated||'—')}</td>
         <td><div class="actions">
           <button class="btn-link" data-action="sku-detail" data-id="${esc(s.id)}">详情</button>
@@ -2106,14 +2141,13 @@
     const locked=isEdit&&M.skuTermsLocked(data,original);
     const draft=original?{...M.copy(original),id:isEdit?id:'',name:copy?original.name.slice(0,55)+' · 副本':original.name}:
       {id:'',kind:'coins',type:'once',enabled:true,name:'',price:'',originalPrice:null,benefit:{}};
-    ui.skuEditor={id:draft.id,locked};
+    ui.skuEditor={id:draft.id,locked,enabled:draft.enabled};
     modal(isEdit?'编辑商品信息':copy?'复制为新 SKU':'新建 SKU',`
       <form id="skuForm" novalidate>
         <div class="form-grid sku-input-grid">
-          <div class="field"><label class="required" for="skuName">商品名称</label><input id="skuName" value="${esc(draft.name)}" maxlength="60" placeholder="例如 1,200 金币"></div>
+          <div class="field full"><label class="required" for="skuName">商品名称</label><input id="skuName" value="${esc(draft.name)}" maxlength="60" placeholder="例如 1,200 金币"></div>
           <div class="field"><label class="required" for="skuKind">商品类型</label><select id="skuKind"${locked?' disabled':''}>${Object.entries(M.skuTypes).map(([key,label])=>opt(key,label,draft.kind)).join('')}</select></div>
           <div class="field"><label class="required" for="skuTradeType">交易类型</label><select id="skuTradeType"${locked||draft.kind==='drama'?' disabled':''}>${Object.entries(M.skuTradeTypes).map(([key,label])=>opt(key,label,draft.type)).join('')}</select></div>
-          <div class="field"><label for="skuEnabled">启用状态</label><select id="skuEnabled">${opt('true','启用',String(draft.enabled))}${opt('false','停用',String(draft.enabled))}</select></div>
         </div>
         <section class="sku-form-section" aria-labelledby="skuPriceHeading">
           <h3 id="skuPriceHeading">售价与发放权益</h3>
@@ -2155,7 +2189,7 @@
         unit:$('#skuMemberUnit')?.value||'day'
       };
     }
-    return {id:ui.skuEditor.id,name:$('#skuName').value,kind,type,enabled:$('#skuEnabled').value==='true',benefit,
+    return {id:ui.skuEditor.id,name:$('#skuName').value,kind,type,enabled:ui.skuEditor.enabled,benefit,
       price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value),
       ...(type==='subscription'?{renewalPrice:renewal.validity.badInput?NaN:renewal.value===''?null:renewal.valueAsNumber}:{})};
   }
@@ -2233,6 +2267,19 @@
       ${sku.kind==='coins'&&sku.type==='subscription'?'<p class="hint list-gap">同档可重复订阅，每份独立扣款。首购和续费成功后均发放本期金币。</p>':''}`,
       `<button class="btn" data-action="close">关闭</button>
         <button class="btn" data-action="edit-sku" data-id="${esc(id)}">编辑信息</button>`,true);
+  }
+
+  function toggleSku(id){
+    if(ui.page!=='products')return;
+    const sku=M.get(data.skus,id);
+    if(!sku)return;
+    const enabled=!sku.enabled;
+    const result=M.checkSkuSave(data,{...sku,enabled},now());
+    if(result.issues.length){
+      modal(enabled?'暂不能启用商品':'暂不能停用商品',problems(result.issues));
+      return;
+    }
+    apply(result.next,enabled?'商品已启用。':'商品已停用。');
   }
 
   function renderTemplates(){
@@ -2333,6 +2380,7 @@
     if(name==='save-site-methods'){if(ui.site!==ui.methodsSite)return;const out=M.checkSiteMethods(data,ui.site,ui.methodsAccount,checkedValues('siteMethods'));if(out.issues.length){modalError(out.issues);return;}apply(out.next,'已保存 '+site(ui.site).name+' 的支付方式。');return;}
     if(name==='new-sku'){openSkuEditor();return;}
     if(name==='sku-detail'){showSku(id);return;}
+    if(name==='toggle-sku'){toggleSku(id);return;}
     if(name==='copy-sku'||name==='edit-sku'){openSkuEditor(id,name==='copy-sku');return;}
     if(name==='new-standard-template'){newStandardTemplate();return;}
     if(name==='edit-template'){editTemplate(id);return;}

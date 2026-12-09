@@ -39,30 +39,47 @@ const products=[
  ['seriesPromo','单本解锁产品','$9.99 = 解锁单本短剧全章','','🔥 Most Popular']];
 const catalog=new Map(products.map(p=>[p[0],p]));
 const clone=x=>JSON.parse(JSON.stringify(x));
-const audienceNames={general:'通用面板',unpaid:'未付费用户',paid:'已付费用户'};
+const audienceNames={unpaid:'未付费用户',paid:'已付费用户'};
 function items(ids){return ids.map(id=>({id,label:catalog.get(id)[4],scope:id==='series'?'其余剧目':id==='seriesPromo'?'当前链接剧目':'全部剧目'}))}
-const standard={name:'标准会员模板',panels:{general:items(['week','month','quarter','year','series']),paid:items(['week','month','quarter','year','series'])}};
-const templates={standard,weekly:{name:'周会员推广模板',panels:{general:items(['week','month','series'])}},single:{name:'单剧解锁模板',panels:{general:items(['seriesPromo','week'])}}};
+function template(name, ids){
+ return {name, panels:{unpaid:items(ids), paid:items(ids)}};
+}
+const standard=template('标准会员模板',['week','month','quarter','year','series']);
+const templates={
+ standard,
+ weekly:template('周会员推广模板',['week','month','series']),
+ single:template('单剧解锁模板',['seriesPromo','week'])
+};
 const keyPrefix='jd-h5:promotion-panel-v2:';
 let activeLink,draft,audience,editing,choiceKind,timer;
-function stored(id){try{const x=JSON.parse(localStorage.getItem(keyPrefix+id));if(x&&x.panels&&Array.isArray(x.panels.general))return x;}catch{}return {...clone(standard),name:'当前链接配置'};}
+function stored(id){
+ try{
+  const saved=JSON.parse(localStorage.getItem(keyPrefix+id));
+  if(saved?.panels){
+   const {general,unpaid,paid}=saved.panels;
+   const unpaidRows=unpaid??general, paidRows=paid??general;
+   if(Array.isArray(unpaidRows)&&Array.isArray(paidRows)){
+    return {...saved,panels:{unpaid:clone(unpaidRows),paid:clone(paidRows)}};
+   }
+  }
+ }catch{}
+ return {...clone(standard),name:'当前链接配置'};
+}
 function renderLinks(){const rows=links.filter(l=>l[1].toLowerCase().includes($('nameFilter').value.trim().toLowerCase())&&l[2].toLowerCase().includes($('dramaFilter').value.trim().toLowerCase()));
  $('links').innerHTML=rows.map(([id,name,drama])=>`<tr><td class="center">${id}</td><td class="name">${esc(name)}</td><td>facebook · referral_link_id=${id}</td><td>英语（en）</td><td>跳转页面：播放页<br>跳转短剧：${esc(drama)} · 第 1 集</td><td><button class="tiny" data-open="${id}">查看面板</button></td><td class="status">● 投放中</td></tr>`).join('')||'<tr><td colspan="7" class="center">暂无匹配的推广链接</td></tr>';
  $('count').textContent='共 '+rows.length+' 条';}
 function openPanel(id){activeLink=links.find(l=>l[0]===id);if(!activeLink)return;draft=stored(id);audience='paid';editing=false;$('linkTitle').textContent=activeLink[1]+'　（'+id+'）';render();$('panel').showModal();}
 function options(first){return '<option value="">'+esc(first)+'</option>'+Object.entries(templates).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join('');}
 function selectTemplate(key,copy){if(!templates[key])return;draft=clone(templates[key]);editing=copy;if(copy)draft.name+=' · 链接副本';render();}
-function panelItems(){return draft.panels[audience]??draft.panels.general}
-function writable(){return draft.panels[audience]??=(clone(draft.panels.general))}
+function panelItems(){return draft.panels[audience]}
 function render(){
  $('activeTpl').innerHTML=options(draft.name);$('importer').innerHTML=options('请选择导入模板');
  $('audiences').innerHTML=Object.entries(audienceNames).map(([k,v])=>`<button class="${audience===k?'on':''}" aria-pressed="${audience===k}" data-aud="${k}">${v}</button>`).join('');
- const inherited=!draft.panels[audience];const rows=panelItems();
- const hint=inherited?'<p class="hint">此人群沿用通用面板。</p>':'';
- $('contents').innerHTML=hint+(editing?editor(rows):`<table class="details"><thead><tr><th>产品类型</th><th>充值产品</th><th>产品标签</th><th>展示范围</th></tr></thead><tbody>${rows.map(x=>{
- const p=catalog.get(x.id);return `<tr><td>${p[1]}</td><td class="offer"><b>${p[2]}</b>${p[3]?'<div class="sub">原价: '+p[3]+'</div>':''}</td><td>${esc(x.label)||'—'}</td><td>${esc(x.scope)}</td></tr>`}).join('')}</tbody></table>`);
+ const rows=panelItems();
+ $('contents').innerHTML=editing?editor(rows):`<table class="details"><thead><tr><th>产品类型</th><th>充值产品</th><th>产品标签</th><th>展示范围</th></tr></thead><tbody>${rows.map(x=>{
+ const p=catalog.get(x.id);return `<tr><td>${p[1]}</td><td class="offer"><b>${p[2]}</b>${p[3]?'<div class="sub">原价: '+p[3]+'</div>':''}</td><td>${esc(x.label)||'—'}</td><td>${esc(x.scope)}</td></tr>`}).join('')}</tbody></table>`;
  $('note').textContent='保存后仅应用到当前链接';}
-function editor(rows){return `<div class="editbar"><b>${audienceNames[audience]}</b>${audience!=='general'&&draft.panels[audience]?'<button class="textbtn" data-do="inherit">沿用通用面板</button>':''}<button class="textbtn" data-do="add">＋ 添加产品</button></div><ul class="editlist">${rows.map((x,i)=>{
+function editor(rows){return `<div class="editbar"><b>${audienceNames[audience]}</b><button class="textbtn" data-do="add">＋ 添加产品</button></div><ul class="editlist">${rows.map((x,i)=>{
  const p=catalog.get(x.id);return `<li><div class="product"><b>${p[2]}</b><div class="sub">${p[1]}</div></div><input aria-label="产品标签" maxlength="60" data-label="${i}" value="${esc(x.label)}" placeholder="产品标签">${p[1]==='单本解锁产品'?`<select aria-label="展示范围" data-scope="${i}">${['其余剧目','当前链接剧目'].map(v=>`<option ${v===x.scope?'selected':''}>${v}</option>`).join('')}</select>`:''}
  <button aria-label="上移" data-move="-1" data-i="${i}" ${i===0?'disabled':''}>↑</button><button aria-label="下移" data-move="1" data-i="${i}" ${i===rows.length-1?'disabled':''}>↓</button><button data-remove="${i}">移除</button></li>`}).join('')}</ul>`;}
 function choose(kind){choiceKind=kind;const add=kind==='add';$('chooseTitle').textContent=add?'添加充值产品':'选择充值模板';
@@ -75,12 +92,12 @@ function save(){
  $('panel').close();$('toast').textContent='已保存 '+activeLink[0]+' 号链接的充值配置';$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true},2300);}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.open){openPanel(+d.open);return}if(d.aud){audience=d.aud;render();return}
- if(d.choice){$('chooser').close();if(choiceKind==='add'){writable().push(items([d.choice])[0]);render()}else selectTemplate(d.choice,false);return}
- if(d.remove!==undefined){writable().splice(+d.remove,1);render();return}
- if(d.move){const list=writable(),i=+d.i,j=i+ +d.move;if(j>=0&&j<list.length)[list[i],list[j]]=[list[j],list[i]];render();return}
- switch(d.do){case 'pick':choose('pick');break;case 'add':choose('add');break;case 'dismiss':$('chooser').close();break;case 'close':$('panel').close();break;case 'save':save();break;case 'inherit':delete draft.panels[audience];render();break;case 'copy':if(!editing){editing=true;draft.name='当前链接配置 · 副本';render()}break;}});
-document.addEventListener('input',e=>{if(e.target.dataset.label!==undefined)writable()[+e.target.dataset.label].label=e.target.value;});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='activeTpl'||t.id==='importer')selectTemplate(t.value,t.id==='importer');if(t.dataset.scope!==undefined)writable()[+t.dataset.scope].scope=t.value;});
+ if(d.choice){$('chooser').close();if(choiceKind==='add'){panelItems().push(items([d.choice])[0]);render()}else selectTemplate(d.choice,false);return}
+ if(d.remove!==undefined){panelItems().splice(+d.remove,1);render();return}
+ if(d.move){const list=panelItems(),i=+d.i,j=i+ +d.move;if(j>=0&&j<list.length)[list[i],list[j]]=[list[j],list[i]];render();return}
+ switch(d.do){case 'pick':choose('pick');break;case 'add':choose('add');break;case 'dismiss':$('chooser').close();break;case 'close':$('panel').close();break;case 'save':save();break;case 'copy':if(!editing){editing=true;draft.name='当前链接配置 · 副本';render()}break;}});
+document.addEventListener('input',e=>{if(e.target.dataset.label!==undefined)panelItems()[+e.target.dataset.label].label=e.target.value;});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='activeTpl'||t.id==='importer')selectTemplate(t.value,t.id==='importer');if(t.dataset.scope!==undefined)panelItems()[+t.dataset.scope].scope=t.value;});
 $('search').onsubmit=e=>{e.preventDefault();renderLinks()};$('search').onreset=()=>setTimeout(renderLinks);
 renderLinks();openPanel(650);
 </script></body></html>

@@ -204,6 +204,7 @@
       const f=entryDraft,p=P.sitePlan(book(),f.site);
       if(f.site&&!p){close();toast('请先为站点分配支付方案。',true);return;}
       const expanded=$('#mp-entry-scope')?.open;
+      const previouslyResolved=Boolean(f.resolvedProvider);
       const chooseMethod=methodFilter==='all';
       const select=(key,label,options)=>{
         const id='mp-entry-'+key,value=f[key];
@@ -247,7 +248,11 @@
             siteName(f.site)+' 的 '+methodName+' 在正式环境暂无可用的测试 PSP。';
         }
       }
-      const scopeFields=fields?`<details class="mp-entry-scope" id="mp-entry-scope" ${expanded||!f.resolvedProvider?'open':''}>
+      const needsDate=f.limited&&!$('#mp-entry-until')?.validity.valid;
+      const showScope=!f.resolvedProvider||needsDate||(expanded&&previouslyResolved);
+      // The modal restores the focused field by ID when it rebuilds.
+      if(expanded&&!showScope)$('#mp-entry-uids').focus({preventScroll:true});
+      const scopeFields=fields?`<details class="mp-entry-scope" id="mp-entry-scope" ${showScope?'open':''}>
         <summary>测试范围 <span id="mp-entry-summary"></span></summary><div class="form-grid">${fields}</div></details>`:'';
       modal('添加测试用户',`<div class="field"><label class="required" for="mp-entry-uids">本站用户 UID</label>
         <textarea id="mp-entry-uids"${f.resolvedProvider?' autofocus':''} required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>

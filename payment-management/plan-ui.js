@@ -16,8 +16,8 @@
     const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
     const tabNames={plans:'支付方案',list:'测试白名单'};
     let tab='plans',methodFilter='all',relatedSites=[],draft=null,entryDraft=null,step=1,selected='card',revision=0;
-    let coverageState='ready',savingAssignment=false,lastEntryScope=null;
-    function init(){tab='plans';methodFilter='all';relatedSites=[];draft=entryDraft=lastEntryScope=null;}
+    let coverageState='ready',savingAssignment=false;
+    function init(){tab='plans';methodFilter='all';relatedSites=[];draft=entryDraft=null;}
     function changeTab(next){tab=next;relatedSites=[];methodFilter='all';refresh();}
     function clearRelatedSites(){
       const active=relatedSites.length>0;
@@ -197,7 +197,7 @@
       if(!entrySites().length){toast('请先为站点分配支付方案。',true);return;}
       const site=scope()==='all'?'':scope();
       const method=methodFilter==='all'?'':methodFilter;
-      entryDraft={site,method,provider:'',resolvedProvider:'',until:'',uids:''};
+      entryDraft={site,method,provider:'',resolvedProvider:'',limited:false,until:'',uids:''};
       revision=book().revision;entryEditor();
     }
     function entryEditor(){
@@ -229,13 +229,16 @@
       f.resolvedProvider=resolveTestProvider(opts,f.provider);
       f.provider=opts.length>1?f.resolvedProvider:'';
       if(opts.length){
-        const last=lastEntryScope;
-        if(!f.plan&&last?.site===f.site&&last.plan===p.id&&last.method===f.method){
-          f.until=last.until;
-        }
         f.plan=p.id;
         if(opts.length>1)fields+=select('provider','测试 PSP',opts.map(id=>opt(id,provider(id),f.provider)).join(''));
-        fields+=`<div class="field"><label for="mp-entry-until">有效至（含当天）</label><input type="date" id="mp-entry-until" min="${today()}" value="${esc(f.until)}"></div>`;
+        fields+=`<div class="field"><span class="field-label" id="mp-validity-label">有效期</span>
+          <div class="radio-row" role="radiogroup" aria-labelledby="mp-validity-label">
+            <label class="radio-option"><input id="mp-validity-permanent" type="radio" name="mp-validity" value="permanent"${f.limited?'':' checked'}>长期有效</label>
+            <label class="radio-option"><input id="mp-validity-limited" type="radio" name="mp-validity" value="limited"${f.limited?' checked':''}>指定截止日期</label>
+          </div>
+          ${f.limited?`<label class="required" for="mp-entry-until">截止日期（含当天）</label>
+            <input type="date" id="mp-entry-until" required min="${today()}" max="9999-12-31" value="${esc(f.until)}" aria-describedby="mp-date-error">
+            <span id="mp-date-error" class="field-error" role="status" hidden>请选择今天或之后的日期。</span>`:''}</div>`;
       }else{
         f.plan='';
         if(p&&!chooseMethod){
@@ -244,27 +247,46 @@
             siteName(f.site)+' 的 '+methodName+' 在正式环境暂无可用的测试 PSP。';
         }
       }
-      const target=f.method==='paypal'&&f.resolvedProvider?'PayPal 专用通道':
-        [P.methodOf(f.method)?.label,f.resolvedProvider&&provider(f.resolvedProvider)].filter(Boolean).join(' → ');
-      const summary=[siteName(f.site),target,f.resolvedProvider&&f.until&&'至 '+f.until].filter(Boolean).join(' · ');
       const scopeFields=fields?`<details class="mp-entry-scope" id="mp-entry-scope" ${expanded||!f.resolvedProvider?'open':''}>
-        <summary>测试范围${summary?` <span>${esc(summary)}</span>`:''}</summary><div class="form-grid">${fields}</div></details>`:'';
+        <summary>测试范围 <span id="mp-entry-summary"></span></summary><div class="form-grid">${fields}</div></details>`:'';
       modal('添加测试用户',`<div class="field"><label class="required" for="mp-entry-uids">本站用户 UID</label>
         <textarea id="mp-entry-uids"${f.resolvedProvider?' autofocus':''} required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>
         ${scopeFields}
         ${issue?problems([issue]):''}
         <div id="mp-entry-errors" aria-live="polite"></div>`,button('取消','close','','btn')+button('添加到白名单','save-entry','id="mp-save-entry"','btn btn-primary'));
-      $('#mp-save-entry').disabled=!f.resolvedProvider||!f.uids.trim();
+      updateEntryState();
+    }
+    function updateEntryState(){
+      const f=entryDraft,summary=$('#mp-entry-summary'),date=$('#mp-entry-until');
+      if(summary){
+        const target=f.method==='paypal'&&f.resolvedProvider?'PayPal 专用通道':
+          [P.methodOf(f.method)?.label,f.resolvedProvider&&provider(f.resolvedProvider)].filter(Boolean).join(' → ');
+        const validity=f.limited?(f.until?'至 '+f.until:'待选截止日期'):'长期有效';
+        summary.textContent=[siteName(f.site),target,f.plan&&validity].filter(Boolean).join(' · ');
+        summary.hidden=!summary.textContent;
+      }
+      if(date)date.min=today();
+      const validDate=!f.limited||Boolean(date&&f.until&&date.validity.valid);
+      if(date){
+        const invalid=Boolean(f.until&&!validDate);
+        date.setAttribute('aria-invalid',String(invalid));
+        $('#mp-date-error').hidden=!invalid;
+      }
+      const ready=Boolean(f.resolvedProvider&&f.uids.trim()&&validDate);
+      $('#mp-save-entry').disabled=!ready;
+      return ready;
     }
     function saveEntry(){
-      const {uids,resolvedProvider,...values}=entryDraft;
+      if(!updateEntryState())return;
+      const {uids,resolvedProvider,limited,...values}=entryDraft;
+      values.until=limited?values.until:'';
       values.provider=resolveTestProvider(entryProviders(values.site,values.method),values.provider);
       if(!values.provider||values.provider!==resolvedProvider){
         entryEditor();toast('可用测试 PSP 已更新，请确认测试范围后再保存。',true);return;
       }
       const result=P.addEntries(data(),book(),values,uids.split(/[\n,，]+/),today(),makeId);
       if(result.issues.length){$('#mp-entry-errors').innerHTML=problems(result.issues);return;}
-      if(commit(result.next,revision)){lastEntryScope=values;tab='list';close();refresh();toast('测试用户已添加。');}
+      if(commit(result.next,revision)){tab='list';close();refresh();toast('测试用户已添加。');}
     }
     function action(b){
       const a=b.dataset.planAction,id=b.dataset.id,plan=b.dataset.plan,m=b.dataset.method;
@@ -304,11 +326,17 @@
     }
     function change(el){
       if(el.id==='mp-method-filter'){methodFilter=el.value;refresh();return;}
+      if(el.name==='mp-validity'&&entryDraft){
+        entryDraft.limited=el.value==='limited';
+        if(!entryDraft.limited)entryDraft.until='';
+        entryEditor();return;
+      }
+      if(el.id==='mp-entry-uids'||el.id==='mp-entry-until'){input(el);return;}
       if(el.id.startsWith('mp-entry-')&&entryDraft){
         const key=el.id.slice(9);
         if((key==='site'||key==='method')&&entryDraft[key]!==el.value)entryDraft.provider='';
         entryDraft[key]=el.value;
-        if(key!=='uids')entryEditor();
+        entryEditor();
         return;
       }
       if(!draft)return;
@@ -327,12 +355,11 @@
     function input(el){
       if(el.id==='mp-name'){draft.name=el.value;validateEditor();}
       if(el.dataset.weightRate!==undefined){draft.methods[selected].weights[Number(el.dataset.weightRate)].percent=el.valueAsNumber;validateEditor();}
-      if(el.id==='mp-entry-uids'){
-        entryDraft.uids=el.value;
-        $('#mp-save-entry').disabled=!entryDraft.resolvedProvider||!el.value.trim();
+      if(el.id==='mp-entry-uids'||el.id==='mp-entry-until'){
+        entryDraft[el.id.slice(9)]=el.value;
         $('#mp-entry-errors').textContent='';
+        updateEntryState();
       }
-      if(el.id==='mp-entry-until')entryDraft.until=el.value;
     }
     return {page,action,change,input,init,clearRelatedSites};
   };

@@ -11,6 +11,7 @@
   const environments={sandbox:'沙箱',live:'正式环境'};
   const copy=value=>JSON.parse(JSON.stringify(value));
   const sitePlan=(book,site)=>book.plans.find(p=>p.sites.includes(site));
+  const liveEntries=book=>book.entries.filter(entry=>entry.env==='live');
   const methodOf=id=>methods.find(m=>m.id===id||m.cap===id||m.label===id);
   const initialCoverage=typeof module==='object'&&module.exports?require('./site-capabilities.js'):root.DramaVideoSiteCapabilities;
   let currentCoverage;
@@ -18,6 +19,7 @@
     if(!Number.isSafeInteger(snapshot?.revision)||snapshot.revision<1||snapshot.revision<(currentCoverage?.revision||0))return false;
     for(const env of Object.keys(environments)){
       const matrix=snapshot.environments?.[env];
+      if(env==='sandbox'&&matrix===undefined)continue;
       for(const id of Object.keys(providers)){
         const grants=matrix?.[id];
         if(!grants||typeof grants!=='object'||Array.isArray(grants))return false;
@@ -36,6 +38,7 @@
   }
   function account(data,id,environment='live',pinned=''){
     if(!Object.hasOwn(providers,id)||!Object.hasOwn(environments,environment))return;
+    if(!currentCoverage?.environments[environment])return;
     const configured=data.channels.find(c=>c.provider===providers[id]);
     let result,isMain=true;
     if(configured){
@@ -90,8 +93,8 @@
     Object.assign(cards,{id:'cards',sites:['mini','prutora'],revision:1});
     cards.methods.apple.status=cards.methods.google.status='off';
     return {version:1,revision:1,plans:[standard,wallet,cards],entries:[
-      {id:'sample-card',plan:'standard',site:'dv',env:'sandbox',method:'card',uid:'QA-1001',provider:'antom',until:''},
-      {id:'sample-paypal',plan:'standard',site:'dv',env:'sandbox',method:'paypal',uid:'QA-1001',provider:'paypal',until:''}
+      {id:'sample-live-card',plan:'standard',site:'dv',env:'live',method:'card',uid:'QA-LIVE-1001',provider:'antom',until:''},
+      {id:'sample-live-paypal',plan:'standard',site:'dv',env:'live',method:'paypal',uid:'QA-LIVE-1001',provider:'paypal',until:''}
     ]};
   }
   function migrate(data,legacy){
@@ -170,23 +173,24 @@
       other.sites=other.sites.filter(id=>!p.sites.includes(id));other.revision++;
     }
     if(old)next.plans[next.plans.indexOf(old)]=p;else next.plans.push(p);
-    next.entries=next.entries.filter(entry=>retained(next,entry));next.revision++;
+    next.entries=next.entries.filter(entry=>entry.env!=='live'||retained(next,entry));next.revision++;
     return {next,issues:[]};
   }
   function addEntries(data,book,values,uids,today,makeId){
+    if(values.env!==undefined&&values.env!=='live')return {issues:['测试白名单仅用于正式环境']};
     const issues=[],p=sitePlan(book,values.site),m=methodOf(values.method);
     if(!p||p.id!==values.plan)issues.push('请选择已分配该方案的站点');
     if(!m||!p||p.methods[m.id].status==='off')issues.push('请先在方案中开放这个支付方式');
-    if(!Object.hasOwn(environments,values.env)||!supports(data,values.provider,m?.id,values.site,null,values.env))issues.push('所选 PSP 尚未在本站开通此支付方式');
+    if(!supports(data,values.provider,m?.id,values.site))issues.push('所选 PSP 尚未在本站正式环境开通此支付方式');
     const unique=[...new Set(uids.map(id=>id.trim()).filter(Boolean))];
     if(!unique.length||unique.some(uid=>uid.length>80||/\s/.test(uid)))issues.push('请填写本站用户 UID，每行一个，最多 80 个字符');
     if(values.until&&(!/^\d{4}-\d{2}-\d{2}$/.test(values.until)||values.until<today))issues.push('有效期须为今天或之后');
-    const conflict=book.entries.find(e=>e.site===values.site&&e.env===values.env&&e.method===values.method&&unique.includes(e.uid)&&(!e.until||e.until>=today));
+    const conflict=liveEntries(book).find(e=>e.site===values.site&&e.method===values.method&&unique.includes(e.uid)&&(!e.until||e.until>=today));
     if(conflict)issues.push('UID '+conflict.uid+' 已绑定 '+providers[conflict.provider]+'，请先移除原记录');
     if(issues.length)return {issues};
     const next=copy(book);
-    next.entries=next.entries.filter(e=>!(e.site===values.site&&e.env===values.env&&e.method===values.method&&unique.includes(e.uid)));
-    for(const uid of unique)next.entries.unshift({...values,uid,id:makeId()});
+    next.entries=next.entries.filter(e=>!(e.site===values.site&&e.env==='live'&&e.method===values.method&&unique.includes(e.uid)));
+    for(const uid of unique)next.entries.unshift({...values,env:'live',uid,id:makeId()});
     next.revision++;
     return {issues:[],next};
   }
@@ -194,6 +198,13 @@
     let hash=2166136261;
     for(const char of site+'|'+method+'|'+id)hash=Math.imul(hash^char.charCodeAt(0),16777619);
     return (hash>>>0)%100;
+  }
+  function activeTestEntry(book,site,uid,today,method){
+    if(!uid)return;
+    const plan=sitePlan(book,site);
+    if(!plan)return;
+    return liveEntries(book).find(e=>e.site===site&&e.plan===plan.id&&e.uid===uid&&
+      (!method||e.method===method)&&['test','public'].includes(plan.methods[e.method]?.status)&&(!e.until||e.until>=today));
   }
   function route(data,link,methodId,sku,user,env,orderId,today){
     const m=methodOf(methodId),book=data.paymentBook,p=sitePlan(book,link.site);
@@ -208,7 +219,7 @@
       if(link.providerOnly&&provider!==r.provider&&!(r.split&&r.weights.some(g=>g.provider===provider&&g.percent>0)))return null;
       source='link';
     }else{
-      const match=user&&book.entries.find(e=>e.plan===p.id&&e.site===link.site&&e.method===m.id&&e.env===env&&e.uid===user&&(!e.until||e.until>=today));
+      const match=env==='live'&&activeTestEntry(book,link.site,user,today,m.id);
       if(match){provider=match.provider;source='whitelist';}
       else if(r.status==='test')return null;
       else if(r.split&&sku.type==='once'){
@@ -245,6 +256,6 @@
     }
     return value.entries.every(e=>e&&typeof e.id==='string'&&typeof e.uid==='string'&&typeof e.until==='string'&&ids.has(e.plan)&&methodOf(e.method)&&Object.hasOwn(environments,e.env)&&Object.hasOwn(providers,e.provider));
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,useSiteCoverage};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);

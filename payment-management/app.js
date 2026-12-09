@@ -692,7 +692,7 @@
   function showLink(id){
     const link=M.get(data.links,id);
     if(!link)return;
-    refreshBook();activeCheckout={link};
+    refreshBook();activeCheckout={link,previewEnv:'live'};
     const dramas=M.siteDramas(data,link.site);
     const users=opt('','访客','')+M.demoUsers(link.site).map(v=>opt(v.id,v.name,'')).join('')+opt('custom','输入本站用户 UID','');
     const picker=(id,label,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options}</select></div>`;
@@ -711,9 +711,16 @@
     syncSiteCoverage().then(ok=>{if(ok&&panel.isConnected&&!activeCheckout?.submitting)updatePurchasePanel();});
   }
   function checkoutUid(){return $('#purchaseUser').value==='custom'?$('#purchaseUid').value.trim():$('#purchaseUser').value;}
+  function checkoutEnvironment(link,uid,day){
+    const tester=link.mode!=='specific'&&Plans.activeTestEntry(data.paymentBook,link.site,uid,day);
+    const select=$('#purchaseEnv');
+    select.disabled=!!tester;
+    select.value=tester?'live':activeCheckout.previewEnv;
+    return select.value;
+  }
   function updatePurchasePanel(){
     if(!activeCheckout||!$('#purchaseSku'))return;
-    const {link}=activeCheckout,uid=checkoutUid(),env=$('#purchaseEnv').value;
+    const {link}=activeCheckout,uid=checkoutUid(),day=now().slice(0,10),env=checkoutEnvironment(link,uid,day);
     const audience=M.paymentAudience(data,link.site,uid),{key,panel}=M.templatePanel(template(link.template),audience);
     const drama=$('#purchaseDrama')?.value||M.siteDramas(data,link.site)[0]?.id;
     const skus=M.panelSkuIdsForDrama(data,panel,link.site,drama).map(id=>M.get(data.skus,id));
@@ -721,7 +728,7 @@
     const sku=skus.find(s=>s.id===skuSelect.value)||skus[0];
     skuSelect.innerHTML=skus.map(s=>opt(s.id,s.name+' · '+price(s),sku?.id)).join('')||opt('','暂无可用商品','');
     skuSelect.disabled=!sku;
-    const methods=Plans.available(data,link,sku,uid,env,now().slice(0,10));
+    const methods=Plans.available(data,link,sku,uid,env,day);
     const chosen=methods.find(m=>m.id===methodSelect.value)||methods[0];
     methodSelect.innerHTML=methods.map(m=>opt(m.id,m.label,chosen?.id)).join('')||opt('','暂无可用支付方式','');
     methodSelect.disabled=!methods.length;
@@ -752,6 +759,9 @@
     if(data.orders.length>=30){toast('此浏览器最多可保存 30 笔演示订单。',true);return;}
     const uid=checkoutUid(),sku=$('#purchaseSku').value,method=$('#purchaseMethod').value,env=$('#purchaseEnv').value;
     if($('#purchaseUser').value==='custom'&&(!uid||/\s/.test(uid))){$('#purchaseResult').innerHTML=problems(['请填写有效的本站用户 UID']);return;}
+    if(checkoutEnvironment(current,uid,now().slice(0,10))!==env){
+      updatePurchasePanel();$('#purchaseResult').innerHTML=problems(['测试用户授权已变更，请确认当前环境后再演示付款']);return;
+    }
     const result=M.snapshot(data,{...current,episode:current.episode||'1'},sku,now(),method,uid,$('#purchaseDrama')?.value,env);
     if(result.issues){$('#purchaseResult').innerHTML=problems(result.issues);updatePurchasePanel();return;}
     const order=result.order;
@@ -1205,6 +1215,7 @@
     if(el.id==='campaignPreviewDrama'){updateCampaignPreview();return;}
     if(el.id==='purchaseLogScope'){ui.orderScope=el.value;render();return;}
     if(['purchaseUser','purchaseDrama','purchaseEnv','purchaseSku','purchaseMethod'].includes(el.id)){
+      if(el.id==='purchaseEnv')activeCheckout.previewEnv=el.value;
       updatePurchasePanel();$('#purchaseResult').innerHTML='';return;
     }
     if(el.id==='linkTemplate'){setLinkTemplate(el.value);renderKeep();return;}

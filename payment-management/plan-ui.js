@@ -60,7 +60,8 @@
         <td>${button('查看','receipt','data-id="'+esc(o.id)+'"')} ${o.refunded?'':button('演示退款','refund','data-id="'+esc(o.id)+'"')}</td></tr>`))}</section>`;
     }
     function page(){
-      const actions=button('重置','reset','','btn')+(tab==='plans'?button('＋ 新建支付方案','new','','btn btn-primary'):tab==='list'?button('＋ 添加测试用户','add-entry','','btn btn-primary'):'');
+      const actions=tab==='plans'?button('＋ 新建支付方案','new','','btn btn-primary'):
+        tab==='list'?button('＋ 添加测试用户','add-entry','','btn btn-primary'):'';
       return heading('支付管理','',actions)+`<nav class="payment-tabs mp-tabs" aria-label="支付管理视图">${Object.entries(tabNames).map(([id,name])=>`<button type="button" data-plan-action="tab" data-tab="${id}" class="${tab===id?'active':''}" aria-current="${tab===id?'page':'false'}">${name}</button>`).join('')}</nav>`+({plans:plansPage,list:listPage,records:recordsPage})[tab]();
     }
     function details(id){
@@ -217,7 +218,6 @@
       const a=b.dataset.planAction,id=b.dataset.id,plan=b.dataset.plan,m=b.dataset.method;
       switch(a){
         case 'tab':changeTab(b.dataset.tab);break;
-        case 'reset':ctx.reset();break;
         case 'close':close();break;
         case 'detail':details(plan);break;
         case 'new':case 'edit':case 'copy':case 'assign':edit(plan,a,m);break;

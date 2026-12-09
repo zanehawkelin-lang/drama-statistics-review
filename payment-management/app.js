@@ -39,7 +39,7 @@
   const capabilityScript=document.querySelector('script[src^="site-capabilities.js"]');
   const hostedSku=/^https?:$/.test(location.protocol)&&skuEntry;
   const coverageSource=capabilityScript?.src||(hostedSku?new URL('../site-capabilities.js',location.href).href:'');
-  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,reset,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
+  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
   function syncSiteCoverage(){
     if(!coverageSource)return Promise.resolve(Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
     if(coverageRequest)return coverageRequest;
@@ -212,7 +212,7 @@
     return `<div class="alert alert-error" role="alert"><strong>请处理以下问题</strong><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   }
   function modalError(items){const el=$('#formErrors');if(el){el.innerHTML=problems(items);el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
-  function confirm(title,body,action,id=''){const label=action==='confirm-reset'?'确认重置':action==='confirm-delete-rule'?'确认删除':action.includes('disable')?'确认停用':action.includes('toggle')?'确认操作':'确认保存';modal(title,body,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="${action}" data-id="${esc(id)}">${label}</button>`);}
+  function confirm(title,body,action,id=''){const label=action==='confirm-delete-rule'?'确认删除':action.includes('disable')?'确认停用':action.includes('toggle')?'确认操作':'确认保存';modal(title,body,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="${action}" data-id="${esc(id)}">${label}</button>`);}
   function table(headers,rows){return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}"><div class="empty">暂无符合条件的记录</div></td></tr>`}</tbody></table></div>`;}
   function heading(title,desc,actions=''){
     const current=site(ui.site),payment=isPaymentPage(),linkContext=P.group(ui.page)==='links';
@@ -292,7 +292,7 @@
   function copyStandardTemplate(){
     if(ui.page!=='create'||!ui.linkForm)return;
     if(data.templates.length>=M.maxTemplates){
-      toast('投放模板已达示例上限，可在支付管理页点击「重置」恢复初始数据。',true);
+      toast('投放模板数量已达演示上限。',true);
       return;
     }
     const current=template(ui.linkForm.template);
@@ -684,7 +684,7 @@
   function generateLink(){
     if(!ui.linkForm)return;const f=ui.linkForm,result=M.checkLink(data,f);
     if(f.site!==ui.site||ui.validated!==JSON.stringify(f)||result.issues.length){closeModal();ui.validated=null;render();toast('配置已变化，请重新校验。',true);return;}
-    if(data.links.length>=50){toast('示例链接已达 50 条，请在支付管理页重置演示数据。',true);return;}
+    if(data.links.length>=50){toast('此浏览器最多可保存 50 条演示链接。',true);return;}
     const l={...M.copy(f),id:'demo-'+data.nextLink++,enabled:true,created:now(),generatedProvider:f.mode==='specific'?Plans.providers[f.channelId]:'',generatedPlan:result.plan.name};
     data.links.unshift(l);persist();closeModal();ui.linkForm=null;ui.validated=null;ui.page='links';render();window.scrollTo(0,0);
     modal('推广链接已生成',`<div class="success-heading"><span class="success-icon">✓</span><h2>链接生成成功</h2><p class="subtext">${esc(l.name)}</p></div><div class="alert alert-info">示例推广地址仅用于展示，不会发布到业务站点。</div><div class="field"><label for="generatedURL">示例推广链接</label><input id="generatedURL" class="mono" readonly value="${esc(linkURL(l))}"></div>${linkSummary(l)}`,'<button class="btn" data-action="close">返回列表</button><button class="btn btn-primary" data-action="copy-link" data-id="'+l.id+'">复制链接</button>');
@@ -759,7 +759,7 @@
     refreshShared();
     const {link,entry}=activeCheckout,current=link.id?M.get(data.links,link.id):link;
     if(!current?.enabled){toast('此推广链接已停用。',true);return;}
-    if(data.orders.length>=30){toast('此浏览器已保存 30 笔演示订单，可通过支付管理的「重置」重新体验。',true);return;}
+    if(data.orders.length>=30){toast('此浏览器最多可保存 30 笔演示订单。',true);return;}
     const uid=checkoutUid(),sku=$('#purchaseSku').value,method=$('#purchaseMethod').value,env=$('#purchaseEnv').value;
     if($('#purchaseUser').value==='custom'&&(!uid||/\s/.test(uid))){$('#purchaseResult').innerHTML=problems(['请填写有效的本站用户 UID']);return;}
     const result=M.snapshot(data,{...current,episode:current.episode||'1'},sku,now(),method,uid,$('#purchaseDrama')?.value,env);
@@ -1163,7 +1163,6 @@
     modal('选择推广站点',`<div class="field"><label for="newLinkSite">为哪个站点生成推广链接</label><select id="newLinkSite">${opt('','请选择站点','')}${siteOpts('',false,true)}</select></div><p class="hint">确定后进入该站点，域名、商品和支付配置会一起切换。</p><div id="formErrors"></div>`,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="choose-link-site">进入站点并新建</button>`);
   }
   function apply(next,message){data=next;persist();closeModal();renderKeep();toast(message);}
-  function reset(){confirm('重置演示数据','<p>确认后，此浏览器中所有站点都会恢复初始演示配置，支付方案、测试名单、推广链接和示例订单等记录都会重置。</p>','confirm-reset');}
   function action(name,id,target,event){
     if(name==='choose-link-site'){const id=$('#newLinkSite').value;if(!site(id)){modalError(['请选择要生成链接的站点']);return;}const draft=ui.savedDraft?.site===id?M.copy(ui.savedDraft):null;switchScope(id,{quiet:true});newLink(draft);return;}
     if(name==='new-sku'){openSkuEditor();return;}
@@ -1189,8 +1188,6 @@
     if(name==='disable-link'){confirm('停用推广链接',`<p>停用「${esc(M.get(data.links,id).name)}」后不再生成新的购买记录，历史订单保持原值。</p>`,'confirm-disable-link',id);return;}
     if(name==='confirm-disable-link'){const l=M.get(data.links,id);if(l)l.enabled=false;persist();closeModal();render();toast('推广链接已停用。');return;}
     if(name==='record-order'){recordOrder(id);return;}
-    if(name==='reset'){reset();return;}
-    if(name==='confirm-reset'){const revision=(readStoredBook()?.revision||data.paymentBook.revision)+1;data=M.seed();data.paymentBook=Plans.seed();data.paymentBook.revision=revision;ui.orderScope='public';try{localStorage.setItem(BOOK_KEY,JSON.stringify(data.paymentBook));}catch(_){}persist();persistSplitRules();planUI.init();closeModal();scopes.reset();persistPageScopes();Object.assign(ui,{page:'payment',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkForm:null,validated:null,savedDraft:null});try{localStorage.removeItem(KEY+'-scope');}catch(_){}render();toast('已恢复示例支付方案与测试名单。');return;}
   }
   document.addEventListener('click',e=>{const planButton=e.target.closest('[data-plan-action]');if(planButton){e.preventDefault();if(!planButton.disabled)planUI.action(planButton);return;}const button=e.target.closest('[data-action]');if(button){if(button.dataset.action==='backdrop'&&e.target!==button)return;if(button.disabled)return;e.preventDefault();action(button.dataset.action,button.dataset.id,button,e);return;}const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();navigate(nav.dataset.page);}});
   document.addEventListener('change',e=>{
@@ -1269,7 +1266,16 @@
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
   });
-  window.prototypeApp={navigate,resetDemo:()=>action('confirm-reset')};
+  function resetDemo(){
+    const revision=(readStoredBook()?.revision||data.paymentBook.revision)+1;
+    data=M.seed();data.paymentBook=Plans.seed();data.paymentBook.revision=revision;ui.orderScope='public';
+    try{localStorage.setItem(BOOK_KEY,JSON.stringify(data.paymentBook));}catch(_){}
+    persist();persistSplitRules();planUI.init();closeModal();scopes.reset();persistPageScopes();
+    Object.assign(ui,{page:'payment',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkForm:null,validated:null,savedDraft:null});
+    try{localStorage.removeItem(KEY+'-scope');}catch(_){}
+    render();toast('已恢复示例支付方案与测试名单。');
+  }
+  window.prototypeApp={navigate,resetDemo};
   const hash=location.hash.slice(1);if(['payment','channels','global','links','products','templates'].includes(hash))ui.page=P.group(hash)==='payment'?'payment':hash;
   persistPageScopes();
   render();

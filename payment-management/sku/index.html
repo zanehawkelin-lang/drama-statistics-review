@@ -1800,38 +1800,47 @@
       refresh();
     }
     function newEntry(){
-      const sites=entrySites();
-      if(!sites.length){toast('请先为站点分配支付方案。',true);return;}
+      if(!entrySites().length){toast('请先为站点分配支付方案。',true);return;}
+      const site=scope()==='all'?'':scope();
       const method=methodFilter==='all'?'card':methodFilter;
-      const last=lastEntryScope;
-      const repeat=last?.method===method&&sites.some(s=>s.id===last.site)&&P.sitePlan(book(),last.site)?.id===last.plan;
-      const target=repeat?last:{site:sites[0].id,method,provider:'',until:''};
-      entryDraft={...target,uids:''};
+      entryDraft={site,method,provider:'',until:'',uids:''};
       revision=book().revision;entryEditor();
     }
     function entryEditor(){
       const f=entryDraft,p=P.sitePlan(book(),f.site);
-      if(!p){close();toast('请先为站点分配支付方案。',true);return;}
-      f.plan=p.id;
+      if(f.site&&!p){close();toast('请先为站点分配支付方案。',true);return;}
       const expanded=$('#mp-entry-scope')?.open;
-      const sites=entrySites();
-      const methods=P.methods.filter(m=>p.methods[m.id].status!=='off');
-      if(!methods.some(m=>m.id===f.method))f.method=methods[0]?.id||'';
-      const opts=P.choices(data(),f.method,f.site);
-      if(!opts.includes(f.provider))f.provider=opts.find(id=>id!==p.methods[f.method]?.provider)||opts[0]||'';
       const select=(id,label,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options}</select></div>`;
-      const target=f.method==='paypal'&&f.provider?'PayPal 专用通道':
-        [P.methodOf(f.method)?.label,f.provider&&provider(f.provider)].filter(Boolean).join(' → ');
-      const summary=[siteName(f.site),target,f.until&&'至 '+f.until].filter(Boolean).join(' · ');
+      let fields='',summary='';
+      if(scope()==='all'){
+        const options=opt('','请选择站点',f.site)+entrySites().map(s=>opt(s.id,s.name,f.site)).join('');
+        fields=`<div class="field"><label class="required" for="mp-entry-site">站点</label><select id="mp-entry-site" required${f.site?'':' autofocus'}>${options}</select></div>`;
+      }
+      if(p){
+        const last=lastEntryScope;
+        if(!f.plan&&last?.site===f.site&&last.plan===p.id&&last.method===f.method){
+          f.provider=last.provider;f.until=last.until;
+        }
+        f.plan=p.id;
+        const methods=P.methods.filter(m=>p.methods[m.id].status!=='off');
+        if(!methods.some(m=>m.id===f.method))f.method=methods[0]?.id||'';
+        const opts=P.choices(data(),f.method,f.site);
+        if(!opts.includes(f.provider))f.provider=opts.find(id=>id!==p.methods[f.method]?.provider)||opts[0]||'';
+        const target=f.method==='paypal'&&f.provider?'PayPal 专用通道':
+          [P.methodOf(f.method)?.label,f.provider&&provider(f.provider)].filter(Boolean).join(' → ');
+        summary=[siteName(f.site),target,f.until&&'至 '+f.until].filter(Boolean).join(' · ');
+        fields+=select('mp-entry-method','支付方式',methods.map(m=>opt(m.id,m.label,f.method)).join('')||opt('','暂无开放方式',''));
+        fields+=f.method==='paypal'&&f.provider?'<div class="field"><label>测试通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':
+          select('mp-entry-provider','测试 PSP',opts.map(id=>opt(id,provider(id),f.provider)).join('')||opt('','暂无可用服务商',''));
+        fields+=`<div class="field"><label for="mp-entry-until">有效至（含当天）</label><input type="date" id="mp-entry-until" min="${today()}" value="${esc(f.until)}"></div>`;
+      }else{
+        f.plan='';f.provider='';
+      }
       modal('添加测试用户',`<div class="field"><label class="required" for="mp-entry-uids">本站用户 UID</label>
-        <textarea id="mp-entry-uids" autofocus required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>
+        <textarea id="mp-entry-uids"${f.site?' autofocus':''} required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>
         <details class="mp-entry-scope" id="mp-entry-scope" ${expanded||!f.provider?'open':''}>
-        <summary>测试范围 <span>${esc(summary)}</span></summary><div class="form-grid">
-        ${select('mp-entry-site','站点',sites.map(s=>opt(s.id,s.name,f.site)).join(''))}
-        ${select('mp-entry-method','支付方式',methods.map(m=>opt(m.id,m.label,f.method)).join('')||opt('','暂无开放方式',''))}
-        ${f.method==='paypal'&&f.provider?'<div class="field"><label>测试通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':select('mp-entry-provider','测试 PSP',opts.map(id=>opt(id,provider(id),f.provider)).join('')||opt('','暂无可用服务商',''))}
-        <div class="field"><label for="mp-entry-until">有效至（含当天）</label><input type="date" id="mp-entry-until" min="${today()}" value="${esc(f.until)}"></div></div></details>
-        ${f.provider?'':problems(['本站正式环境尚未开通此支付方式，请调整测试范围'])}
+        <summary>测试范围${summary?` <span>${esc(summary)}</span>`:''}</summary><div class="form-grid">${fields}</div></details>
+        ${p&&!f.provider?problems(['本站正式环境尚未开通此支付方式，请调整测试范围']):''}
         <div id="mp-entry-errors" aria-live="polite"></div>`,button('取消','close','','btn')+button('添加到白名单','save-entry','id="mp-save-entry"','btn btn-primary'));
       $('#mp-save-entry').disabled=!f.provider||!f.uids.trim();
     }

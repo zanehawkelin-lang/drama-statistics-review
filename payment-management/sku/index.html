@@ -1828,7 +1828,6 @@
         <details class="mp-entry-scope" id="mp-entry-scope" ${expanded||!f.provider?'open':''}>
         <summary>测试范围 <span>${esc(summary)}</span></summary><div class="form-grid">
         ${select('mp-entry-site','站点',sites.map(s=>opt(s.id,s.name,f.site)).join(''))}
-        <div class="field"><label>本站支付方案</label><div class="mp-fixed">${esc(p.name)}</div></div>
         ${select('mp-entry-method','支付方式',methods.map(m=>opt(m.id,m.label,f.method)).join('')||opt('','暂无开放方式',''))}
         ${f.method==='paypal'&&f.provider?'<div class="field"><label>测试通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':select('mp-entry-provider','测试 PSP',opts.map(id=>opt(id,provider(id),f.provider)).join('')||opt('','暂无可用服务商',''))}
         <div class="field"><label for="mp-entry-until">有效至（含当天）</label><input type="date" id="mp-entry-until" min="${today()}" value="${esc(f.until)}"></div></div></details>

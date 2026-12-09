@@ -12,6 +12,23 @@
   const copy=value=>JSON.parse(JSON.stringify(value));
   const sitePlan=(book,site)=>book.plans.find(p=>p.sites.includes(site));
   const methodOf=id=>methods.find(m=>m.id===id||m.cap===id||m.label===id);
+  const initialCoverage=typeof module==='object'&&module.exports?require('./site-capabilities.js'):root.DramaVideoSiteCapabilities;
+  let currentCoverage;
+  function useSiteCoverage(snapshot){
+    if(!Number.isSafeInteger(snapshot?.revision)||snapshot.revision<1||snapshot.revision<(currentCoverage?.revision||0))return false;
+    for(const env of Object.keys(environments)){
+      const matrix=snapshot.environments?.[env];
+      for(const id of Object.keys(providers)){
+        const grants=matrix?.[id];
+        if(!grants||typeof grants!=='object'||Array.isArray(grants))return false;
+        for(const [method,sites] of Object.entries(grants)){
+          if(!methods.some(m=>m.id===method)||(method==='paypal')!==(id==='paypal')||!Array.isArray(sites)||sites.some(s=>typeof s!=='string'||!s))return false;
+        }
+      }
+    }
+    currentCoverage=copy(snapshot);return true;
+  }
+  useSiteCoverage(initialCoverage);
   function providerId(data,id){
     if(Object.hasOwn(providers,id))return id;
     const old=data.channels.find(c=>c.id===id);
@@ -20,21 +37,33 @@
   function account(data,id,environment='live',pinned=''){
     if(!Object.hasOwn(providers,id)||!Object.hasOwn(environments,environment))return;
     const configured=data.channels.find(c=>c.provider===providers[id]);
-    let result;
+    let result,isMain=true;
     if(configured){
       if(!configured.enabled)return;
       const accounts=data.accounts.filter(a=>a.channelId===configured.id&&a.environment==='live');
-      result=accounts.find(a=>a.id===(pinned||id+'-main'));
-      if(!pinned&&!result&&configured.id!==id&&accounts.length===1)result=accounts[0];
+      let main=accounts.find(a=>a.id===id+'-main');
+      if(!main&&configured.id!==id&&accounts.length===1)main=accounts[0];
+      result=pinned?accounts.find(a=>a.id===pinned):main;
+      isMain=!!main&&result?.id===main.id;
       if(!result?.enabled)return;
     }else if(id==='paypal'||id==='antom'){
-      const sites=id==='paypal'?['dv','lumi','prutora']:['dv','lumi','mini'];
       const caps=id==='paypal'?['PayPal']:['银行卡','Apple Pay','Google Pay'];
       result={id:id+'-main',channelId:id,name:providers[id]+' 主收款账户',code:id.toUpperCase()+'-DEMO-001',
-        methods:caps,types:['once'],siteIds:sites,currencies:['USD'],enabled:true,environment:'live',revision:1};
+        methods:caps,types:['once'],currencies:['USD'],enabled:true,environment:'live',revision:1};
       if(pinned&&pinned!==result.id)return;
     }
     if(!result)return;
+    if(isMain){
+      const grants=currentCoverage?.environments[environment][id]||{},siteMethods=Object.create(null);
+      const enabledMethods=[];
+      for(const m of methods){
+        const sites=grants[m.id]||[];
+        if(!sites.length||!result.methods.includes(m.cap))continue;
+        enabledMethods.push(m.cap);
+        for(const site of sites)(siteMethods[site]??=[]).push(m.cap);
+      }
+      result={...result,methods:enabledMethods,siteIds:Object.keys(siteMethods),siteMethods};
+    }
     return environment==='sandbox'?{...result,id:'sbx-'+result.id,code:'SBX-'+result.code,environment:'sandbox'}:result;
   }
   function supports(data,id,methodId,site,sku,environment='live',pinned=''){
@@ -118,7 +147,9 @@
     for(const m of methods){
       const r=p.methods[m.id];if(r.status==='off')continue;
       const psps=new Set([r.provider,...(r.status==='public'&&r.split?r.weights.map(g=>g.provider):[])]);
-      for(const provider of psps)if(!supports(data,provider,m.id,id))issues.push(name+' 的 '+(providers[provider]||'所选 PSP')+' 未开通 '+m.label);
+      for(const provider of psps)if(!supports(data,provider,m.id,id)){
+        issues.push(m.id==='paypal'?name+' 尚未开通 PayPal 收款':name+' 的 '+m.label+' 暂不能使用 '+(providers[provider]||'所选 PSP')+' 收款');
+      }
     }
     return issues;
   }
@@ -214,6 +245,6 @@
     }
     return value.entries.every(e=>e&&typeof e.id==='string'&&typeof e.uid==='string'&&typeof e.until==='string'&&ids.has(e.plan)&&methodOf(e.method)&&Object.hasOwn(environments,e.env)&&Object.hasOwn(providers,e.provider));
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);

@@ -6,7 +6,7 @@ markup = (root / 'index.html').read_text(encoding='utf-8')
 css = (root / 'styles.css').read_text(encoding='utf-8')
 markup = re.sub(r'<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">',
                 lambda _: '<style>\n' + css + '\n</style>', markup)
-for name in ('plan-model.js', 'model.js', 'page-scopes.js', 'plan-ui.js', 'app.js'):
+for name in ('site-capabilities.js', 'plan-model.js', 'model.js', 'page-scopes.js', 'plan-ui.js', 'app.js'):
     script = (root / name).read_text(encoding='utf-8').replace('</script', '<\\/script')
     markup = re.sub(rf'<script src="{re.escape(name)}(?:\?[^"]*)?"></script>',
                     lambda _: '<script>\n' + script + '\n</script>', markup)

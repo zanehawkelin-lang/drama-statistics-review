@@ -539,13 +539,15 @@
 .mp-weight-total{font-size:12px;color:#536075;margin-top:10px}
 .mp-weight-total strong{color:#343d50;font-variant-numeric:tabular-nums}
 .mp-site-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.mp-assignment-head,.mp-coverage-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.mp-assignment-head .mp-check{margin:0}
+.mp-coverage-line{margin:5px 0 8px;color:#636f82;font-size:12px;min-height:22px}
 .mp-site-choice{min-width:0;display:flex;align-items:flex-start;gap:11px;border:1px solid #dce2ed;border-radius:9px;padding:11px 12px;cursor:pointer}
 .mp-site-choice.selected{background:#f8f7ff;border-color:#aaa0ff}
 .mp-site-choice input{margin-top:3px}
 .mp-site-choice span{min-width:0;overflow-wrap:anywhere}
 .mp-site-choice strong,.mp-site-choice small{display:block}
 .mp-site-choice small{font-size:12px;color:#637088}
-.mp-site-choice .mp-unavailable{color:#986019;margin-top:3px}
 .mp-impact,.mp-order-result{padding:12px 14px;border:1px solid #dedaf7;background:#f8f7fe;border-radius:9px;font-size:13px;margin-top:12px}
 .mp-impact p,.mp-order-result p{margin:3px 0;color:#535e73}
 .mp-detail-sites,.mp-checkout-context{margin:0 0 14px;color:#58657a}
@@ -600,6 +602,26 @@
   <div id="modalRoot"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>
+(function (root) {
+  'use strict';
+  // Demo grants maintained by the integration team. Each method lists the sites approved for it.
+  const allSites=()=>['dv','lumi','mini','prutora','dramazas','dramuzi'];
+  function matrix(){
+    return {
+      waffo:{card:allSites(),google:allSites()},
+      subotiz:{card:allSites(),apple:allSites()},
+      latipay:{card:allSites()},
+      antom:{card:allSites(),apple:allSites(),google:allSites()},
+      paypal:{paypal:allSites()}
+    };
+  }
+  const coverage={revision:1,environments:{live:matrix(),sandbox:matrix()}};
+  if(typeof module==='object'&&module.exports)module.exports=coverage;
+  else root.DramaVideoSiteCapabilities=coverage;
+})(typeof window==='object'?window:globalThis);
+
+</script>
+  <script>
 (function(root){
   'use strict';
   const methods=[
@@ -614,6 +636,23 @@
   const copy=value=>JSON.parse(JSON.stringify(value));
   const sitePlan=(book,site)=>book.plans.find(p=>p.sites.includes(site));
   const methodOf=id=>methods.find(m=>m.id===id||m.cap===id||m.label===id);
+  const initialCoverage=typeof module==='object'&&module.exports?require('./site-capabilities.js'):root.DramaVideoSiteCapabilities;
+  let currentCoverage;
+  function useSiteCoverage(snapshot){
+    if(!Number.isSafeInteger(snapshot?.revision)||snapshot.revision<1||snapshot.revision<(currentCoverage?.revision||0))return false;
+    for(const env of Object.keys(environments)){
+      const matrix=snapshot.environments?.[env];
+      for(const id of Object.keys(providers)){
+        const grants=matrix?.[id];
+        if(!grants||typeof grants!=='object'||Array.isArray(grants))return false;
+        for(const [method,sites] of Object.entries(grants)){
+          if(!methods.some(m=>m.id===method)||(method==='paypal')!==(id==='paypal')||!Array.isArray(sites)||sites.some(s=>typeof s!=='string'||!s))return false;
+        }
+      }
+    }
+    currentCoverage=copy(snapshot);return true;
+  }
+  useSiteCoverage(initialCoverage);
   function providerId(data,id){
     if(Object.hasOwn(providers,id))return id;
     const old=data.channels.find(c=>c.id===id);
@@ -622,21 +661,33 @@
   function account(data,id,environment='live',pinned=''){
     if(!Object.hasOwn(providers,id)||!Object.hasOwn(environments,environment))return;
     const configured=data.channels.find(c=>c.provider===providers[id]);
-    let result;
+    let result,isMain=true;
     if(configured){
       if(!configured.enabled)return;
       const accounts=data.accounts.filter(a=>a.channelId===configured.id&&a.environment==='live');
-      result=accounts.find(a=>a.id===(pinned||id+'-main'));
-      if(!pinned&&!result&&configured.id!==id&&accounts.length===1)result=accounts[0];
+      let main=accounts.find(a=>a.id===id+'-main');
+      if(!main&&configured.id!==id&&accounts.length===1)main=accounts[0];
+      result=pinned?accounts.find(a=>a.id===pinned):main;
+      isMain=!!main&&result?.id===main.id;
       if(!result?.enabled)return;
     }else if(id==='paypal'||id==='antom'){
-      const sites=id==='paypal'?['dv','lumi','prutora']:['dv','lumi','mini'];
       const caps=id==='paypal'?['PayPal']:['银行卡','Apple Pay','Google Pay'];
       result={id:id+'-main',channelId:id,name:providers[id]+' 主收款账户',code:id.toUpperCase()+'-DEMO-001',
-        methods:caps,types:['once'],siteIds:sites,currencies:['USD'],enabled:true,environment:'live',revision:1};
+        methods:caps,types:['once'],currencies:['USD'],enabled:true,environment:'live',revision:1};
       if(pinned&&pinned!==result.id)return;
     }
     if(!result)return;
+    if(isMain){
+      const grants=currentCoverage?.environments[environment][id]||{},siteMethods=Object.create(null);
+      const enabledMethods=[];
+      for(const m of methods){
+        const sites=grants[m.id]||[];
+        if(!sites.length||!result.methods.includes(m.cap))continue;
+        enabledMethods.push(m.cap);
+        for(const site of sites)(siteMethods[site]??=[]).push(m.cap);
+      }
+      result={...result,methods:enabledMethods,siteIds:Object.keys(siteMethods),siteMethods};
+    }
     return environment==='sandbox'?{...result,id:'sbx-'+result.id,code:'SBX-'+result.code,environment:'sandbox'}:result;
   }
   function supports(data,id,methodId,site,sku,environment='live',pinned=''){
@@ -720,7 +771,9 @@
     for(const m of methods){
       const r=p.methods[m.id];if(r.status==='off')continue;
       const psps=new Set([r.provider,...(r.status==='public'&&r.split?r.weights.map(g=>g.provider):[])]);
-      for(const provider of psps)if(!supports(data,provider,m.id,id))issues.push(name+' 的 '+(providers[provider]||'所选 PSP')+' 未开通 '+m.label);
+      for(const provider of psps)if(!supports(data,provider,m.id,id)){
+        issues.push(m.id==='paypal'?name+' 尚未开通 PayPal 收款':name+' 的 '+m.label+' 暂不能使用 '+(providers[provider]||'所选 PSP')+' 收款');
+      }
     }
     return issues;
   }
@@ -816,7 +869,7 @@
     }
     return value.entries.every(e=>e&&typeof e.id==='string'&&typeof e.uid==='string'&&typeof e.until==='string'&&ids.has(e.plan)&&methodOf(e.method)&&Object.hasOwn(environments,e.env)&&Object.hasOwn(providers,e.provider));
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);
 
@@ -1559,6 +1612,7 @@
     const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
     const tabNames={plans:'支付方案',list:'测试白名单',records:'测试记录'};
     let tab='plans',envFilter='all',methodFilter='all',planFilter='',draft=null,entryDraft=null,step=1,selected='card',revision=0;
+    let coverageState='ready',savingAssignment=false;
     function init(){tab='plans';envFilter=methodFilter='all';planFilter='';draft=entryDraft=null;}
     function changeTab(next){tab=next;planFilter='';methodFilter='all';refresh();}
     function planCell(p,m){
@@ -1621,7 +1675,9 @@
         if(source)draft.name=source.name+' 副本';
       }
       revision=book().revision;selected=method||'card';step=mode==='assign'?2:1;
+      coverageState='ready';savingAssignment=false;
       editor();
+      if(step===2)syncAssignment();
     }
     function weighted(r,m){
       return `<div class="mp-weight-box"><div class="mp-weight-title"><strong>流量占比</strong>${button('添加 PSP','add-weight',r.weights.length>=P.choices(data(),m.id).length?'disabled':'')}</div>
@@ -1641,11 +1697,13 @@
           ${r.split?weighted(r,m):''}`:''}`;
     }
     function siteFields(){
-      return `<div class="mp-assignment"><h3>适用站点</h3><div class="mp-site-options">${data().sites.map(s=>{
-        const old=P.sitePlan(book(),s.id),selected=draft.sites.includes(s.id),errs=P.siteIssues(data(),draft,s.id);
+      return `<div class="mp-assignment"><div class="mp-assignment-head"><h3>适用站点</h3>
+        <label class="mp-check"><input type="checkbox" id="mp-all-sites">全选站点</label></div>
+        <div class="mp-coverage-line"><span id="mp-coverage-status" role="status"></span>
+        ${ctx.canSyncCoverage?button('同步开通状态','sync-coverage','id="mp-sync-coverage"'):''}</div><div class="mp-site-options">${data().sites.map(s=>{
+        const old=P.sitePlan(book(),s.id),selected=draft.sites.includes(s.id);
         return `<label class="mp-site-choice${selected?' selected':''}"><input type="checkbox" data-assign-site="${esc(s.id)}" ${selected?'checked':''}>
-          <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small>
-          ${errs.length?`<small class="mp-unavailable">${esc(errs.join('。'))}</small>`:''}</span></label>`;
+          <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small></span></label>`;
       }).join('')}</div><div id="mp-impact"></div></div>`;
     }
     function editor(){
@@ -1662,6 +1720,18 @@
       const issues=P.settingsIssues(data(),draft);
       if(book().plans.some(p=>p.id!==draft.id&&p.name===draft.name.trim()))issues.push('此方案名称已被使用');
       if(step===2){
+        const all=$('#mp-all-sites');
+        all.checked=draft.sites.length===data().sites.length;
+        all.indeterminate=draft.sites.length>0&&!all.checked;
+        all.disabled=savingAssignment;
+        for(const box of document.querySelectorAll('[data-assign-site]')){
+          box.checked=draft.sites.includes(box.dataset.assignSite);box.disabled=savingAssignment;
+          box.closest('label').classList.toggle('selected',box.checked);
+        }
+        const status=$('#mp-coverage-status'),sync=$('#mp-sync-coverage');
+        status.textContent=coverageState==='loading'?'正在读取站点开通状态…':coverageState==='error'?'开通状态未能更新，请重试。':
+          ctx.canSyncCoverage?'开通状态已从接入配置同步':'使用本文件内置的开通配置';
+        if(sync)sync.disabled=coverageState==='loading';
         for(const id of draft.sites)issues.push(...P.siteIssues(data(),draft,id));
         const changes=data().sites.flatMap(s=>{
           const old=P.sitePlan(book(),s.id);
@@ -1679,8 +1749,24 @@
       }
       const visible=issues.filter(i=>i!=='请填写方案名称'||draft.name.length);
       $('#mp-errors').innerHTML=problems(visible);
-      const save=$('#mp-save')||$('#mp-next');if(save)save.disabled=!!issues.length;
+      const save=$('#mp-save')||$('#mp-next');
+      if(save)save.disabled=!!issues.length||step===2&&(savingAssignment||draft.sites.length>0&&coverageState!=='ready');
       return !issues.length;
+    }
+    async function syncAssignment(saveAfter=false){
+      const status=$('#mp-coverage-status');
+      if(!status||savingAssignment)return;
+      savingAssignment=saveAfter;
+      coverageState='loading';validateEditor();
+      const synced=await ctx.syncCoverage();
+      if(!status.isConnected)return;
+      coverageState=synced?'ready':'error';savingAssignment=false;
+      if(validateEditor()&&saveAfter&&synced)saveDraft();
+    }
+    function saveDraft(){
+      const result=P.savePlan(data(),book(),draft);
+      if(result.issues.length){$('#mp-errors').innerHTML=problems(result.issues);return;}
+      if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}
     }
     function showList(plan,method){
       close();tab='list';planFilter=plan||'';methodFilter=method||'all';envFilter='all';refresh();
@@ -1732,19 +1818,16 @@
         case 'detail':details(plan);break;
         case 'new':case 'edit':case 'copy':case 'assign':edit(plan,a,m);break;
         case 'method':selected=m;editor();break;
-        case 'next':if(validateEditor()){step=2;editor();}break;
-        case 'back':step=1;editor();break;
+        case 'next':if(step===1&&validateEditor()){step=2;editor();syncAssignment();}break;
+        case 'back':savingAssignment=false;step=1;editor();break;
         case 'add-weight':{
           const r=draft.methods[selected],id=P.choices(data(),selected).find(p=>!r.weights.some(g=>g.provider===p));
           if(id)r.weights.push({provider:id,percent:Math.max(0,Math.min(100,100-r.weights.reduce((sum,g)=>sum+(g.percent||0),0)))});
           editor();break;
         }
         case 'remove-weight':{const r=draft.methods[selected];if(r.weights.length>2)r.weights.splice(Number(b.dataset.index),1);editor();break;}
-        case 'save':{
-          const result=P.savePlan(data(),book(),draft);
-          if(result.issues.length){$('#mp-errors').innerHTML=problems(result.issues);return;}
-          if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}break;
-        }
+        case 'sync-coverage':syncAssignment();break;
+        case 'save':if(draft.sites.length)syncAssignment(true);else saveDraft();break;
         case 'method-list':showList(plan,m);break;
         case 'add-entry':newEntry();break;
         case 'save-entry':saveEntry();break;
@@ -1775,7 +1858,8 @@
         return;
       }
       if(!draft)return;
-      if(el.dataset.assignSite){draft.sites=draft.sites.filter(id=>id!==el.dataset.assignSite);if(el.checked)draft.sites.push(el.dataset.assignSite);el.closest('label').classList.toggle('selected',el.checked);validateEditor();return;}
+      if(el.id==='mp-all-sites'){draft.sites=el.checked?data().sites.map(s=>s.id):[];validateEditor();return;}
+      if(el.dataset.assignSite){draft.sites=draft.sites.filter(id=>id!==el.dataset.assignSite);if(el.checked)draft.sites.push(el.dataset.assignSite);validateEditor();return;}
       const r=draft.methods[selected];
       if(el.id==='mp-status'){r.status=el.value;editor();}
       if(el.id==='mp-provider'){r.provider=el.value;validateEditor();}
@@ -1835,8 +1919,28 @@
   const skuEntry=/\/sku\/(?:index\.html)?$/.test(location.pathname);
   const ui={page:skuEntry?'products':'payment',orderScope:'public',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkSearch:'',linkStatus:'all',linkForm:null,campaignDraft:null,templateAudience:'default',skuEditor:null,validated:null};
   Object.defineProperty(ui,'site',{get:()=>scopes.get(ui.page),set:value=>scopes.set(ui.page,value)});
-  let modalFocus,toastTimer,activeCheckout=null;
-  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,reset});
+  let modalFocus,toastTimer,activeCheckout=null,coverageRequest=null;
+  const capabilityScript=document.querySelector('script[src^="site-capabilities.js"]');
+  const hostedSku=/^https?:$/.test(location.protocol)&&skuEntry;
+  const coverageSource=capabilityScript?.src||(hostedSku?new URL('../site-capabilities.js',location.href).href:'');
+  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,reset,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
+  function syncSiteCoverage(){
+    if(!coverageSource)return Promise.resolve(Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
+    if(coverageRequest)return coverageRequest;
+    const previous=window.DramaVideoSiteCapabilities;
+    coverageRequest=new Promise(resolve=>{
+      const script=document.createElement('script'),url=new URL(coverageSource);
+      url.searchParams.set('sync',String(Date.now()));
+      function finish(ok){
+        clearTimeout(timer);script.onload=script.onerror=null;script.remove();resolve(ok);
+      }
+      const timer=setTimeout(()=>finish(false),6000);
+      script.onload=()=>finish(window.DramaVideoSiteCapabilities!==previous&&Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
+      script.onerror=()=>finish(false);
+      script.src=url.href;document.head.append(script);
+    }).finally(()=>{coverageRequest=null;});
+    return coverageRequest;
+  }
   function readStoredBook(){
     try{const stored=JSON.parse(localStorage.getItem(BOOK_KEY)||'null');return Plans.validBook(stored)?stored:null;}catch(_){return null;}
   }
@@ -2496,6 +2600,8 @@
       <p class="hint" id="purchasePanel" aria-live="polite"></p><div id="purchaseResult" aria-live="polite"></div></section>`,
       `<button class="btn" data-action="close">关闭</button>${entry?'':`<button class="btn" data-action="copy-link" data-id="${esc(link.id)}">复制链接</button>`}<button class="btn btn-primary" data-action="record-order">确认演示付款</button>`,true);
     updatePurchasePanel();
+    const panel=$('#purchasePanel');
+    syncSiteCoverage().then(ok=>{if(ok&&panel.isConnected&&!activeCheckout?.submitting)updatePurchasePanel();});
   }
   function checkoutUid(){return $('#purchaseUser').value==='custom'?$('#purchaseUid').value.trim():$('#purchaseUser').value;}
   function updatePurchasePanel(){
@@ -2515,11 +2621,25 @@
     methodSelect.disabled=!!entry||!methods.length;
     const custom=$('#purchaseUser').value==='custom';
     $('#purchaseUidField').hidden=!custom;
-    $('[data-action="record-order"]').disabled=!link.enabled||!chosen||(custom&&!uid);
+    $('[data-action="record-order"]').disabled=!!activeCheckout.submitting||!link.enabled||!chosen||(custom&&!uid);
     $('#purchasePanel').textContent=!link.enabled?'此推广链接已停用。':!chosen?'当前商品、用户和环境没有可用的支付方式。':(key==='default'?'通用面板':M.panelAudienceNames[audience]+'专属面板');
   }
-  function recordOrder(){
-    if(!activeCheckout)return;
+  async function recordOrder(){
+    const checkout=activeCheckout,button=$('[data-action="record-order"]');
+    if(!checkout||!button||button.disabled||checkout.submitting)return;
+    const fields=$('.purchase-demo .form-grid');
+    checkout.submitting=true;button.disabled=true;fields.inert=true;
+    try{
+      const synced=await syncSiteCoverage();
+      if(checkout!==activeCheckout||!button.isConnected)return;
+      if(!synced){$('#purchaseResult').innerHTML=problems(['未能读取最新开通状态，请重新确认演示付款']);return;}
+      recordSyncedOrder();
+    }finally{
+      checkout.submitting=false;
+      if(button.isConnected){fields.inert=false;updatePurchasePanel();}
+    }
+  }
+  function recordSyncedOrder(){
     refreshShared();
     const {link,entry}=activeCheckout,current=link.id?M.get(data.links,link.id):link;
     if(!current?.enabled){toast('此推广链接已停用。',true);return;}

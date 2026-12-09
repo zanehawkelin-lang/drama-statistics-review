@@ -529,13 +529,15 @@
 .mp-weight-total{font-size:12px;color:#536075;margin-top:10px}
 .mp-weight-total strong{color:#343d50;font-variant-numeric:tabular-nums}
 .mp-site-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.mp-assignment-head,.mp-coverage-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.mp-assignment-head .mp-check{margin:0}
+.mp-coverage-line{margin:5px 0 8px;color:#636f82;font-size:12px;min-height:22px}
 .mp-site-choice{min-width:0;display:flex;align-items:flex-start;gap:11px;border:1px solid #dce2ed;border-radius:9px;padding:11px 12px;cursor:pointer}
 .mp-site-choice.selected{background:#f8f7ff;border-color:#aaa0ff}
 .mp-site-choice input{margin-top:3px}
 .mp-site-choice span{min-width:0;overflow-wrap:anywhere}
 .mp-site-choice strong,.mp-site-choice small{display:block}
 .mp-site-choice small{font-size:12px;color:#637088}
-.mp-site-choice .mp-unavailable{color:#986019;margin-top:3px}
 .mp-impact,.mp-order-result{padding:12px 14px;border:1px solid #dedaf7;background:#f8f7fe;border-radius:9px;font-size:13px;margin-top:12px}
 .mp-impact p,.mp-order-result p{margin:3px 0;color:#535e73}
 .mp-detail-sites,.mp-checkout-context{margin:0 0 14px;color:#58657a}

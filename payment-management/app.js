@@ -35,8 +35,28 @@
   const skuEntry=/\/sku\/(?:index\.html)?$/.test(location.pathname);
   const ui={page:skuEntry?'products':'payment',orderScope:'public',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkSearch:'',linkStatus:'all',linkForm:null,campaignDraft:null,templateAudience:'default',skuEditor:null,validated:null};
   Object.defineProperty(ui,'site',{get:()=>scopes.get(ui.page),set:value=>scopes.set(ui.page,value)});
-  let modalFocus,toastTimer,activeCheckout=null;
-  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,reset});
+  let modalFocus,toastTimer,activeCheckout=null,coverageRequest=null;
+  const capabilityScript=document.querySelector('script[src^="site-capabilities.js"]');
+  const hostedSku=/^https?:$/.test(location.protocol)&&skuEntry;
+  const coverageSource=capabilityScript?.src||(hostedSku?new URL('../site-capabilities.js',location.href).href:'');
+  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,reset,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
+  function syncSiteCoverage(){
+    if(!coverageSource)return Promise.resolve(Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
+    if(coverageRequest)return coverageRequest;
+    const previous=window.DramaVideoSiteCapabilities;
+    coverageRequest=new Promise(resolve=>{
+      const script=document.createElement('script'),url=new URL(coverageSource);
+      url.searchParams.set('sync',String(Date.now()));
+      function finish(ok){
+        clearTimeout(timer);script.onload=script.onerror=null;script.remove();resolve(ok);
+      }
+      const timer=setTimeout(()=>finish(false),6000);
+      script.onload=()=>finish(window.DramaVideoSiteCapabilities!==previous&&Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
+      script.onerror=()=>finish(false);
+      script.src=url.href;document.head.append(script);
+    }).finally(()=>{coverageRequest=null;});
+    return coverageRequest;
+  }
   function readStoredBook(){
     try{const stored=JSON.parse(localStorage.getItem(BOOK_KEY)||'null');return Plans.validBook(stored)?stored:null;}catch(_){return null;}
   }
@@ -696,6 +716,8 @@
       <p class="hint" id="purchasePanel" aria-live="polite"></p><div id="purchaseResult" aria-live="polite"></div></section>`,
       `<button class="btn" data-action="close">关闭</button>${entry?'':`<button class="btn" data-action="copy-link" data-id="${esc(link.id)}">复制链接</button>`}<button class="btn btn-primary" data-action="record-order">确认演示付款</button>`,true);
     updatePurchasePanel();
+    const panel=$('#purchasePanel');
+    syncSiteCoverage().then(ok=>{if(ok&&panel.isConnected&&!activeCheckout?.submitting)updatePurchasePanel();});
   }
   function checkoutUid(){return $('#purchaseUser').value==='custom'?$('#purchaseUid').value.trim():$('#purchaseUser').value;}
   function updatePurchasePanel(){
@@ -715,11 +737,25 @@
     methodSelect.disabled=!!entry||!methods.length;
     const custom=$('#purchaseUser').value==='custom';
     $('#purchaseUidField').hidden=!custom;
-    $('[data-action="record-order"]').disabled=!link.enabled||!chosen||(custom&&!uid);
+    $('[data-action="record-order"]').disabled=!!activeCheckout.submitting||!link.enabled||!chosen||(custom&&!uid);
     $('#purchasePanel').textContent=!link.enabled?'此推广链接已停用。':!chosen?'当前商品、用户和环境没有可用的支付方式。':(key==='default'?'通用面板':M.panelAudienceNames[audience]+'专属面板');
   }
-  function recordOrder(){
-    if(!activeCheckout)return;
+  async function recordOrder(){
+    const checkout=activeCheckout,button=$('[data-action="record-order"]');
+    if(!checkout||!button||button.disabled||checkout.submitting)return;
+    const fields=$('.purchase-demo .form-grid');
+    checkout.submitting=true;button.disabled=true;fields.inert=true;
+    try{
+      const synced=await syncSiteCoverage();
+      if(checkout!==activeCheckout||!button.isConnected)return;
+      if(!synced){$('#purchaseResult').innerHTML=problems(['未能读取最新开通状态，请重新确认演示付款']);return;}
+      recordSyncedOrder();
+    }finally{
+      checkout.submitting=false;
+      if(button.isConnected){fields.inert=false;updatePurchasePanel();}
+    }
+  }
+  function recordSyncedOrder(){
     refreshShared();
     const {link,entry}=activeCheckout,current=link.id?M.get(data.links,link.id):link;
     if(!current?.enabled){toast('此推广链接已停用。',true);return;}

@@ -16,6 +16,7 @@
     const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
     const tabNames={plans:'支付方案',list:'测试白名单',records:'测试记录'};
     let tab='plans',envFilter='all',methodFilter='all',planFilter='',draft=null,entryDraft=null,step=1,selected='card',revision=0;
+    let coverageState='ready',savingAssignment=false;
     function init(){tab='plans';envFilter=methodFilter='all';planFilter='';draft=entryDraft=null;}
     function changeTab(next){tab=next;planFilter='';methodFilter='all';refresh();}
     function planCell(p,m){
@@ -78,7 +79,9 @@
         if(source)draft.name=source.name+' 副本';
       }
       revision=book().revision;selected=method||'card';step=mode==='assign'?2:1;
+      coverageState='ready';savingAssignment=false;
       editor();
+      if(step===2)syncAssignment();
     }
     function weighted(r,m){
       return `<div class="mp-weight-box"><div class="mp-weight-title"><strong>流量占比</strong>${button('添加 PSP','add-weight',r.weights.length>=P.choices(data(),m.id).length?'disabled':'')}</div>
@@ -98,11 +101,13 @@
           ${r.split?weighted(r,m):''}`:''}`;
     }
     function siteFields(){
-      return `<div class="mp-assignment"><h3>适用站点</h3><div class="mp-site-options">${data().sites.map(s=>{
-        const old=P.sitePlan(book(),s.id),selected=draft.sites.includes(s.id),errs=P.siteIssues(data(),draft,s.id);
+      return `<div class="mp-assignment"><div class="mp-assignment-head"><h3>适用站点</h3>
+        <label class="mp-check"><input type="checkbox" id="mp-all-sites">全选站点</label></div>
+        <div class="mp-coverage-line"><span id="mp-coverage-status" role="status"></span>
+        ${ctx.canSyncCoverage?button('同步开通状态','sync-coverage','id="mp-sync-coverage"'):''}</div><div class="mp-site-options">${data().sites.map(s=>{
+        const old=P.sitePlan(book(),s.id),selected=draft.sites.includes(s.id);
         return `<label class="mp-site-choice${selected?' selected':''}"><input type="checkbox" data-assign-site="${esc(s.id)}" ${selected?'checked':''}>
-          <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small>
-          ${errs.length?`<small class="mp-unavailable">${esc(errs.join('。'))}</small>`:''}</span></label>`;
+          <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small></span></label>`;
       }).join('')}</div><div id="mp-impact"></div></div>`;
     }
     function editor(){
@@ -119,6 +124,18 @@
       const issues=P.settingsIssues(data(),draft);
       if(book().plans.some(p=>p.id!==draft.id&&p.name===draft.name.trim()))issues.push('此方案名称已被使用');
       if(step===2){
+        const all=$('#mp-all-sites');
+        all.checked=draft.sites.length===data().sites.length;
+        all.indeterminate=draft.sites.length>0&&!all.checked;
+        all.disabled=savingAssignment;
+        for(const box of document.querySelectorAll('[data-assign-site]')){
+          box.checked=draft.sites.includes(box.dataset.assignSite);box.disabled=savingAssignment;
+          box.closest('label').classList.toggle('selected',box.checked);
+        }
+        const status=$('#mp-coverage-status'),sync=$('#mp-sync-coverage');
+        status.textContent=coverageState==='loading'?'正在读取站点开通状态…':coverageState==='error'?'开通状态未能更新，请重试。':
+          ctx.canSyncCoverage?'开通状态已从接入配置同步':'使用本文件内置的开通配置';
+        if(sync)sync.disabled=coverageState==='loading';
         for(const id of draft.sites)issues.push(...P.siteIssues(data(),draft,id));
         const changes=data().sites.flatMap(s=>{
           const old=P.sitePlan(book(),s.id);
@@ -136,8 +153,24 @@
       }
       const visible=issues.filter(i=>i!=='请填写方案名称'||draft.name.length);
       $('#mp-errors').innerHTML=problems(visible);
-      const save=$('#mp-save')||$('#mp-next');if(save)save.disabled=!!issues.length;
+      const save=$('#mp-save')||$('#mp-next');
+      if(save)save.disabled=!!issues.length||step===2&&(savingAssignment||draft.sites.length>0&&coverageState!=='ready');
       return !issues.length;
+    }
+    async function syncAssignment(saveAfter=false){
+      const status=$('#mp-coverage-status');
+      if(!status||savingAssignment)return;
+      savingAssignment=saveAfter;
+      coverageState='loading';validateEditor();
+      const synced=await ctx.syncCoverage();
+      if(!status.isConnected)return;
+      coverageState=synced?'ready':'error';savingAssignment=false;
+      if(validateEditor()&&saveAfter&&synced)saveDraft();
+    }
+    function saveDraft(){
+      const result=P.savePlan(data(),book(),draft);
+      if(result.issues.length){$('#mp-errors').innerHTML=problems(result.issues);return;}
+      if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}
     }
     function showList(plan,method){
       close();tab='list';planFilter=plan||'';methodFilter=method||'all';envFilter='all';refresh();
@@ -189,19 +222,16 @@
         case 'detail':details(plan);break;
         case 'new':case 'edit':case 'copy':case 'assign':edit(plan,a,m);break;
         case 'method':selected=m;editor();break;
-        case 'next':if(validateEditor()){step=2;editor();}break;
-        case 'back':step=1;editor();break;
+        case 'next':if(step===1&&validateEditor()){step=2;editor();syncAssignment();}break;
+        case 'back':savingAssignment=false;step=1;editor();break;
         case 'add-weight':{
           const r=draft.methods[selected],id=P.choices(data(),selected).find(p=>!r.weights.some(g=>g.provider===p));
           if(id)r.weights.push({provider:id,percent:Math.max(0,Math.min(100,100-r.weights.reduce((sum,g)=>sum+(g.percent||0),0)))});
           editor();break;
         }
         case 'remove-weight':{const r=draft.methods[selected];if(r.weights.length>2)r.weights.splice(Number(b.dataset.index),1);editor();break;}
-        case 'save':{
-          const result=P.savePlan(data(),book(),draft);
-          if(result.issues.length){$('#mp-errors').innerHTML=problems(result.issues);return;}
-          if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}break;
-        }
+        case 'sync-coverage':syncAssignment();break;
+        case 'save':if(draft.sites.length)syncAssignment(true);else saveDraft();break;
         case 'method-list':showList(plan,m);break;
         case 'add-entry':newEntry();break;
         case 'save-entry':saveEntry();break;
@@ -232,7 +262,8 @@
         return;
       }
       if(!draft)return;
-      if(el.dataset.assignSite){draft.sites=draft.sites.filter(id=>id!==el.dataset.assignSite);if(el.checked)draft.sites.push(el.dataset.assignSite);el.closest('label').classList.toggle('selected',el.checked);validateEditor();return;}
+      if(el.id==='mp-all-sites'){draft.sites=el.checked?data().sites.map(s=>s.id):[];validateEditor();return;}
+      if(el.dataset.assignSite){draft.sites=draft.sites.filter(id=>id!==el.dataset.assignSite);if(el.checked)draft.sites.push(el.dataset.assignSite);validateEditor();return;}
       const r=draft.methods[selected];
       if(el.id==='mp-status'){r.status=el.value;editor();}
       if(el.id==='mp-provider'){r.provider=el.value;validateEditor();}

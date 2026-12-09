@@ -10,6 +10,8 @@
 - Apple Pay、Google Pay 和 CardPay 支持选择默认 PSP。开启分流后可添加多家服务商，手动将整数比例调整至合计 100%。0% 暂停该服务商在该方式的一次性新订单分流。
 - PayPal 使用专用通道。每种支付方式均可设置为关闭、仅白名单或正式开放。每家 PSP 的当前主账户、站点授权和交易能力由开发维护。
 - 每站同时生效一套方案。分配前显示站点兼容性、将被替换的方案和受影响的白名单。移出方案且未重新分配的站点等待下一次分配。
+- 进入「分配站点」及保存时自动读取开发维护的演示开通范围，也可点击「同步开通状态」。勾选「全选站点」可一次分配六站。同步只更新可用范围，站点分配、开放状态、权重和测试名单在相应操作保存后生效。
+- 演示接入数据由 `site-capabilities.js` 提供，按环境、PSP、支付方式列出开通的站点。六站均已配置支持的 Apple Pay、Google Pay、CardPay 和 PayPal 通道。正式接入应以实际商户授权为准。
 - 示范站点为 TideWatch、QuikDrama、PlotNests、Prutora、Dramazas 和 Dramuzi。初始标准方案应用到 TideWatch 和 QuikDrama，CardPay 按 Waffo 70% 和 Subotiz 30% 分流，PayPal 仅向白名单开放。
 
 ## 测试名单与下单
@@ -37,4 +39,4 @@ node check-plan-model.cjs
 python3 build.py
 ```
 
-构建脚本同时更新本地可离线打开的 `dist/index.html` 和已发布的独立 SKU 入口。GitHub Pages 的支付管理首页直接加载本目录的静态文件。
+构建脚本同时更新可离线打开的 `dist/index.html` 和独立 SKU 入口。单文件离线副本使用发布时内置的开通配置。GitHub Pages 和本地源文件入口可重新读取开通数据。

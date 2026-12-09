@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const M=require('./model.js');
 const P=require('./plan-model.js');
+const coverage=require('./site-capabilities.js');
 const today='2026-12-09';
 const setup=()=>({...M.seed(),paymentBook:P.seed()});
 const follow={site:'dv',mode:'default',template:'dv-standard',episode:'1',name:'TideWatch'};
@@ -24,9 +25,46 @@ test('整套替换站点同时移除原站点测试授权',d=>{
   assert.equal(P.sitePlan(next,'dv').id,'replace');assert.equal(P.sitePlan(next,'lumi').id,'standard');
   assert(!next.entries.some(e=>e.site==='dv'));
 });
-test('拒绝向未开通全部支付方式的站点发布',d=>{
-  const p=P.blank('全部支付');p.id='new';p.sites=['mini'];p.methods.paypal.status='public';
-  assert(P.savePlan(d,d.paymentBook,p).issues.some(s=>s.includes('PayPal')));
+test('四种方式整套分配给六站，主账户读取接入配置，旧浏览器授权不会覆盖新范围',d=>{
+  const p=M.copy(d.paymentBook.plans[0]);p.sites=d.sites.map(s=>s.id);
+  p.methods.apple.provider='antom';p.methods.paypal.status='public';
+  p.methods.card.weights=[{provider:'waffo',percent:60},{provider:'latipay',percent:15},{provider:'subotiz',percent:25}];
+  const oldAccounts=JSON.stringify(d.accounts),result=P.savePlan(d,d.paymentBook,p);
+  assert.deepEqual(result.issues,[]);d.paymentBook=result.next;
+  for(const site of d.sites){
+    assert.equal(P.sitePlan(d.paymentBook,site.id).id,p.id);
+    for(const env of ['live','sandbox']){
+      const link={...follow,site:site.id};
+      assert.deepEqual(P.available(d,link,M.get(d.skus,'dv-500'),'',env).map(m=>m.id),['apple','google','card','paypal']);
+      assert.equal(take(d,'paypal',{link,env}).channel.id,'paypal');
+    }
+  }
+  assert.equal(JSON.stringify(d.accounts),oldAccounts);
+});
+test('开通范围收缩后，保存、收银台和白名单按环境与站点校验',d=>{
+  const narrower=M.copy(coverage);
+  narrower.environments.live.paypal.paypal=narrower.environments.live.paypal.paypal.filter(id=>id!=='mini');
+  assert(P.useSiteCoverage(narrower));
+  try{
+    const p=M.copy(P.sitePlan(d.paymentBook,'mini'));p.methods.paypal.status='public';
+    assert(P.savePlan(d,d.paymentBook,p).issues.some(s=>s.includes('PlotNests 尚未开通 PayPal 收款')));
+    d.paymentBook.plans[d.paymentBook.plans.findIndex(v=>v.id===p.id)]=p;
+    assert.equal(take(d,'paypal',{link:{...follow,site:'mini'}}),null);
+    assert.equal(take(d,'paypal',{link:{...follow,site:'mini'},env:'sandbox'}).channel.id,'paypal');
+    const v={plan:p.id,site:'mini',env:'live',method:'paypal',provider:'paypal',until:''};
+    assert(P.addEntries(d,d.paymentBook,v,['user'],today,()=> 'w').issues.length);
+    assert.deepEqual(P.addEntries(d,d.paymentBook,{...v,env:'sandbox'},['user'],today,()=> 'w').issues,[]);
+    assert.equal(P.useSiteCoverage({revision:1,environments:{}}),false);
+    assert.equal(P.supports(d,'paypal','paypal','mini'),false);
+  }finally{assert(P.useSiteCoverage(coverage));}
+});
+test('同步保留账户启停、专用通道、订阅能力及历史指定账户的原授权',d=>{
+  assert.equal(P.supports(d,'waffo','card','lumi',null,'live','waffo-second'),false);
+  assert.equal(P.supports(d,'waffo','apple','dv'),false);
+  assert.equal(P.supports(d,'paypal','card','mini'),false);
+  assert.equal(P.supports(d,'paypal','paypal','mini',M.get(d.skus,'dv-vip')),false);
+  d.accounts.find(a=>a.id==='waffo-main').enabled=false;
+  assert.equal(P.supports(d,'waffo','google','mini'),false);
 });
 test('默认只暴露工程维护的主账户',d=>{
   assert.equal(take(d,'google').account.id,'waffo-main');

@@ -70,7 +70,42 @@ test('本站恢复继承不会停用共享配置的其他站点',()=>{const d=M.
 test('下单只能使用本站实际启用的支付方式',()=>{const d=M.seed(),f={...form(),site:'mini',template:'mini-coins'};assert.ok(M.snapshot(d,f,'dv-500','2026-11-03','Google Pay').issues.some(x=>x.includes('不可用')));});
 test('历史订单固定站点和支付方式',()=>{const d=M.seed(),first=M.snapshot(d,form(),'dv-500','2026-11-03','Google Pay').order,out=M.checkSiteMethods(d,'dv','waffo-main',['银行卡']);assert.deepEqual(out.issues,[]);assert.equal(first.siteId,'dv');assert.equal(first.paymentMethod,'Google Pay');assert.equal(M.snapshot(out.next,form(),'dv-500','2026-11-03').order.paymentMethod,'银行卡');});
 const gift = (fields={}) => ({name:'活动金币包',kind:'coins',price:9.99,originalPrice:12.99,benefit:{base:1000,bonus:200,bonusValidDays:7},...fields});
-const standardTemplate = (skus, fields={}) => ({id:'test-standard',name:'活动模板',version:'V1',sourceId:'',skus,recommendedSku:'',...fields});
+const standardTemplate = (skus, fields={}) => M.migrateTemplateAudiences({id:'test-standard',name:'活动模板',version:'V1',sourceId:'',skus,recommendedSku:'',...fields});
+
+test('未付费和已付费面板都需要商品',()=>{
+  const d=M.seed(),draft=standardTemplate(['dv-500']);
+  assert.ok(M.checkTemplateSave(d,{...draft,skus:[]}).issues.some(issue=>issue.startsWith('未付费用户')));
+  assert.ok(M.checkTemplateSave(d,{...draft,audiences:{paid:{skus:[]}}}).issues.some(issue=>issue.startsWith('已付费用户')));
+  assert.deepEqual(M.checkTemplateSave(d,draft).issues,[]);
+});
+
+test('旧模板按原人群配置迁移商品、推荐项和剧目范围',()=>{
+  const legacy={skus:['整剧-通用'],recommendedSku:'整剧-通用',dramaScopes:{'整剧-通用':['dv-drama-1']},
+    audiences:{unpaid:{skus:['dv-500'],recommendedSku:'dv-500'}}};
+  const migrated=M.migrateTemplateAudiences(legacy);
+  assert.deepEqual(M.templatePanel(migrated,'unpaid').panel.skus,['dv-500']);
+  assert.deepEqual(M.templatePanel(migrated,'paid').panel,{
+    skus:['整剧-通用'],recommendedSku:'整剧-通用',dramaScopes:{'整剧-通用':['dv-drama-1']}
+  });
+  assert.deepEqual(migrated.audiences,M.migrateTemplateAudiences(migrated).audiences);
+  migrated.audiences.paid.skus.pop();
+  assert.deepEqual(legacy.skus,['整剧-通用']);
+});
+
+test('访客和未付费用户走未付费面板，首单后切换到已付费面板',()=>{
+  const draft=standardTemplate(['dv-500'],{audiences:{paid:{skus:['dv-1200']}}});
+  const {next,issues}=M.checkTemplateSave(M.seed(),draft);
+  assert.deepEqual(issues,[]);
+  const link={...form(),template:draft.id};
+  const order=(sku,uid)=>M.snapshot(next,link,sku,'2026-12-09','银行卡',uid);
+  assert.equal(order('dv-500','').order.panelAudience,'unpaid');
+  assert.ok(order('dv-1200','').issues.length);
+  const first=order('dv-500','demo-dv-a').order;
+  assert.equal(first.panelAudience,'unpaid');
+  next.orders.push(first);
+  assert.ok(order('dv-500','demo-dv-a').issues.length);
+  assert.equal(order('dv-1200','demo-dv-a').order.panelAudience,'paid');
+});
 
 test('两个商品类型各有一次性和订阅的共用示例',()=>{
   const d=M.seed();
@@ -236,7 +271,7 @@ test('停用商品前需从在用面板移除，订单按原快照展示',()=>{
   const disallowed=M.checkSkuSave(d,{...sku,enabled:false});
   assert.ok(disallowed.issues.some(issue=>issue.includes('在用模板')&&issue.includes('金币专属面板')));
   assert.equal(M.get(disallowed.next.skus,sku.id).enabled,true);
-  const removed=M.checkTemplateSave(d,{...panel,skus:['dv-500']});
+  const removed=M.checkTemplateSave(d,{...panel,skus:['dv-500'],audiences:{paid:{skus:['dv-500']}}});
   assert.deepEqual(removed.issues,[]);
   const disabled=M.checkSkuSave(removed.next,{...sku,enabled:false});
   assert.deepEqual(disabled.issues,[]);
@@ -255,7 +290,7 @@ test('默认和人群面板限制停用，未在用的模板可后续调整',()=
   assert.deepEqual(M.templateIssues(disabled.next,idle,{allowDisabled:true}),[]);
   assert.ok(M.checkLink(disabled.next,{...form(),template:idle.id}).issues.some(issue=>issue.includes('已停用')));
   const active=M.get(d.templates,'dv-standard');
-  const updated=M.checkTemplateSave(d,{...active,audiences:{unpaid:{skus:[sku.id]}}});
+  const updated=M.checkTemplateSave(d,{...active,audiences:{paid:{skus:[sku.id]}}});
   assert.deepEqual(updated.issues,[]);
   assert.ok(M.checkSkuSave(updated.next,{...sku,enabled:false}).issues.some(issue=>issue.includes('标准付费面板')));
 });

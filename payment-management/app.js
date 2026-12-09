@@ -33,7 +33,7 @@
   const site=id=>M.get(data.sites,id),template=id=>M.get(data.templates,id);
   const scopes=loadPageScopes();
   const skuEntry=/\/sku\/(?:index\.html)?$/.test(location.pathname);
-  const ui={page:skuEntry?'products':'payment',orderScope:'public',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkSearch:'',linkStatus:'all',linkForm:null,campaignDraft:null,templateAudience:'default',skuEditor:null,validated:null};
+  const ui={page:skuEntry?'products':'payment',orderScope:'public',search:'',skuStatus:'all',skuCategory:'coins',skuPage:1,skuPageSize:10,linkSearch:'',linkStatus:'all',linkForm:null,campaignDraft:null,templateAudience:'unpaid',skuEditor:null,validated:null};
   Object.defineProperty(ui,'site',{get:()=>scopes.get(ui.page),set:value=>scopes.set(ui.page,value)});
   let modalFocus,toastTimer,activeCheckout=null,coverageRequest=null;
   const capabilityScript=document.querySelector('script[src^="site-capabilities.js"]');
@@ -111,7 +111,7 @@
       const textOK=(x,n=80)=>typeof x==='string'&&x.length<=n;
       const strings=a=>Array.isArray(a)&&a.every(x=>textOK(x,160));
       const unique=a=>new Set(a.map(x=>x.id)).size===a.length;
-      if(![6,7,8,9].includes(d.version)||!['channels','accounts','rules','links','orders'].every(k=>Array.isArray(d[k]))) return base;
+      if(![6,7,8,9,base.version].includes(d.version)||!['channels','accounts','rules','links','orders'].every(k=>Array.isArray(d[k]))) return base;
       if(d.channels.length>8||d.accounts.length>40||d.rules.length>30||d.links.length>50||d.orders.length>30) return base;
       if(!d.channels.every(c=>idOK(c.id)&&M.providers.includes(c.provider)&&textOK(c.name,60)&&typeof c.enabled==='boolean')||!unique(d.channels)||new Set(d.channels.map(c=>c.provider)).size!==d.channels.length) return base;
       if(!d.accounts.every(a=>idOK(a.id)&&d.channels.some(c=>c.id===a.channelId)&&textOK(a.name,60)&&textOK(a.code,60)&&typeof a.enabled==='boolean'&&strings(a.siteIds)&&a.siteIds.every(id=>base.sites.some(s=>s.id===id))&&['types','methods','currencies','regions'].every(k=>strings(a[k]))&&['live','test'].includes(a.environment))||!unique(d.accounts)) return base;
@@ -146,10 +146,11 @@
           audiences=Object.fromEntries(Object.entries(audiences)
             .map(([key,panel])=>[key,restorePanel(panel,legacyDramaIds,d.version)]));
         }
-        return restorePanel({
+        const restored=restorePanel({
           id:t.id,name:t.name.trim(),skus:t.skus,sourceId:t.sourceId||'',
           recommendedSku:t.recommendedSku??'',version:t.version,dramaScopes:t.dramaScopes,audiences
         },legacyDramaIds,d.version);
+        return d.version===base.version?restored:M.migrateTemplateAudiences(restored);
       });
       if(templates.some(t=>M.templateIssues({...base,skus,templates},t,{allowOverlap:true,allowDisabled:true}).length)) return base;
       if(!d.links.every(l=>idOK(l.id)&&textOK(l.name)&&typeof l.enabled==='boolean'&&base.sites.some(s=>s.id===l.site)&&templates.some(t=>t.id===l.template)&&['default','specific'].includes(l.mode)&&(l.mode!=='specific'||(l.providerOnly?Object.hasOwn(Plans.providers,l.channelId):pairOK(l))))||!unique(d.links)) return base;
@@ -318,7 +319,7 @@
   function newStandardTemplate(){
     if(ui.page!=='templates')return;
     openTemplateEditor({id:'template-'+Date.now().toString(36)+'-'+data.templates.length,
-      sourceId:'',name:'',skus:[],recommendedSku:'',version:'V1'
+      sourceId:'',name:'',skus:[],recommendedSku:'',audiences:{paid:{skus:[],recommendedSku:''}},version:'V1'
     },'新建标准模板');
   }
   function editTemplate(id){
@@ -329,7 +330,7 @@
   }
   function openTemplateEditor(draft,title){
     ui.campaignDraft=draft;
-    ui.templateAudience='default';
+    ui.templateAudience='unpaid';
     const fromLink=ui.page==='create',existing=template(draft.id),source=template(draft.sourceId);
     const activeLinks=existing?data.links.filter(l=>l.enabled&&l.template===existing.id).length:0;
     const sourceInfo=source?`<div class="current-site-field campaign-source">复制自 ${esc(source.name)}</div>`:'';
@@ -344,7 +345,7 @@
       <section class="template-audiences" aria-labelledby="templateAudienceLabel">
         <h3 id="templateAudienceLabel">展示人群</h3>
         <div class="template-audience-tabs" role="group" aria-labelledby="templateAudienceLabel">
-          ${Object.entries(M.panelAudienceNames).map(([key,label])=>`<button type="button" class="btn" data-action="template-audience" data-id="${key}" aria-pressed="${key==='default'}">${label}</button>`).join('')}
+          ${Object.entries(M.panelAudienceNames).map(([key,label])=>`<button type="button" class="btn" data-action="template-audience" data-id="${key}" aria-pressed="${key==='unpaid'}">${label}</button>`).join('')}
         </div>
       </section>
       <section class="campaign-skus" aria-labelledby="campaignSkuLabel">
@@ -375,7 +376,7 @@
 
   function editableCampaignPanel(){
     const {campaignDraft:draft,templateAudience:audience}=ui;
-    return audience==='default'?draft:draft?.audiences?.[audience];
+    return audience==='paid'?draft?.audiences?.paid:draft;
   }
 
   function campaignCatalogDialog(){
@@ -455,7 +456,8 @@
   function confirmCampaignCatalog(){
     const {campaignPicker:picker,campaignDraft:draft,templateAudience:audience}=ui;
     if(!picker||picker.templateId!==draft?.id||picker.audience!==audience)return;
-    const panel=editableCampaignPanel()||{skus:[],recommendedSku:''};
+    const panel=editableCampaignPanel();
+    if(!panel)return;
     for(const id of picker.pending){
       const sku=M.get(data.skus,id);
       if(!sku?.enabled||panel.skus.includes(id))continue;
@@ -465,10 +467,6 @@
         panel.dramaScopes[id]=[];
       }
       panel.skus.push(id);
-    }
-    if(audience!=='default'&&panel.skus.length){
-      draft.audiences ||= {};
-      draft.audiences[audience]=panel;
     }
     closeCampaignCatalog();
     renderCampaignSkus();
@@ -508,7 +506,7 @@
     renderTemplateAudience();
     const selectedIds=panel?.skus||[];
     const items=selectedIds.map(id=>M.get(data.skus,id));
-    const emptyHint=ui.templateAudience==='default'?'暂无已选商品，点击「添加商品」从共用商品库选择。':'当前使用通用面板。';
+    const emptyHint='暂无已选商品，点击「添加商品」从共用商品库选择。';
     $('#campaignSkuCount').textContent=items.length+' 件';
     list.innerHTML=items.length?items.map((sku,index)=>{
       const recommended=panel.recommendedSku===sku.id;
@@ -548,7 +546,7 @@
     $('#campaignDramaPreviewField').hidden=!hasDramaSku(panel.skus);
     selector.innerHTML=dramas.map(item=>opt(item.id,item.title,drama?.id)).join('');
     const items=M.panelSkuIdsForDrama(data,panel,drama?.siteId,drama?.id).map(id=>M.get(data.skus,id));
-    const label=M.panelAudienceNames[ui.templateAudience]+(key!==ui.templateAudience?' · 通用':'');
+    const label=M.panelAudienceNames[key];
     const cards=items.length?items.map(sku=>{
       const recommended=panel.recommendedSku===sku.id;
       return '<article class="template-preview-item'+(recommended?' is-recommended':'')+'">'+
@@ -573,8 +571,11 @@
   }
   function updateCampaignCheck(){
     const draft=ui.campaignDraft,notice=$('#campaignCheck'),save=$('#saveCampaignTemplate');
-    if(!draft.skus.length){
-      notice.innerHTML='<div class="alert alert-info">通用面板至少需要一个商品。</div>';
+    const emptyAudiences=Object.entries(M.panelAudienceNames)
+      .filter(([key])=>!M.templatePanel(draft,key).panel.skus.length)
+      .map(([,label])=>label);
+    if(emptyAudiences.length){
+      notice.innerHTML=`<div class="alert alert-info">请为${esc(emptyAudiences.join('、'))}选择商品。</div>`;
       save.disabled=true;return;
     }
     const blocking=M.templateDramaIssues(data,draft);
@@ -613,7 +614,6 @@
       panel.skus.splice(index,1);
       if(panel.recommendedSku===id)panel.recommendedSku='';
       if(panel.dramaScopes)delete panel.dramaScopes[id];
-      if(!panel.skus.length&&ui.templateAudience!=='default')delete ui.campaignDraft.audiences[ui.templateAudience];
       renderCampaignSkus();
       (document.getElementById('campaign-remove-'+nearby)||$('#addCampaignSkus'))?.focus({preventScroll:true});
       return;
@@ -659,10 +659,7 @@
   }
 
   function templateProductsSummary(template){
-    const panels=Object.entries(M.panelAudienceNames).filter(([key])=>template.audiences?.[key]);
-    if(!panels.length)return templateSkuNames(template);
-    panels.unshift(['default',M.panelAudienceNames.default]);
-    return panels.map(([key,label])=>`<div class="template-products-summary"><span class="subtext">${label}</span>
+    return Object.entries(M.panelAudienceNames).map(([key,label])=>`<div class="template-products-summary"><span class="subtext">${label}</span>
       <span>${templateSkuNames(M.templatePanel(template,key).panel)}</span></div>`).join('');
   }
 
@@ -738,7 +735,7 @@
     const custom=$('#purchaseUser').value==='custom';
     $('#purchaseUidField').hidden=!custom;
     $('[data-action="record-order"]').disabled=!!activeCheckout.submitting||!link.enabled||!chosen||(custom&&!uid);
-    $('#purchasePanel').textContent=!link.enabled?'此推广链接已停用。':!chosen?'当前商品、用户和环境没有可用的支付方式。':(key==='default'?'通用面板':M.panelAudienceNames[audience]+'专属面板');
+    $('#purchasePanel').textContent=!link.enabled?'此推广链接已停用。':!chosen?'当前商品、用户和环境没有可用的支付方式。':M.panelAudienceNames[key]+'面板';
   }
   async function recordOrder(){
     const checkout=activeCheckout,button=$('[data-action="record-order"]');
@@ -1134,7 +1131,7 @@
         <td><button class="btn-link" data-action="edit-template" data-id="${esc(t.id)}">编辑商品</button></td>
       </tr>`;
     });
-    return `${heading('充值模板管理','配置通用及人群付费面板，各站点的推广链接均可选用。',actions)}
+    return `${heading('充值模板管理','分别为未付费和已付费用户配置商品，各站点的推广链接均可选用。',actions)}
       <section class="panel">${table(['模板名称','商品类型','关联商品','操作'],rows)}</section>`;
   }
 

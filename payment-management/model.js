@@ -11,13 +11,21 @@
   const maxTemplates = 70;
   const siteDramas = (data, siteId) => get(data.sites, siteId)?.dramas || [];
   const templateDramas = data => data.sites.flatMap(site=>(site.dramas||[]).map(drama=>({...drama,siteId:site.id})));
-  const panelAudienceNames = {default:'通用面板',unpaid:'未付费用户',paid:'已付费用户'};
-  const audienceOverrides = ['unpaid','paid'];
-  const templatePanels = template => [template,...audienceOverrides.map(key=>template.audiences?.[key])].filter(Boolean);
+  const panelAudienceNames = {unpaid:'未付费用户',paid:'已付费用户'};
+  const templatePanels = template => [template,template.audiences?.paid].filter(Boolean);
+
+  function copyPanel({skus,recommendedSku='',dramaScopes={}}) {
+    return {skus:[...skus],recommendedSku,dramaScopes:copy(dramaScopes)};
+  }
+
+  function migrateTemplateAudiences(template) {
+    const {unpaid=template,paid=template}=template.audiences||{};
+    return {...template,...copyPanel(unpaid),audiences:{paid:copyPanel(paid)}};
+  }
 
   function templatePanel(template, audience) {
-    const variant = audienceOverrides.includes(audience) ? template.audiences?.[audience] : null;
-    return variant ? {key:audience,panel:variant} : {key:'default',panel:template};
+    if(audience==='paid')return {key:'paid',panel:template.audiences?.paid??{skus:[]}};
+    return {key:'unpaid',panel:template};
   }
 
   function templateSkuIds(template) {
@@ -136,7 +144,7 @@
         {channelId:'subotiz',accountId:'subotiz-main',percent:10}
       ]
     }];
-    return {version:9,sites,skus,templates,channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
+    return {version:10,sites,skus,templates:templates.map(migrateTemplateAudiences),channels,accounts,rules,splitRules,links,orders:[],globalDefault:{channelId:'waffo',accountId:'waffo-main'},globalRevision:1,nextLink:1009,nextOrder:1};
   }
   const linkChoice = link => link.mode==='specific'?{channelId:link.channelId,accountId:link.accountId}:null;
   function pairIssues(data, choice, siteIds=[]) {
@@ -413,12 +421,9 @@
 
   function templateDramaIssues(data, draft, {allowOverlap=false}={}) {
     const dramas = templateDramas(data);
-    const issues = panelDramaIssues(data,dramas,draft,allowOverlap);
-    for(const key of audienceOverrides) {
-      const panel = draft.audiences?.[key];
-      if(panel) issues.push(...panelDramaIssues(data,dramas,panel,allowOverlap).map(issue=>panelAudienceNames[key]+'：'+issue));
-    }
-    return issues;
+    return Object.entries(panelAudienceNames).flatMap(([key,label])=>
+      panelDramaIssues(data,dramas,templatePanel(draft,key).panel,allowOverlap).map(issue=>label+'：'+issue)
+    );
   }
 
   function templateIssues(data, draft, options) {
@@ -434,20 +439,9 @@
       data.templates.some(t=>t.id!==draft.id && t.name.toLowerCase()===name.toLowerCase())) {
       issues.push('已有同名模板，请修改名称');
     }
-    issues.push(...panelIssues(data,draft,options));
-    if (draft.audiences !== undefined) {
-      const variants = draft.audiences;
-      if (!variants || typeof variants !== 'object' || Array.isArray(variants)) {
-        issues.push('用户面板配置无效');
-      } else {
-        for (const [key,panel] of Object.entries(variants)) {
-          if (!audienceOverrides.includes(key)) {
-            issues.push('请选择有效的面板人群');
-            continue;
-          }
-          issues.push(...panelIssues(data,panel,options).map(issue=>panelAudienceNames[key]+'：'+issue));
-        }
-      }
+    for(const [key,label] of Object.entries(panelAudienceNames)) {
+      const {panel}=templatePanel(draft,key);
+      issues.push(...panelIssues(data,panel,options).map(issue=>label+'：'+issue));
     }
     issues.push(...templateDramaIssues(data,draft,options));
     return issues;
@@ -688,7 +682,7 @@
     skuFields,skuTermsLocked,checkSkuSave,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
     getSplitRule,normalizeSplitRule,splitGroupLabel,validateSplitRule,checkSplitSave,
-    panelAudienceNames,templatePanel,templateSkuIds,templateSkuIdsForSite,panelSkuIdsForDrama,templateDramaIssues,templateIssues,checkTemplateSave,
+    panelAudienceNames,migrateTemplateAudiences,templatePanel,templateSkuIds,templateSkuIdsForSite,panelSkuIdsForDrama,templateDramaIssues,templateIssues,checkTemplateSave,
     demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault
   };
   if(typeof module==='object'&&module.exports) module.exports=api;

@@ -39,7 +39,7 @@
   const capabilityScript=document.querySelector('script[src^="site-capabilities.js"]');
   const hostedSku=/^https?:$/.test(location.protocol)&&skuEntry;
   const coverageSource=capabilityScript?.src||(hostedSku?new URL('../site-capabilities.js',location.href).href:'');
-  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,refund:refundTest,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
+  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,selectSite:id=>switchScope(id,{quiet:true}),now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,refund:refundTest,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
   function syncSiteCoverage(){
     if(!coverageSource)return Promise.resolve(Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
     if(coverageRequest)return coverageRequest;
@@ -214,14 +214,15 @@
   function modalError(items){const el=$('#formErrors');if(el){el.innerHTML=problems(items);el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
   function confirm(title,body,action,id=''){const label=action==='confirm-delete-rule'?'确认删除':action.includes('disable')?'确认停用':action.includes('toggle')?'确认操作':'确认保存';modal(title,body,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="${action}" data-id="${esc(id)}">${label}</button>`);}
   function table(headers,rows){return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}"><div class="empty">暂无符合条件的记录</div></td></tr>`}</tbody></table></div>`;}
-  function heading(title,desc,actions=''){
+  function heading(title,desc,actions='',siteGroup=''){
     const current=site(ui.site),payment=isPaymentPage(),linkContext=P.group(ui.page)==='links';
     const moduleName=payment?'支付管理':linkContext?'推广链接管理':'充值模板管理';
     const breadcrumb=`投放中心 <span>/</span> ${moduleName}${ui.page==='create'?' <span>/</span> 新建推广链接':''}`;
     const head=`<div class="breadcrumb">${breadcrumb}</div><div class="page-head"><div><h1>${esc(payment?'支付管理':title)}</h1>${desc?`<p class="subtext">${esc(desc)}</p>`: ''}</div><div class="actions">${actions}</div></div>`;
     const helper=ui.page==='create'?'切换站点后，付费面板和收款选择会重置，请重新校验。':`筛选仅影响${moduleName}，其他模块的站点选择保持独立。`;
     const scopeInfo=payment||['templates','links'].includes(ui.page)?'':`<div class="page-scope-info"><strong>${current?esc(current.name+' · '+current.domain):'全部站点'}</strong><span>${esc(helper)}</span></div>`;
-    return head+`<div class="page-scope-bar"><div class="field page-site-field"><label for="pageSite">站点</label><select id="pageSite">${siteOpts(ui.site,true,true)}</select></div>${scopeInfo}</div>`;
+    const siteOptions=siteGroup?opt('related-sites',siteGroup,'related-sites')+siteOpts('',true,true):siteOpts(ui.site,true,true);
+    return head+`<div class="page-scope-bar"><div class="field page-site-field"><label for="pageSite">站点</label><select id="pageSite"${siteGroup?' title="'+esc(siteGroup)+'"':''}>${siteOptions}</select></div>${scopeInfo}</div>`;
   }
   function siteOpts(value,all=false,withDomain=false){return (all?opt('all','全部站点',value):'')+data.sites.map(s=>opt(s.id,s.name+(withDomain?' · '+s.domain:''),value)).join('');}
   function visibleSite(id){return ui.site==='all'||ui.site===id;}
@@ -1142,9 +1143,10 @@
     clearTimeout(toastTimer);$('#toast').className='toast';
     const targetPage=page||ui.page,previous=scopes.get(targetPage);
     const currentForm=ui.page==='create'&&P.group(targetPage)==='links'?M.copy(ui.linkForm):null;
-    if(previous===id&&!page)return;
+    const narrowedSites=P.group(targetPage)==='payment'&&planUI.clearRelatedSites();
+    if(previous===id&&!page){if(narrowedSites)render();return;}
     if(currentForm)ui.savedDraft=currentForm;
-    scopes.set(targetPage,id);if(isPaymentPage())planUI.scopeChanged();ui.search='';
+    scopes.set(targetPage,id);ui.search='';
     if(targetPage==='links'){ui.linkSearch='';ui.linkStatus='all';}
     ui.validated=null;
     if(page)ui.page=P.group(page)==='payment'?'payment':page;

@@ -15,10 +15,19 @@
     const mid=id=>'data-method="'+esc(id)+'"';
     const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
     const tabNames={plans:'支付方案',list:'测试白名单'};
-    let tab='plans',methodFilter='all',planFilter='',draft=null,entryDraft=null,step=1,selected='card',revision=0;
+    let tab='plans',methodFilter='all',relatedSites=[],draft=null,entryDraft=null,step=1,selected='card',revision=0;
     let coverageState='ready',savingAssignment=false,lastEntryScope=null;
-    function init(){tab='plans';methodFilter='all';planFilter='';draft=entryDraft=lastEntryScope=null;}
-    function changeTab(next){tab=next;planFilter='';methodFilter='all';refresh();}
+    function init(){tab='plans';methodFilter='all';relatedSites=[];draft=entryDraft=lastEntryScope=null;}
+    function changeTab(next){tab=next;relatedSites=[];methodFilter='all';refresh();}
+    function clearRelatedSites(){
+      const active=relatedSites.length>0;
+      relatedSites=[];
+      return active;
+    }
+    function includesSite(id){
+      return (scope()==='all'||id===scope())&&(!relatedSites.length||relatedSites.includes(id));
+    }
+    function entrySites(){return data().sites.filter(s=>includesSite(s.id)&&P.sitePlan(book(),s.id));}
     function planCell(p,m){
       const r=p.methods[m.id];
       const text=r.status==='off'?'关闭':m.id==='paypal'?'PayPal 专用通道':(r.status==='public'&&r.split?'默认 ':'')+provider(r.provider);
@@ -37,10 +46,9 @@
     }
     function listFilters(){
       return `<div class="filter-bar mp-filters">
-        <div class="field"><label for="mp-method-filter">支付方式</label><select id="mp-method-filter">${opt('all','全部支付方式',methodFilter)+P.methods.map(m=>opt(m.id,m.label,methodFilter)).join('')}</select></div>
-        <div class="field"><label for="mp-plan-filter">支付方案</label><select id="mp-plan-filter">${opt('','全部方案',planFilter)+book().plans.map(p=>opt(p.id,p.name,planFilter)).join('')}</select></div></div>`;
+        <div class="field"><label for="mp-method-filter">支付方式</label><select id="mp-method-filter">${opt('all','全部支付方式',methodFilter)+P.methods.map(m=>opt(m.id,m.label,methodFilter)).join('')}</select></div></div>`;
     }
-    function listed(){return P.liveEntries(book()).filter(e=>(scope()==='all'||e.site===scope())&&(methodFilter==='all'||e.method===methodFilter)&&(!planFilter||e.plan===planFilter));}
+    function listed(){return P.liveEntries(book()).filter(e=>includesSite(e.site)&&(methodFilter==='all'||e.method===methodFilter));}
     function listPage(){
       const entries=listed();
       return `<section class="panel mp-panel mp-allowlist"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${listFilters()}
@@ -55,13 +63,15 @@
       const onPlans=tab==='plans';
       const actions=onPlans?button('＋ 新建支付方案','new','','btn btn-primary'):
         button('＋ 添加测试用户','add-entry','','btn btn-primary');
-      return heading('支付管理','',actions)+`<nav class="payment-tabs mp-tabs" aria-label="支付管理视图">${Object.entries(tabNames).map(([id,name])=>`<button type="button" data-plan-action="tab" data-tab="${id}" class="${tab===id?'active':''}" aria-current="${tab===id?'page':'false'}">${name}</button>`).join('')}</nav>`+(onPlans?plansPage():listPage());
+      const siteGroup=onPlans?'':relatedSites.map(siteName).join('、');
+      return heading('支付管理','',actions,siteGroup)+`<nav class="payment-tabs mp-tabs" aria-label="支付管理视图">${Object.entries(tabNames).map(([id,name])=>`<button type="button" data-plan-action="tab" data-tab="${id}" class="${tab===id?'active':''}" aria-current="${tab===id?'page':'false'}">${name}</button>`).join('')}</nav>`+(onPlans?plansPage():listPage());
     }
     function details(id){
       const p=planById(id);if(!p)return;
       modal(p.name,`<p class="mp-detail-sites">适用站点　${esc(p.sites.map(siteName).join('、')||'待分配')}</p>${table(['支付方式','默认收款通道','开放状态','流量占比','操作'],P.methods.map(m=>{
         const r=p.methods[m.id],share=r.status==='public'&&r.split?r.weights.map(g=>provider(g.provider)+' '+g.percent+'%').join(' / '):'—';
-        return `<tr><td><strong>${m.label}</strong></td><td>${m.id==='paypal'?'PayPal 专用通道':esc(provider(r.provider))}</td><td>${status(r.status)}</td><td>${esc(share)}</td><td><div class="actions">${button('配置','edit',pid(id)+' '+mid(m.id))}${button('白名单','method-list',pid(id)+' '+mid(m.id))}</div></td></tr>`;
+        const listAttrs=pid(id)+' '+mid(m.id)+(p.sites.length?'':' disabled title="请先为方案分配站点"');
+        return `<tr><td><strong>${m.label}</strong></td><td>${m.id==='paypal'?'PayPal 专用通道':esc(provider(r.provider))}</td><td>${status(r.status)}</td><td>${esc(share)}</td><td><div class="actions">${button('配置','edit',pid(id)+' '+mid(m.id))}${button('白名单','method-list',listAttrs)}</div></td></tr>`;
       }))}`,button('关闭','close','','btn'),true);
       $('#modalRoot .modal').classList.add('mp-modal');
     }
@@ -167,16 +177,21 @@
       if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}
     }
     function showList(plan,method){
-      close();tab='list';planFilter=plan||'';methodFilter=method||'all';refresh();
+      const sites=planById(plan)?.sites;
+      if(!sites?.length)return;
+      close();tab='list';methodFilter=method;
+      relatedSites=[];
+      if(scope()==='all'&&sites.length===1){ctx.selectSite(sites[0]);return;}
+      if(scope()==='all'&&sites.length<data().sites.length)relatedSites=sites.slice();
+      refresh();
     }
     function newEntry(){
-      const plans=book().plans.filter(p=>p.sites.length&&(scope()==='all'||p.sites.includes(scope())));
-      if(!plans.length){toast('请先为站点分配支付方案。',true);return;}
-      const plan=plans.find(p=>p.id===planFilter)||plans[0];
+      const sites=entrySites();
+      if(!sites.length){toast('请先为站点分配支付方案。',true);return;}
       const method=methodFilter==='all'?'card':methodFilter;
       const last=lastEntryScope;
-      const repeat=last?.plan===plan.id&&last.method===method&&plan.sites.includes(last.site)&&(scope()==='all'||scope()===last.site);
-      const target=repeat?last:{plan:plan.id,site:scope()==='all'?plan.sites[0]:scope(),method,provider:'',until:''};
+      const repeat=last?.method===method&&sites.some(s=>s.id===last.site)&&P.sitePlan(book(),last.site)?.id===last.plan;
+      const target=repeat?last:{site:sites[0].id,method,provider:'',until:''};
       entryDraft={...target,uids:''};
       revision=book().revision;entryEditor();
     }
@@ -185,7 +200,7 @@
       if(!p){close();toast('请先为站点分配支付方案。',true);return;}
       f.plan=p.id;
       const expanded=$('#mp-entry-scope')?.open;
-      const sites=data().sites.filter(s=>(scope()==='all'||s.id===scope())&&P.sitePlan(book(),s.id));
+      const sites=entrySites();
       const methods=P.methods.filter(m=>p.methods[m.id].status!=='off');
       if(!methods.some(m=>m.id===f.method))f.method=methods[0]?.id||'';
       const opts=P.choices(data(),f.method,f.site);
@@ -211,7 +226,7 @@
       const {uids,...values}=entryDraft;
       const result=P.addEntries(data(),book(),values,uids.split(/[\n,，]+/),today(),makeId);
       if(result.issues.length){$('#mp-entry-errors').innerHTML=problems(result.issues);return;}
-      if(commit(result.next,revision)){lastEntryScope=values;planFilter=values.plan;methodFilter=values.method;tab='list';close();refresh();toast('测试用户已添加。');}
+      if(commit(result.next,revision)){lastEntryScope=values;methodFilter=values.method;tab='list';close();refresh();toast('测试用户已添加。');}
     }
     function action(b){
       const a=b.dataset.planAction,id=b.dataset.id,plan=b.dataset.plan,m=b.dataset.method;
@@ -251,7 +266,6 @@
     }
     function change(el){
       if(el.id==='mp-method-filter'){methodFilter=el.value;refresh();return;}
-      if(el.id==='mp-plan-filter'){planFilter=el.value;refresh();return;}
       if(el.id.startsWith('mp-entry-')&&entryDraft){
         const key=el.id.slice(9);entryDraft[key]=el.value;
         if(key!=='uids')entryEditor();
@@ -280,6 +294,6 @@
       }
       if(el.id==='mp-entry-until')entryDraft.until=el.value;
     }
-    return {page,action,change,input,init,scopeChanged:()=>{planFilter='';}};
+    return {page,action,change,input,init,clearRelatedSites};
   };
 })(window);

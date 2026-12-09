@@ -73,7 +73,7 @@
     if(site&&(!a.siteIds.includes(site)||!(a.siteMethods?.[site]||a.methods).includes(m.cap)))return false;
     return !sku||(sku.enabled!==false&&a.currencies.includes(sku.currency)&&a.types.includes(sku.type));
   }
-  const choices=(data,method,site='')=>Object.keys(providers).filter(id=>supports(data,id,method,site));
+  const choices=(data,method,site='',environment='live')=>Object.keys(providers).filter(id=>supports(data,id,method,site,null,environment));
   const rule=(provider,status='public')=>({status,provider,split:false,weights:[]});
   function blank(name=''){
     return {id:'',name,sites:[],revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};

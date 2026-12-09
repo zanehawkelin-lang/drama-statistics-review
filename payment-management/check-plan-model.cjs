@@ -54,6 +54,8 @@ test('开通范围收缩后，保存、收银台和白名单按环境与站点�
     const v={plan:p.id,site:'mini',env:'live',method:'paypal',provider:'paypal',until:''};
     assert(P.addEntries(d,d.paymentBook,v,['user'],today,()=> 'w').issues.length);
     assert.deepEqual(P.addEntries(d,d.paymentBook,{...v,env:'sandbox'},['user'],today,()=> 'w').issues,[]);
+    assert.deepEqual(P.choices(d,'paypal','mini','live'),[]);
+    assert.deepEqual(P.choices(d,'paypal','mini','sandbox'),['paypal']);
     assert.equal(P.useSiteCoverage({revision:1,environments:{}}),false);
     assert.equal(P.supports(d,'paypal','paypal','mini'),false);
   }finally{assert(P.useSiteCoverage(coverage));}
@@ -115,7 +117,9 @@ test('站点、环境、方式、UID 各自隔离，普通用户继续公开分�
 });
 test('添加正式白名单不占用公开流量，可批量去重，重复冲突整批拒绝',d=>{
   const v={plan:'standard',site:'dv',env:'live',method:'card',provider:'antom',until:today};
-  let n=0;const id=()=>String(++n),result=P.addEntries(d,d.paymentBook,v,[' U1 ','U1','U2'],today,id);
+  const emptyCatalog={...d,skus:[],templates:[],links:[]};
+  let n=0;const id=()=>String(++n),result=P.addEntries(emptyCatalog,d.paymentBook,v,[' U1 ','U1','U2'],today,id);
+  assert.equal(emptyCatalog.orders.length,0);
   assert.deepEqual(result.issues,[]);assert.equal(result.next.entries.length,4);d.paymentBook=result.next;
   assert.equal(take(d,'card',{uid:'U1'}).source,'whitelist');assert.equal(take(d,'card',{uid:'U1',date:'2026-12-10'}).source,'weighted');
   assert(!P.addEntries(d,result.next,v,['U2','U3'],today,id).next);

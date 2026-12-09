@@ -39,7 +39,7 @@
   const capabilityScript=document.querySelector('script[src^="site-capabilities.js"]');
   const hostedSku=/^https?:$/.test(location.protocol)&&skuEntry;
   const coverageSource=capabilityScript?.src||(hostedSku?new URL('../site-capabilities.js',location.href).href:'');
-  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,checkout:openTestCheckout,refund:refundTest,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
+  const planUI=window.createPaymentPlanUI({data:()=>data,scope:()=>ui.site,now,esc,opt,tag,table,modal,heading,problems,close:closeModal,toast,refresh:render,commit:commitBook,refund:refundTest,syncCoverage:syncSiteCoverage,canSyncCoverage:!!coverageSource});
   function syncSiteCoverage(){
     if(!coverageSource)return Promise.resolve(Plans.useSiteCoverage(window.DramaVideoSiteCapabilities));
     if(coverageRequest)return coverageRequest;
@@ -205,7 +205,7 @@
     $('#modalRoot').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><section class="modal${wide?' modal-wide':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><header class="modal-header"><h2 id="modalTitle">${esc(title)}</h2><button type="button" class="close-btn" aria-label="关闭对话框" data-action="close">×</button></header><div class="modal-body">${body}</div><footer class="modal-footer">${footer||'<button class="btn" data-action="close">关闭</button>'}</footer></section></div>`;
     document.body.classList.add('modal-open');
     const dialog=$('#modalRoot .modal');
-    requestAnimationFrame(()=>{if(dialog.isConnected)(lastId&&document.getElementById(lastId)||dialog.querySelector('button'))?.focus({preventScroll:true});});
+    requestAnimationFrame(()=>{if(dialog.isConnected)(lastId&&document.getElementById(lastId)||dialog.querySelector('[autofocus]')||dialog.querySelector('button'))?.focus({preventScroll:true});});
   }
   function problems(items){
     if(!items.length)return '';
@@ -689,32 +689,23 @@
     data.links.unshift(l);persist();closeModal();ui.linkForm=null;ui.validated=null;ui.page='links';render();window.scrollTo(0,0);
     modal('推广链接已生成',`<div class="success-heading"><span class="success-icon">✓</span><h2>链接生成成功</h2><p class="subtext">${esc(l.name)}</p></div><div class="alert alert-info">示例推广地址仅用于展示，不会发布到业务站点。</div><div class="field"><label for="generatedURL">示例推广链接</label><input id="generatedURL" class="mono" readonly value="${esc(linkURL(l))}"></div>${linkSummary(l)}`,'<button class="btn" data-action="close">返回列表</button><button class="btn btn-primary" data-action="copy-link" data-id="'+l.id+'">复制链接</button>');
   }
-  function openTestCheckout(entry){
-    refreshBook();
-    const link=data.links.find(l=>l.enabled&&l.site===entry.site&&l.mode==='default'&&l.template===site(entry.site).template)||
-      {site:entry.site,name:'测试收银台',template:site(entry.site).template,mode:'default',episode:'1',enabled:true};
-    openCheckout(link,entry);
-  }
   function showLink(id){
     const link=M.get(data.links,id);
-    if(link){refreshBook();openCheckout(link);}
-  }
-  function openCheckout(link,entry=null){
-    activeCheckout={link,entry};
-    const dramas=M.siteDramas(data,link.site),u=entry?'custom':'';
-    const users=opt('','访客',u)+M.demoUsers(link.site).map(v=>opt(v.id,v.name,u)).join('')+opt('custom','输入本站用户 UID',u);
-    const picker=(id,label,options,locked=false)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}"${locked?' disabled':''}>${options}</select></div>`;
+    if(!link)return;
+    refreshBook();activeCheckout={link};
+    const dramas=M.siteDramas(data,link.site);
+    const users=opt('','访客','')+M.demoUsers(link.site).map(v=>opt(v.id,v.name,'')).join('')+opt('custom','输入本站用户 UID','');
+    const picker=(id,label,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options}</select></div>`;
     const dramaField=hasDramaSku(M.templateSkuIds(template(link.template)))?picker('purchaseDrama','当前观看剧目',dramas.map(d=>opt(d.id,d.title,dramas[0]?.id)).join('')):'';
-    const details=entry?`<p class="mp-checkout-context"><strong>${esc(site(link.site).name)}</strong> · ${esc(Plans.methodOf(entry.method).label)} · ${esc(Plans.providers[entry.provider])}</p>`:
-      `<h3>${esc(link.name)}</h3>${linkSummary(link)}<div class="field"><label for="detailURL">示例推广地址</label><input id="detailURL" class="mono" readonly value="${esc(linkURL(link))}"></div>`;
-    modal(entry?'白名单测试收银台':'推广链接详情',details+`<section class="purchase-demo">
-      <h3>${entry?'测试付款':'演示收银台'}</h3><p class="subtext">付款、权益发放及退款均在本浏览器内演示。</p>
-      <div class="form-grid">${picker('purchaseEnv','环境',Object.entries(Plans.environments).map(([k,n])=>opt(k,n,entry?.env||'live')).join(''),!!entry)}
-        ${picker('purchaseUser','访问用户',users,!!entry)}
-        <div class="field" id="purchaseUidField" ${entry?'':'hidden'}><label for="purchaseUid">本站用户 UID</label><input id="purchaseUid" maxlength="80" placeholder="输入站点内的 UID" value="${esc(entry?.uid||'')}" ${entry?'readonly':''}></div>
-        ${dramaField}${picker('purchaseSku','商品','')}${picker('purchaseMethod','支付方式','',!!entry)}</div>
+    const details=`<h3>${esc(link.name)}</h3>${linkSummary(link)}<div class="field"><label for="detailURL">示例推广地址</label><input id="detailURL" class="mono" readonly value="${esc(linkURL(link))}"></div>`;
+    modal('推广链接详情',details+`<section class="purchase-demo">
+      <h3>演示收银台</h3><p class="subtext">付款、权益发放及退款均在本浏览器内演示。</p>
+      <div class="form-grid">${picker('purchaseEnv','环境',Object.entries(Plans.environments).map(([k,n])=>opt(k,n,'live')).join(''))}
+        ${picker('purchaseUser','访问用户',users)}
+        <div class="field" id="purchaseUidField" hidden><label for="purchaseUid">本站用户 UID</label><input id="purchaseUid" maxlength="80" placeholder="输入站点内的 UID"></div>
+        ${dramaField}${picker('purchaseSku','商品','')}${picker('purchaseMethod','支付方式','')}</div>
       <p class="hint" id="purchasePanel" aria-live="polite"></p><div id="purchaseResult" aria-live="polite"></div></section>`,
-      `<button class="btn" data-action="close">关闭</button>${entry?'':`<button class="btn" data-action="copy-link" data-id="${esc(link.id)}">复制链接</button>`}<button class="btn btn-primary" data-action="record-order">确认演示付款</button>`,true);
+      `<button class="btn" data-action="close">关闭</button><button class="btn" data-action="copy-link" data-id="${esc(link.id)}">复制链接</button><button class="btn btn-primary" data-action="record-order">确认演示付款</button>`,true);
     updatePurchasePanel();
     const panel=$('#purchasePanel');
     syncSiteCoverage().then(ok=>{if(ok&&panel.isConnected&&!activeCheckout?.submitting)updatePurchasePanel();});
@@ -722,19 +713,18 @@
   function checkoutUid(){return $('#purchaseUser').value==='custom'?$('#purchaseUid').value.trim():$('#purchaseUser').value;}
   function updatePurchasePanel(){
     if(!activeCheckout||!$('#purchaseSku'))return;
-    const {link,entry}=activeCheckout,uid=checkoutUid(),env=$('#purchaseEnv').value;
+    const {link}=activeCheckout,uid=checkoutUid(),env=$('#purchaseEnv').value;
     const audience=M.paymentAudience(data,link.site,uid),{key,panel}=M.templatePanel(template(link.template),audience);
     const drama=$('#purchaseDrama')?.value||M.siteDramas(data,link.site)[0]?.id;
     const skus=M.panelSkuIdsForDrama(data,panel,link.site,drama).map(id=>M.get(data.skus,id));
     const skuSelect=$('#purchaseSku'),methodSelect=$('#purchaseMethod');
-    const eligible=sku=>!entry||Plans.route(data,link,entry.method,sku,uid,env,'preview',now().slice(0,10))?.source==='whitelist';
-    const visibleSkus=skus.filter(eligible),sku=visibleSkus.find(s=>s.id===skuSelect.value)||visibleSkus[0];
-    skuSelect.innerHTML=visibleSkus.map(s=>opt(s.id,s.name+' · '+price(s),sku?.id)).join('')||opt('','暂无可用商品','');
+    const sku=skus.find(s=>s.id===skuSelect.value)||skus[0];
+    skuSelect.innerHTML=skus.map(s=>opt(s.id,s.name+' · '+price(s),sku?.id)).join('')||opt('','暂无可用商品','');
     skuSelect.disabled=!sku;
-    const methods=Plans.available(data,link,sku,uid,env,now().slice(0,10)).filter(m=>!entry||m.id===entry.method);
+    const methods=Plans.available(data,link,sku,uid,env,now().slice(0,10));
     const chosen=methods.find(m=>m.id===methodSelect.value)||methods[0];
     methodSelect.innerHTML=methods.map(m=>opt(m.id,m.label,chosen?.id)).join('')||opt('','暂无可用支付方式','');
-    methodSelect.disabled=!!entry||!methods.length;
+    methodSelect.disabled=!methods.length;
     const custom=$('#purchaseUser').value==='custom';
     $('#purchaseUidField').hidden=!custom;
     $('[data-action="record-order"]').disabled=!!activeCheckout.submitting||!link.enabled||!chosen||(custom&&!uid);
@@ -757,7 +747,7 @@
   }
   function recordSyncedOrder(){
     refreshShared();
-    const {link,entry}=activeCheckout,current=link.id?M.get(data.links,link.id):link;
+    const current=M.get(data.links,activeCheckout.link.id);
     if(!current?.enabled){toast('此推广链接已停用。',true);return;}
     if(data.orders.length>=30){toast('此浏览器最多可保存 30 笔演示订单。',true);return;}
     const uid=checkoutUid(),sku=$('#purchaseSku').value,method=$('#purchaseMethod').value,env=$('#purchaseEnv').value;
@@ -765,9 +755,6 @@
     const result=M.snapshot(data,{...current,episode:current.episode||'1'},sku,now(),method,uid,$('#purchaseDrama')?.value,env);
     if(result.issues){$('#purchaseResult').innerHTML=problems(result.issues);updatePurchasePanel();return;}
     const order=result.order;
-    if(entry&&(!order.isWhitelistTest||order.channelId!==entry.provider||entry.uid!==uid||entry.env!==env)){
-      $('#purchaseResult').innerHTML=problems(['这条测试绑定已变更，请重新打开测试收银台']);updatePurchasePanel();return;
-    }
     data.nextOrder++;data.orders.unshift(order);
     if(!persist()){data.nextOrder--;data.orders.shift();return;}
     render();updatePurchasePanel();

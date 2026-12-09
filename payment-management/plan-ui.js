@@ -2,7 +2,7 @@
   'use strict';
   const P=root.PaymentPlans;
   root.createPaymentPlanUI=function(ctx){
-    const {esc,opt,tag,table,modal,close,toast,heading,problems,refresh,commit,checkout,refund}=ctx;
+    const {esc,opt,tag,table,modal,close,toast,heading,problems,refresh,commit,refund}=ctx;
     const $=selector=>document.querySelector(selector);
     const data=()=>ctx.data(),book=()=>data().paymentBook,scope=()=>ctx.scope();
     const today=()=>ctx.now().slice(0,10);
@@ -16,8 +16,8 @@
     const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
     const tabNames={plans:'支付方案',list:'测试白名单'};
     let tab='plans',envFilter='all',methodFilter='all',planFilter='',draft=null,entryDraft=null,step=1,selected='card',revision=0;
-    let coverageState='ready',savingAssignment=false;
-    function init(){tab='plans';envFilter=methodFilter='all';planFilter='';draft=entryDraft=null;}
+    let coverageState='ready',savingAssignment=false,lastEntryScope=null;
+    function init(){tab='plans';envFilter=methodFilter='all';planFilter='';draft=entryDraft=lastEntryScope=null;}
     function changeTab(next){tab=next;planFilter='';methodFilter='all';refresh();}
     function planCell(p,m){
       const r=p.methods[m.id];
@@ -43,12 +43,12 @@
     function listed(){return book().entries.filter(e=>(scope()==='all'||e.site===scope())&&(envFilter==='all'||e.env===envFilter)&&(methodFilter==='all'||e.method===methodFilter)&&(!planFilter||e.plan===planFilter));}
     function listPage(){
       const entries=listed();
-      return `<section class="panel mp-panel"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${listFilters()}
+      return `<section class="panel mp-panel mp-allowlist"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${listFilters()}
         ${table(['站点 / 用户 UID','环境','支付方式','测试 PSP','方案 / 有效期','操作'],entries.map(e=>{
           const expired=e.until&&e.until<today();
           return `<tr><td><strong>${esc(siteName(e.site))}</strong><div class="mono">${esc(e.uid)}</div></td><td>${tag(P.environments[e.env],e.env==='live'?'primary':'info')}</td>
           <td>${P.methodOf(e.method).label}</td><td>${esc(provider(e.provider))}</td><td>${esc(planById(e.plan)?.name)}<div class="subtext">${expired?'已到期 · ':''}${esc(e.until||'长期有效')}</div></td>
-          <td><div class="actions">${expired?'':button('打开测试收银台','checkout','data-id="'+esc(e.id)+'"')}${button('移除','remove-entry','data-id="'+esc(e.id)+'"')}</div></td></tr>`;
+          <td>${button('移除','remove-entry','data-id="'+esc(e.id)+'"')}</td></tr>`;
         }))}</section>`;
     }
     function page(){
@@ -173,34 +173,46 @@
       const plans=book().plans.filter(p=>p.sites.length&&(scope()==='all'||p.sites.includes(scope())));
       if(!plans.length){toast('请先为站点分配支付方案。',true);return;}
       const plan=plans.find(p=>p.id===planFilter)||plans[0];
-      entryDraft={plan:plan.id,site:scope()==='all'?plan.sites[0]:scope(),method:methodFilter==='all'?'card':methodFilter,
-        env:envFilter==='all'?'sandbox':envFilter,provider:'',until:'',uids:''};
+      const env=envFilter==='all'?'sandbox':envFilter,method=methodFilter==='all'?'card':methodFilter;
+      const last=lastEntryScope;
+      const repeat=last?.plan===plan.id&&last.env===env&&last.method===method&&plan.sites.includes(last.site)&&(scope()==='all'||scope()===last.site);
+      const target=repeat?last:{plan:plan.id,site:scope()==='all'?plan.sites[0]:scope(),method,env,provider:'',until:''};
+      entryDraft={...target,uids:''};
       revision=book().revision;entryEditor();
     }
     function entryEditor(){
-      const f=entryDraft,p=planById(f.plan),siteIds=p.sites.filter(id=>scope()==='all'||id===scope());
-      if(!siteIds.includes(f.site))f.site=siteIds[0];
+      const f=entryDraft,p=P.sitePlan(book(),f.site);
+      if(!p){close();toast('请先为站点分配支付方案。',true);return;}
+      f.plan=p.id;
+      const expanded=$('#mp-entry-scope')?.open;
+      const sites=data().sites.filter(s=>(scope()==='all'||s.id===scope())&&P.sitePlan(book(),s.id));
       const methods=P.methods.filter(m=>p.methods[m.id].status!=='off');
       if(!methods.some(m=>m.id===f.method))f.method=methods[0]?.id||'';
-      const opts=P.choices(data(),f.method,f.site);
+      const opts=P.choices(data(),f.method,f.site,f.env);
       if(!opts.includes(f.provider))f.provider=opts.find(id=>id!==p.methods[f.method]?.provider)||opts[0]||'';
       const select=(id,label,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options}</select></div>`;
-      modal('添加测试用户',`<div class="form-grid">
+      const target=f.method==='paypal'&&f.provider?'PayPal 专用通道':
+        [P.methodOf(f.method)?.label,f.provider&&provider(f.provider)].filter(Boolean).join(' → ');
+      const summary=[siteName(f.site),P.environments[f.env],target,f.until&&'至 '+f.until].filter(Boolean).join(' · ');
+      modal('添加测试用户',`<div class="field"><label class="required" for="mp-entry-uids">本站用户 UID</label>
+        <textarea id="mp-entry-uids" autofocus required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>
+        <details class="mp-entry-scope" id="mp-entry-scope" ${expanded||!f.provider?'open':''}>
+        <summary>测试范围 <span>${esc(summary)}</span></summary><div class="form-grid">
+        ${select('mp-entry-site','站点',sites.map(s=>opt(s.id,s.name,f.site)).join(''))}
         ${select('mp-entry-env','环境',Object.entries(P.environments).map(([id,n])=>opt(id,n,f.env)).join(''))}
-        ${select('mp-entry-plan','支付方案',book().plans.filter(v=>v.sites.length&&(scope()==='all'||v.sites.includes(scope()))).map(v=>opt(v.id,v.name,f.plan)).join(''))}
-        ${select('mp-entry-site','站点',siteIds.map(id=>opt(id,siteName(id),f.site)).join(''))}
-        ${select('mp-entry-method','支付方式',methods.map(m=>opt(m.id,m.label,f.method)).join(''))}
-        ${f.method==='paypal'?'<div class="field"><label>测试通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':select('mp-entry-provider','测试 PSP',opts.map(id=>opt(id,provider(id),f.provider)).join(''))}
+        ${select('mp-entry-method','支付方式',methods.map(m=>opt(m.id,m.label,f.method)).join('')||opt('','暂无开放方式',''))}
+        ${f.method==='paypal'&&f.provider?'<div class="field"><label>测试通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':select('mp-entry-provider','测试 PSP',opts.map(id=>opt(id,provider(id),f.provider)).join('')||opt('','暂无可用服务商',''))}
         <div class="field"><label for="mp-entry-until">有效至（含当天）</label><input type="date" id="mp-entry-until" min="${today()}" value="${esc(f.until)}"></div>
-        <div class="field full"><label class="required" for="mp-entry-uids">本站用户 UID</label><textarea id="mp-entry-uids" rows="3" placeholder="每行一个 UID，也可用逗号分隔">${esc(f.uids)}</textarea></div></div>
-        <div id="mp-entry-errors" aria-live="polite"></div>`,button('取消','close','','btn')+button('添加到白名单','save-entry','id="mp-save-entry"','btn btn-primary'),true);
-      $('#modalRoot .modal').classList.add('mp-modal');
+        <div class="field"><label>本站支付方案</label><div class="mp-fixed">${esc(p.name)}</div></div></div></details>
+        ${f.provider?'':problems(['本站当前环境尚未开通此支付方式，请调整测试范围'])}
+        <div id="mp-entry-errors" aria-live="polite"></div>`,button('取消','close','','btn')+button('添加到白名单','save-entry','id="mp-save-entry"','btn btn-primary'));
+      $('#mp-save-entry').disabled=!f.provider||!f.uids.trim();
     }
     function saveEntry(){
       const {uids,...values}=entryDraft;
       const result=P.addEntries(data(),book(),values,uids.split(/[\n,，]+/),today(),makeId);
       if(result.issues.length){$('#mp-entry-errors').innerHTML=problems(result.issues);return;}
-      if(commit(result.next,revision)){planFilter=values.plan;methodFilter=values.method;envFilter=values.env;tab='list';close();refresh();toast('测试用户已添加。');}
+      if(commit(result.next,revision)){lastEntryScope=values;planFilter=values.plan;methodFilter=values.method;envFilter=values.env;tab='list';close();refresh();toast('测试用户已添加。');}
     }
     function action(b){
       const a=b.dataset.planAction,id=b.dataset.id,plan=b.dataset.plan,m=b.dataset.method;
@@ -231,7 +243,6 @@
           const next={...book(),entries:book().entries.filter(e=>e.id!==id),revision:book().revision+1};
           if(commit(next,revision)){close();refresh();toast('测试用户已移除。');}break;
         }
-        case 'checkout':{const e=book().entries.find(v=>v.id===id);if(e)checkout(e);break;}
         case 'refund':{
           const o=data().orders.find(v=>v.id===id);if(!o||!o.testOrder||o.refunded)return;
           modal('演示原路退款',`<p>向 ${esc(o.provider)} 的原收款账户 <span class="mono">${esc(o.accountCode)}</span> 退回 ${esc(o.currency)} ${o.amount.toFixed(2)}。</p>`,button('取消','close','','btn')+button('确认演示退款','confirm-refund','data-id="'+esc(id)+'"','btn btn-primary'));break;
@@ -243,9 +254,9 @@
       if(el.id==='mp-env-filter'){envFilter=el.value;refresh();return;}
       if(el.id==='mp-method-filter'){methodFilter=el.value;refresh();return;}
       if(el.id==='mp-plan-filter'){planFilter=el.value;refresh();return;}
-      if(el.id.startsWith('mp-entry-')){
+      if(el.id.startsWith('mp-entry-')&&entryDraft){
         const key=el.id.slice(9);entryDraft[key]=el.value;
-        if(['plan','site','method','env'].includes(key))entryEditor();
+        if(key!=='uids')entryEditor();
         return;
       }
       if(!draft)return;
@@ -264,7 +275,11 @@
     function input(el){
       if(el.id==='mp-name'){draft.name=el.value;validateEditor();}
       if(el.dataset.weightRate!==undefined){draft.methods[selected].weights[Number(el.dataset.weightRate)].percent=el.valueAsNumber;validateEditor();}
-      if(el.id==='mp-entry-uids')entryDraft.uids=el.value;
+      if(el.id==='mp-entry-uids'){
+        entryDraft.uids=el.value;
+        $('#mp-save-entry').disabled=!entryDraft.provider||!el.value.trim();
+        $('#mp-entry-errors').textContent='';
+      }
       if(el.id==='mp-entry-until')entryDraft.until=el.value;
     }
     return {page,action,change,input,init,scopeChanged:()=>{planFilter='';}};

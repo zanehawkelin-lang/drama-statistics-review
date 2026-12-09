@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const Plans=typeof module==='object'&&module.exports?require('./plan-model.js'):root.PaymentPlans;
   const copy = value => JSON.parse(JSON.stringify(value));
   const get = (items, id) => items.find(item => item.id === id);
   const providers = ['Waffo', 'Subotiz', 'Latipay', 'Antom'];
@@ -43,8 +44,8 @@
 
   function paymentAudience(data, siteId, userId) {
     const user = get(demoUsers(siteId),userId);
-    if(!user) return 'unknown';
-    const hasPaid = user.hasSuccessfulOrder || data.orders.some(order=>order.siteId===siteId && order.userId===userId);
+    if(!user&&(!userId||!data.paymentBook)) return 'unknown';
+    const hasPaid = user?.hasSuccessfulOrder || data.orders.some(order=>order.siteId===siteId && order.userId===userId&&!order.testOrder&&!order.refunded);
     return hasPaid ? 'paid' : 'unpaid';
   }
 
@@ -274,7 +275,7 @@
       if(r.error) issues.push(site.name+'：'+r.error);
       else compatible(data,site.id,r.channel.id,r.account.id,site.template).forEach(msg=>issues.push(site.name+' · 默认面板：'+msg));
     });
-    data.links.filter(l=>l.enabled).forEach(link=>{
+    data.links.filter(l=>l.enabled&&!l.providerOnly).forEach(link=>{
       const r=effective(data,link.site,linkChoice(link));
       if(r.error) issues.push('链接「'+link.name+'」：'+r.error);
       else compatible(data,link.site,r.channel.id,r.account.id,link.template).forEach(msg=>issues.push('链接「'+link.name+'」：'+msg));
@@ -456,7 +457,16 @@
     if (issues.length) return {next,issues};
     if (index < 0) next.templates.push(copy(draft));
     else next.templates[index] = copy(draft);
-    if (!templateAccounts(next, draft).length) {
+    if(next.paymentBook){
+      for(const id of templateSkuIds(draft)){
+        const sku=get(next.skus,id);
+        if(!Plans.available(next,{site:draft.site,mode:'default'},sku).length)issues.push(sku.name+' 在本站方案中缺少可用支付方式');
+      }
+      for(const link of next.links.filter(l=>l.enabled&&l.template===draft.id)){
+        const checked=checkLink(next,{...link,episode:link.episode||'1'});
+        issues.push(...checked.issues.map(msg=>'链接「'+link.name+'」：'+msg));
+      }
+    }else if (!templateAccounts(next, draft).length) {
       issues.push('没有同一个收款账户支持全部商品，请调整商品组合');
     } else {
       issues.push(...routingIssues(next));
@@ -464,22 +474,33 @@
     return {next,issues};
   }
 
-  function checkLink(data, form) {
+  function checkLink(data, form, purchase=false) {
     const issues=[], site=get(data.sites,form.site),template=get(data.templates,form.template);
     if(!form.name?.trim()) issues.push('请填写链接名称');
     if(!site) issues.push('请选择站点');
     if(!template||template.site!==form.site) issues.push('请选择本站付费面板');
     if(!['default','specific'].includes(form.mode)) issues.push('请选择支付模式');
     if(form.mode==='specific'&&!form.channelId) issues.push('请选择指定 PSP');
-    if(form.mode==='specific'&&!form.accountId) issues.push('请选择指定收款账户');
+    if(form.mode==='specific'&&!form.accountId&&!form.providerOnly) issues.push('请选择指定收款账户');
     if(!Number.isInteger(Number(form.episode))||Number(form.episode)<1||Number(form.episode)>60) issues.push('起播集应为 1–60 的整数');
+    if(data.paymentBook){
+      const plan=Plans.sitePlan(data.paymentBook,form.site);
+      if(!plan)issues.push('本站尚未分配支付方案');
+      if(plan&&template&&!purchase){
+        for(const id of templateSkuIds(template)){
+          const sku=get(data.skus,id);
+          if(!Plans.available(data,{...form,enabled:true},sku).length)issues.push((sku?.name||'商品')+' 没有可用的正式支付方式');
+        }
+      }
+      return {issues:[...new Set(issues)],plan};
+    }
     const resolved=effective(data,form.site,linkChoice(form));
     if(resolved.error) issues.push(resolved.error);
     else if(template) issues.push(...compatible(data,form.site,resolved.channel.id,resolved.account.id,form.template));
     return {issues:[...new Set(issues)],resolved};
   }
-  function snapshot(data, form, skuId, when, method, userId='', watchedDramaId='') {
-    const result=checkLink(data,form),sku=get(data.skus,skuId),template=get(data.templates,form.template);
+  function snapshot(data, form, skuId, when, method, userId='', watchedDramaId='', environment='live') {
+    const result=checkLink(data,form,true),sku=get(data.skus,skuId),template=get(data.templates,form.template);
     if(result.issues.length) return {issues:result.issues};
     const audience=paymentAudience(data,form.site,userId);
     const {key,panel}=templatePanel(template,audience);
@@ -488,10 +509,18 @@
     if(!sku||!panelSkuIdsForDrama(data,panel,form.site,watchedDrama?.id).includes(skuId)) {
       return {issues:['请选择当前付费面板中的商品']};
     }
-    const baseline=result.resolved,methods=methodsFor(data,form.site,baseline.account.id),paymentMethod=method||methods[0];
-    if(!methods.includes(paymentMethod)) return {issues:['所选支付方式在本站当前账户下不可用，请重新选择']};
     const id='DEMO-ORDER-'+data.nextOrder;
-    const r=routeNewOrder(data,form,sku,paymentMethod,id,baseline);
+    let r,paymentMethod=method;
+    if(data.paymentBook){
+      r=Plans.route(data,form,method,sku,userId,environment,id,when.slice(0,10));
+      if(!r)return {issues:['此用户、商品或环境当前无法使用所选支付方式，请重新选择']};
+      paymentMethod=r.paymentMethod;
+    }else{
+      const baseline=result.resolved,methods=methodsFor(data,form.site,baseline.account.id);
+      paymentMethod=method||methods[0];
+      if(!methods.includes(paymentMethod)) return {issues:['所选支付方式在本站当前账户下不可用，请重新选择']};
+      r=routeNewOrder(data,form,sku,paymentMethod,id,baseline);
+    }
     const drama=sku.kind==='drama'?watchedDrama:null;
     return {order:{
       id,site:r.site.name,siteId:r.site.id,paymentMethod,
@@ -502,7 +531,8 @@
       provider:r.channel.provider,channelId:r.channel.id,account:r.account.name,
       accountId:r.account.id,accountCode:r.account.code,source:r.source,rule:r.rule?.name||'',
       created:when,channelRevision:r.channel.revision,accountRevision:r.account.revision,
-      globalRevision:data.globalRevision,userId:audience==='unknown'?'':userId,panelAudience:key,
+      globalRevision:data.globalRevision,userId:data.paymentBook?userId:(audience==='unknown'?'':userId),panelAudience:key,
+      ...(data.paymentBook?{planId:r.planId,planRevision:r.planRevision,environment:r.environment,methodId:r.method,isWhitelistTest:r.isWhitelistTest,testOrder:r.testOrder}:{}),
       ...(r.source==='split'?{splitGroup:r.splitGroup,splitRevision:r.splitRevision}:{})
     }};
   }

@@ -1,0 +1,142 @@
+const assert=require('node:assert/strict');
+const M=require('./model.js');
+const P=require('./plan-model.js');
+const today='2026-12-09';
+const setup=()=>({...M.seed(),paymentBook:P.seed()});
+const follow={site:'dv',mode:'default',template:'dv-standard',episode:'1',name:'TideWatch'};
+function take(data,method='card',opts={}){
+  const {link=follow,sku='dv-500',uid='',env='live',id='order-1',date=today}=opts;
+  return P.route(data,link,method,M.get(data.skus,sku),uid,env,id,date);
+}
+let count=0;
+function test(title,run){run(setup());count++;console.log('PASS '+title);}
+test('六站各自使用一套方案，全部已分配规则与站点能力相容',d=>{
+  assert.equal(new Set(d.paymentBook.plans.flatMap(p=>p.sites)).size,6);
+  for(const s of d.sites)assert.deepEqual(P.siteIssues(d,P.sitePlan(d.paymentBook,s.id),s.id),[]);
+});
+test('复制方案可以先保存草稿，分配前不改变本站收款',d=>{
+  const p=P.blank('新草稿');p.id='draft';const {next}=P.savePlan(d,d.paymentBook,p);
+  assert.equal(P.sitePlan(next,'dv').id,'standard');assert.equal(next.plans.length,4);
+});
+test('整套替换站点同时移除原站点测试授权',d=>{
+  const p=P.blank('替换');p.id='replace';p.sites=['dv'];
+  const {next}=P.savePlan(d,d.paymentBook,p);
+  assert.equal(P.sitePlan(next,'dv').id,'replace');assert.equal(P.sitePlan(next,'lumi').id,'standard');
+  assert(!next.entries.some(e=>e.site==='dv'));
+});
+test('拒绝向未开通全部支付方式的站点发布',d=>{
+  const p=P.blank('全部支付');p.id='new';p.sites=['mini'];p.methods.paypal.status='public';
+  assert(P.savePlan(d,d.paymentBook,p).issues.some(s=>s.includes('PayPal')));
+});
+test('默认只暴露工程维护的主账户',d=>{
+  assert.equal(take(d,'google').account.id,'waffo-main');
+  assert.equal(take(d,'apple').account.id,'subotiz-main');
+  assert(!P.choices(d,'apple','dv').includes('waffo'));
+});
+test('三家分流按整数权重运行，固定订单命中相同 PSP',d=>{
+  const r=d.paymentBook.plans[0].methods.card;r.weights=[{provider:'waffo',percent:60},{provider:'subotiz',percent:30},{provider:'antom',percent:10}];
+  assert.deepEqual(P.settingsIssues(d,d.paymentBook.plans[0]),[]);
+  const n={waffo:0,subotiz:0,antom:0};
+  for(let i=0;i<3000;i++){const id='order-'+i,route=take(d,'card',{id});assert.equal(route.channel.id,take(d,'card',{id}).channel.id);n[route.channel.id]++;}
+  for(const w of r.weights)assert(Math.abs(n[w.provider]/30-w.percent)<3);
+});
+test('0%暂停单家且须手动补足100%，不改变其他支付方式',d=>{
+  const p=d.paymentBook.plans[0],r=p.methods.card;r.weights[1].percent=0;
+  assert(P.settingsIssues(d,p).some(s=>s.includes('100%')));assert.equal(r.weights[0].percent,70);
+  r.weights[0].percent=100;
+  for(let i=0;i<200;i++)assert.equal(take(d,'card',{id:String(i)}).channel.id,'waffo');
+  assert.equal(take(d,'apple').channel.id,'subotiz');
+});
+test('拒绝重复制定、非整数比例、能力不匹配及跨方式混用 PayPal',d=>{
+  const p=d.paymentBook.plans[0];p.methods.card.weights=[{provider:'waffo',percent:1.5},{provider:'waffo',percent:1}];
+  assert(P.settingsIssues(d,p).length>=2);
+  p.methods.card.provider='paypal';assert(P.settingsIssues(d,p).some(x=>x.includes('默认 PSP')));
+  p.methods.paypal.split=true;assert(P.settingsIssues(d,p).some(x=>x.includes('专用')));
+});
+test('暂停整个分流后使用该方式的默认 PSP',d=>{
+  d.paymentBook.plans[0].methods.card.split=false;assert.equal(take(d).source,'plan');
+});
+test('订阅首单按支持订阅的默认 PSP，与一次性流量独立',d=>{
+  assert.equal(take(d,'card',{sku:'dv-vip'}).source,'plan');assert.equal(take(d,'card',{sku:'dv-vip'}).channel.id,'waffo');
+});
+test('PayPal 的三态、专用主账户与订单商品类型受能力约束',d=>{
+  assert.equal(take(d,'paypal'),null);
+  const sandbox={uid:'QA-1001',env:'sandbox'};
+  assert.equal(take(d,'paypal',sandbox).account.id,'sbx-paypal-main');
+  assert.equal(take(d,'paypal',{...sandbox,sku:'dv-vip'}),null);
+  d.paymentBook.plans[0].methods.paypal.status='off';assert.equal(take(d,'paypal',sandbox),null);
+  d.paymentBook.plans[0].methods.paypal.status='public';assert.equal(take(d,'paypal').account.id,'paypal-main');
+  assert.deepEqual(P.choices(d,'paypal'),['paypal']);
+});
+test('站点、环境、方式、UID 各自隔离，普通用户继续公开分流',d=>{
+  assert.equal(take(d,'card',{uid:'QA-1001',env:'sandbox'}).channel.id,'antom');
+  assert.equal(take(d,'card',{uid:'QA-1001'}).source,'weighted');
+  assert.equal(take(d,'card',{uid:'QA-1001',env:'sandbox',link:{...follow,site:'lumi'}}).source,'weighted');
+  assert.equal(take(d,'google',{uid:'QA-1001',env:'sandbox'}).source,'plan');
+  assert.equal(take(d,'card',{uid:'visitor',env:'sandbox'}).source,'weighted');
+});
+test('添加正式白名单不占用公开流量，可批量去重，重复冲突整批拒绝',d=>{
+  const v={plan:'standard',site:'dv',env:'live',method:'card',provider:'antom',until:today};
+  let n=0;const id=()=>String(++n),result=P.addEntries(d,d.paymentBook,v,[' U1 ','U1','U2'],today,id);
+  assert.deepEqual(result.issues,[]);assert.equal(result.next.entries.length,4);d.paymentBook=result.next;
+  assert.equal(take(d,'card',{uid:'U1'}).source,'whitelist');assert.equal(take(d,'card',{uid:'U1',date:'2026-12-10'}).source,'weighted');
+  assert(!P.addEntries(d,result.next,v,['U2','U3'],today,id).next);
+  assert.equal(take(d,'card',{uid:'other'}).source,'weighted');
+});
+test('指定 PSP 的新推广链接按主账户，历史指定链接仍按原账户',d=>{
+  const link={...follow,mode:'specific',channelId:'waffo',providerOnly:true};
+  assert.equal(take(d,'card',{link,uid:'QA-1001',env:'sandbox'}).source,'link');
+  assert.equal(take(d,'card',{link}).account.id,'waffo-main');
+  assert.equal(take(d,'card',{link:M.get(d.links,'demo-1005')}).account.id,'waffo-second');
+  assert.equal(take(d,'paypal',{link,uid:'QA-1001',env:'sandbox'}),null);
+});
+test('测试订单保存实际环境、方式、PSP、账户、金额和方案版本',d=>{
+  const o=M.snapshot(d,follow,'dv-500',today+' 12:00','card','QA-1001','','sandbox').order;
+  assert(o.testOrder&&o.isWhitelistTest);assert.equal(o.accountCode,'SBX-ANTOM-DEMO-001');assert.equal(o.amount,4.99);
+  d.paymentBook.entries=[];d.paymentBook.plans[0].methods.card.provider='subotiz';
+  assert.equal(o.channelId,'antom');assert.equal(o.planRevision,1);assert.equal(o.methodId,'card');
+});
+test('测试环境的成功记录不改变正式用户的付费身份',d=>{
+  d.orders.push(M.snapshot(d,follow,'dv-500',today,'card','demo-dv-a','','sandbox').order);
+  assert.equal(M.paymentAudience(d,'dv','demo-dv-a'),'unpaid');
+  d.orders.push(M.snapshot(d,follow,'dv-500',today,'card','demo-dv-a','','live').order);
+  assert.equal(M.paymentAudience(d,'dv','demo-dv-a'),'paid');
+});
+test('保留已有数据并把旧比例规则迁移至相应支付方式',d=>{
+  assert.deepEqual(P.migrate(d,M),P.seed());d.splitRules[0].enabled=true;
+  const book=P.migrate(d,M);assert.equal(book.plans.length,6);
+  assert.equal(P.sitePlan(book,'dv').methods.card.weights[1].percent,10);assert.equal(P.sitePlan(book,'dv').methods.card.split,true);
+  assert.equal(P.sitePlan(book,'dv').methods.google.split,false);assert(P.validBook(book));
+});
+test('名单开放与公开收银台分别校验，专用方式不能替代默认链接所有商品',d=>{
+  assert.deepEqual(M.checkLink(d,follow).issues,[]);assert(M.checkLink(d,{...follow,mode:'specific',providerOnly:true,channelId:'paypal'}).issues.length);
+  d.paymentBook.plans[0].methods.paypal.status='public';assert(P.publicProviders(d,'dv',[M.get(d.skus,'dv-500')]).includes('paypal'));
+  assert(!P.publicProviders(d,'dv',[M.get(d.skus,'dv-vip')]).includes('paypal'));
+});
+test('旧版自建 Antom 的指定链接保留原商户，停用通道后不能收款',d=>{
+  d.channels.push({id:'psp-legacy',provider:'Antom',enabled:true});
+  d.accounts.push({...M.copy(d.accounts[0]),id:'acct-legacy',channelId:'psp-legacy',code:'OLD-ANTOM-01'});
+  const link={...follow,mode:'specific',channelId:'psp-legacy',accountId:'acct-legacy'};
+  assert.equal(take(d,'card',{link}).account.code,'OLD-ANTOM-01');
+  d.channels.at(-1).enabled=false;assert.equal(take(d,'card',{link}),null);
+});
+test('测试 PSP 不支持订阅时不从其他 PSP 下单',d=>{
+  const opts={uid:'QA-1001',env:'sandbox',sku:'dv-vip'};
+  assert.equal(take(d,'card',opts),null);assert.equal(take(d,'google',opts).channel.id,'waffo');
+});
+test('新建推广链接与模板允许不同商品由不同支付方式承接',d=>{
+  const p=d.paymentBook.plans[0];
+  p.methods.card.split=false;
+  d.accounts[0].types=['subscription'];d.accounts[2].types=['once'];
+  const t=M.get(d.templates,'dv-standard');
+  assert.deepEqual(P.publicProviders(d,'dv',M.templateSkuIds(t).map(id=>M.get(d.skus,id))),[]);
+  assert.deepEqual(M.checkLink(d,follow).issues,[]);
+  assert.deepEqual(M.checkTemplateSave(d,{...t,id:'test-combo',name:'组合'}).issues,[]);
+});
+test('关闭方式清除该方式白名单，其余方式名单与历史快照照常保留',d=>{
+  const p=M.copy(d.paymentBook.plans[0]);p.methods.paypal.status='off';
+  const {next}=P.savePlan(d,d.paymentBook,p);
+  assert.deepEqual(next.entries.map(e=>e.id),['sample-card']);
+});
+
+console.log('通过 '+count+' 项支付方案检查');

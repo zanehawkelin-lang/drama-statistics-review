@@ -1,0 +1,219 @@
+(function(root){
+  'use strict';
+  const methods=[
+    {id:'apple',label:'Apple Pay',cap:'Apple Pay'},
+    {id:'google',label:'Google Pay',cap:'Google Pay'},
+    {id:'card',label:'CardPay',cap:'银行卡'},
+    {id:'paypal',label:'PayPal',cap:'PayPal'}
+  ];
+  const providers={waffo:'Waffo',subotiz:'Subotiz',latipay:'Latipay',antom:'Antom',paypal:'PayPal'};
+  const statuses={public:'正式开放',test:'仅白名单',off:'关闭'};
+  const environments={sandbox:'沙箱',live:'正式环境'};
+  const copy=value=>JSON.parse(JSON.stringify(value));
+  const sitePlan=(book,site)=>book.plans.find(p=>p.sites.includes(site));
+  const methodOf=id=>methods.find(m=>m.id===id||m.cap===id||m.label===id);
+  function providerId(data,id){
+    if(Object.hasOwn(providers,id))return id;
+    const old=data.channels.find(c=>c.id===id);
+    return old&&Object.keys(providers).find(key=>providers[key]===old.provider);
+  }
+  function account(data,id,environment='live',pinned=''){
+    if(!Object.hasOwn(providers,id)||!Object.hasOwn(environments,environment))return;
+    const configured=data.channels.find(c=>c.provider===providers[id]);
+    let result;
+    if(configured){
+      if(!configured.enabled)return;
+      const accounts=data.accounts.filter(a=>a.channelId===configured.id&&a.environment==='live');
+      result=accounts.find(a=>a.id===(pinned||id+'-main'));
+      if(!pinned&&!result&&configured.id!==id&&accounts.length===1)result=accounts[0];
+      if(!result?.enabled)return;
+    }else if(id==='paypal'||id==='antom'){
+      const sites=id==='paypal'?['dv','lumi','prutora']:['dv','lumi','mini'];
+      const caps=id==='paypal'?['PayPal']:['银行卡','Apple Pay','Google Pay'];
+      result={id:id+'-main',channelId:id,name:providers[id]+' 主收款账户',code:id.toUpperCase()+'-DEMO-001',
+        methods:caps,types:['once'],siteIds:sites,currencies:['USD'],enabled:true,environment:'live',revision:1};
+      if(pinned&&pinned!==result.id)return;
+    }
+    if(!result)return;
+    return environment==='sandbox'?{...result,id:'sbx-'+result.id,code:'SBX-'+result.code,environment:'sandbox'}:result;
+  }
+  function supports(data,id,methodId,site,sku,environment='live',pinned=''){
+    const m=methodOf(methodId),a=account(data,id,environment,pinned);
+    if(!a||!m||(m.id==='paypal')!==(id==='paypal'))return false;
+    if(!a.methods.includes(m.cap))return false;
+    if(site&&(!a.siteIds.includes(site)||!(a.siteMethods?.[site]||a.methods).includes(m.cap)))return false;
+    return !sku||(sku.enabled!==false&&a.currencies.includes(sku.currency)&&a.types.includes(sku.type));
+  }
+  const choices=(data,method,site='')=>Object.keys(providers).filter(id=>supports(data,id,method,site));
+  const rule=(provider,status='public')=>({status,provider,split:false,weights:[]});
+  function blank(name=''){
+    return {id:'',name,sites:[],revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
+  }
+  function seed(){
+    const standard=blank('标准收款方案');
+    Object.assign(standard,{id:'standard',sites:['dv','lumi'],revision:1});
+    standard.methods.paypal.status='test';
+    standard.methods.card.split=true;
+    standard.methods.card.weights=[{provider:'waffo',percent:70},{provider:'subotiz',percent:30}];
+    const wallet=blank('钱包与银行卡方案');
+    Object.assign(wallet,{id:'wallet',sites:['dramazas','dramuzi'],revision:1});
+    const cards=blank('银行卡方案');
+    Object.assign(cards,{id:'cards',sites:['mini','prutora'],revision:1});
+    cards.methods.apple.status=cards.methods.google.status='off';
+    return {version:1,revision:1,plans:[standard,wallet,cards],entries:[
+      {id:'sample-card',plan:'standard',site:'dv',env:'sandbox',method:'card',uid:'QA-1001',provider:'antom',until:''},
+      {id:'sample-paypal',plan:'standard',site:'dv',env:'sandbox',method:'paypal',uid:'QA-1001',provider:'paypal',until:''}
+    ]};
+  }
+  function migrate(data,legacy){
+    const fresh=seed(),base=legacy.seed();
+    const changed=['channels','accounts','rules','globalDefault'].some(key=>JSON.stringify(data[key])!==JSON.stringify(base[key]));
+    if(!changed&&JSON.stringify(data.splitRules)===JSON.stringify(base.splitRules))return fresh;
+    const book={version:1,revision:1,plans:[],entries:[]};
+    for(const site of data.sites){
+      const plan=blank(site.name+' 收款方案'),old=legacy.effective(data,site.id);
+      Object.assign(plan,{id:'import-'+site.id,sites:[site.id],revision:1});
+      const split=legacy.getSplitRule(data,site.id);
+      const coverage=split?legacy.validateSplitRule(data,split):null;
+      for(const m of methods){
+        const r=plan.methods[m.id];r.status='off';
+        if(!old.account||old.error||!legacy.methodsFor(data,site.id,old.account.id).includes(m.cap))continue;
+        const primary=providerId(data,old.channel.id);
+        if(!supports(data,primary,m.id,site.id))continue;
+        r.provider=primary;r.status='public';
+        if(coverage&&!coverage.issues.length&&coverage.methods.includes(m.cap)){
+          const weights=new Map();
+          for(const group of split.groups){const provider=providerId(data,group.channelId);weights.set(provider,(weights.get(provider)||0)+group.percent);}
+          if(weights.size>1&&[...weights.keys()].every(id=>supports(data,id,m.id,site.id))){
+            r.weights=Array.from(weights,([provider,percent])=>({provider,percent}));r.split=split.enabled;
+          }
+        }
+      }
+      book.plans.push(plan);
+    }
+    return book;
+  }
+  function settingsIssues(data,p){
+    const issues=[];
+    if(!p.name.trim())issues.push('请填写方案名称');
+    for(const m of methods){
+      const r=p.methods[m.id];
+      if(!r||!Object.hasOwn(statuses,r.status)){issues.push(m.label+' 的开放状态无效');continue;}
+      if(m.id==='paypal'&&(r.provider!=='paypal'||r.split||r.weights.length)){issues.push('PayPal 仅使用专用通道');continue;}
+      if(r.status==='off')continue;
+      if(!supports(data,r.provider,m.id))issues.push(m.label+' 需要选择支持该方式的默认 PSP');
+      if(!r.split||r.status!=='public')continue;
+      if(r.weights.length<2)issues.push(m.label+' 分流至少需要两家 PSP');
+      if(new Set(r.weights.map(g=>g.provider)).size!==r.weights.length)issues.push(m.label+' 的分流 PSP 重复');
+      if(r.weights.some(g=>!supports(data,g.provider,m.id)))issues.push(m.label+' 包含不支持该方式的 PSP');
+      if(r.weights.some(g=>!Number.isInteger(g.percent)||g.percent<0||g.percent>100))issues.push(m.label+' 的比例须为 0 至 100 的整数');
+      else if(r.weights.reduce((sum,g)=>sum+g.percent,0)!==100)issues.push(m.label+' 的流量合计须为 100%');
+    }
+    return issues;
+  }
+  function siteIssues(data,p,id){
+    const name=data.sites.find(s=>s.id===id)?.name;
+    if(!name)return ['请选择有效站点'];
+    const issues=[];
+    for(const m of methods){
+      const r=p.methods[m.id];if(r.status==='off')continue;
+      const psps=new Set([r.provider,...(r.status==='public'&&r.split?r.weights.map(g=>g.provider):[])]);
+      for(const provider of psps)if(!supports(data,provider,m.id,id))issues.push(name+' 的 '+(providers[provider]||'所选 PSP')+' 未开通 '+m.label);
+    }
+    return issues;
+  }
+  function retained(book,entry){
+    const p=sitePlan(book,entry.site);
+    return p?.id===entry.plan&&p.methods[entry.method]?.status!=='off';
+  }
+  function savePlan(data,book,draft){
+    const p=copy(draft);p.name=p.name.trim();p.sites=[...new Set(p.sites)];
+    const issues=[...settingsIssues(data,p),...p.sites.flatMap(id=>siteIssues(data,p,id))];
+    if(book.plans.some(other=>other.id!==p.id&&other.name===p.name))issues.push('此方案名称已被使用');
+    if(issues.length)return {issues};
+    const next=copy(book);
+    const old=next.plans.find(other=>other.id===p.id);
+    p.revision=(old?.revision||0)+1;
+    for(const other of next.plans){
+      if(other.id===p.id||!other.sites.some(id=>p.sites.includes(id)))continue;
+      other.sites=other.sites.filter(id=>!p.sites.includes(id));other.revision++;
+    }
+    if(old)next.plans[next.plans.indexOf(old)]=p;else next.plans.push(p);
+    next.entries=next.entries.filter(entry=>retained(next,entry));next.revision++;
+    return {next,issues:[]};
+  }
+  function addEntries(data,book,values,uids,today,makeId){
+    const issues=[],p=sitePlan(book,values.site),m=methodOf(values.method);
+    if(!p||p.id!==values.plan)issues.push('请选择已分配该方案的站点');
+    if(!m||!p||p.methods[m.id].status==='off')issues.push('请先在方案中开放这个支付方式');
+    if(!Object.hasOwn(environments,values.env)||!supports(data,values.provider,m?.id,values.site,null,values.env))issues.push('所选 PSP 尚未在本站开通此支付方式');
+    const unique=[...new Set(uids.map(id=>id.trim()).filter(Boolean))];
+    if(!unique.length||unique.some(uid=>uid.length>80||/\s/.test(uid)))issues.push('请填写本站用户 UID，每行一个，最多 80 个字符');
+    if(values.until&&(!/^\d{4}-\d{2}-\d{2}$/.test(values.until)||values.until<today))issues.push('有效期须为今天或之后');
+    const conflict=book.entries.find(e=>e.site===values.site&&e.env===values.env&&e.method===values.method&&unique.includes(e.uid)&&(!e.until||e.until>=today));
+    if(conflict)issues.push('UID '+conflict.uid+' 已绑定 '+providers[conflict.provider]+'，请先移除原记录');
+    if(issues.length)return {issues};
+    const next=copy(book);
+    next.entries=next.entries.filter(e=>!(e.site===values.site&&e.env===values.env&&e.method===values.method&&unique.includes(e.uid)));
+    for(const uid of unique)next.entries.unshift({...values,uid,id:makeId()});
+    next.revision++;
+    return {issues:[],next};
+  }
+  function bucket(site,method,id){
+    let hash=2166136261;
+    for(const char of site+'|'+method+'|'+id)hash=Math.imul(hash^char.charCodeAt(0),16777619);
+    return (hash>>>0)%100;
+  }
+  function route(data,link,methodId,sku,user,env,orderId,today){
+    const m=methodOf(methodId),book=data.paymentBook,p=sitePlan(book,link.site);
+    if(!m||!p||link.enabled===false||!Object.hasOwn(environments,env))return null;
+    const r=p.methods[m.id];
+    if(!r||r.status==='off')return null;
+    let provider=r.provider,source='plan',pinned='';
+    if(link.mode==='specific'){
+      if(r.status!=='public')return null;
+      provider=providerId(data,link.channelId);pinned=link.providerOnly?'':link.accountId;
+      if(!provider||(!link.providerOnly&&!pinned))return null;
+      if(link.providerOnly&&provider!==r.provider&&!(r.split&&r.weights.some(g=>g.provider===provider&&g.percent>0)))return null;
+      source='link';
+    }else{
+      const match=user&&book.entries.find(e=>e.plan===p.id&&e.site===link.site&&e.method===m.id&&e.env===env&&e.uid===user&&(!e.until||e.until>=today));
+      if(match){provider=match.provider;source='whitelist';}
+      else if(r.status==='test')return null;
+      else if(r.split&&sku.type==='once'){
+        if(r.weights.length<2||r.weights.some(g=>g.percent>0&&!supports(data,g.provider,m.id,link.site,sku,env)))return null;
+        let point=bucket(link.site,m.id,orderId);
+        const target=r.weights.find(g=>{point-=g.percent;return point<0;});
+        if(!target)return null;
+        provider=target.provider;source='weighted';
+      }
+    }
+    if(!supports(data,provider,m.id,link.site,sku,env,pinned))return null;
+    return {site:data.sites.find(s=>s.id===link.site),channel:{id:provider,provider:providers[provider],revision:1},
+      account:account(data,provider,env,pinned),source,rule:{name:p.name},planId:p.id,planRevision:p.revision,
+      method:m.id,paymentMethod:m.label,environment:env,isWhitelistTest:source==='whitelist',testOrder:source==='whitelist'||env==='sandbox'};
+  }
+  function available(data,link,sku,uid='',env='live',today=''){
+    if(!sku)return [];
+    return methods.filter(m=>route(data,link,m.id,sku,uid,env,'preview',today));
+  }
+  function publicProviders(data,site,skus){
+    return Object.keys(providers).filter(id=>skus.length&&skus.every(sku=>available(data,{site,mode:'specific',channelId:id,providerOnly:true},sku).length));
+  }
+  function validBook(value){
+    if(value?.version!==1||!Number.isInteger(value.revision)||!Array.isArray(value.plans)||!Array.isArray(value.entries))return false;
+    const ids=new Set(),sites=new Set();
+    for(const p of value.plans){
+      if(!p||typeof p.id!=='string'||ids.has(p.id)||typeof p.name!=='string'||!Array.isArray(p.sites)||!Number.isInteger(p.revision))return false;
+      ids.add(p.id);
+      for(const id of p.sites){if(typeof id!=='string'||sites.has(id))return false;sites.add(id);}
+      for(const m of methods){
+        const r=p.methods?.[m.id];
+        if(!r||!Object.hasOwn(statuses,r.status)||typeof r.provider!=='string'||typeof r.split!=='boolean'||!Array.isArray(r.weights)||r.weights.some(g=>!g||typeof g.provider!=='string'||!Number.isInteger(g.percent)))return false;
+      }
+    }
+    return value.entries.every(e=>e&&typeof e.id==='string'&&typeof e.uid==='string'&&typeof e.until==='string'&&ids.has(e.plan)&&methodOf(e.method)&&Object.hasOwn(environments,e.env)&&Object.hasOwn(providers,e.provider));
+  }
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook};
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
+})(typeof window==='object'?window:globalThis);

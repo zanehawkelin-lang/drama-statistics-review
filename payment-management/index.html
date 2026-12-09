@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="DramaVideo 六站点支付管理交互原型：PSP 多账户、站点支付配置、商品 SKU 与推广链接。所有操作均为演示。">
+  <meta name="description" content="DramaVideo 支付管理交互原型，支持四种支付方式、多 PSP 分流、六站方案分配与分环境白名单。">
+  <link rel="icon" href="data:,">
   <title>DramaVideo Backend · 支付与推广管理</title>
-  <link rel="stylesheet" href="styles.css?v=multi-psp-split">
+  <link rel="stylesheet" href="styles.css?v=method-plans-v1">
 </head>
 <body>
   <header class="topbar">
@@ -38,8 +39,10 @@
   <main id="view" class="main-content" aria-label="后台内容"></main>
   <div id="modalRoot"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="model.js?v=multi-psp-split"></script>
+  <script src="plan-model.js?v=method-plans-v1"></script>
+  <script src="model.js?v=method-plans-v1"></script>
   <script src="page-scopes.js?v=global-sku"></script>
-  <script src="app.js?v=multi-psp-split"></script>
+  <script src="plan-ui.js?v=method-plans-v1"></script>
+  <script src="app.js?v=method-plans-v1"></script>
 </body>
 </html>

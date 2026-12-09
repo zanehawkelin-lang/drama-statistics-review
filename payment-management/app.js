@@ -147,16 +147,18 @@
             .map(([key,panel])=>[key,restorePanel(panel,legacyDramaIds,d.version)]));
         }
         return restorePanel({
-          id:t.id,site:t.site,name:t.name.trim(),skus:t.skus,sourceId:t.sourceId||'',
+          id:t.id,name:t.name.trim(),skus:t.skus,sourceId:t.sourceId||'',
           recommendedSku:t.recommendedSku??'',version:t.version,dramaScopes:t.dramaScopes,audiences
         },legacyDramaIds,d.version);
       });
       if(templates.some(t=>M.templateIssues({...base,skus,templates},t,{allowOverlap:true,allowDisabled:true}).length)) return base;
-      if(!d.links.every(l=>idOK(l.id)&&textOK(l.name)&&typeof l.enabled==='boolean'&&base.sites.some(s=>s.id===l.site)&&templates.some(t=>t.id===l.template&&t.site===l.site)&&['default','specific'].includes(l.mode)&&(l.mode!=='specific'||(l.providerOnly?Object.hasOwn(Plans.providers,l.channelId):pairOK(l))))||!unique(d.links)) return base;
+      if(!d.links.every(l=>idOK(l.id)&&textOK(l.name)&&typeof l.enabled==='boolean'&&base.sites.some(s=>s.id===l.site)&&templates.some(t=>t.id===l.template)&&['default','specific'].includes(l.mode)&&(l.mode!=='specific'||(l.providerOnly?Object.hasOwn(Plans.providers,l.channelId):pairOK(l))))||!unique(d.links)) return base;
       if(!d.orders.every(o=>textOK(o.id)&&textOK(o.provider)&&textOK(o.account)&&textOK(o.accountCode)&&idOK(o.accountId)&&base.sites.some(s=>s.id===o.siteId)&&textOK(o.paymentMethod)&&Number.isFinite(o.amount)&&textOK(o.site))) return base;
       const orders=d.version===6?d.orders.map(o=>{
         if(o.skuId)return o;
-        const skuIds=templates.filter(t=>t.site===o.siteId).flatMap(M.templateSkuIds);
+        const linkedTemplates=new Set(d.links.filter(l=>l.site===o.siteId).map(l=>l.template));
+        linkedTemplates.add(M.get(base.sites,o.siteId).template);
+        const skuIds=templates.filter(t=>linkedTemplates.has(t.id)).flatMap(M.templateSkuIds);
         const sku=skus.find(s=>skuIds.includes(s.id)&&s.name===o.sku);
         return sku?{...o,skuId:sku.id,skuCode:o.skuCode||sku.code}:o;
       }):d.orders;
@@ -219,8 +221,9 @@
     const moduleName=payment?'支付管理':linkContext?'推广链接管理':'充值模板管理';
     const breadcrumb=`投放中心 <span>/</span> ${moduleName}${ui.page==='create'?' <span>/</span> 新建推广链接':''}`;
     const head=`<div class="breadcrumb">${breadcrumb}</div><div class="page-head"><div><h1>${esc(payment?'支付管理':title)}</h1>${desc?`<p class="subtext">${esc(desc)}</p>`: ''}</div><div class="actions">${actions}</div></div>`;
-    const helper=ui.page==='create'?'切换站点后，付费面板和收款选择会重置，请重新校验。':`筛选仅影响${moduleName}，其他模块的站点选择保持独立。`;
-    const scopeInfo=payment||['templates','links'].includes(ui.page)?'':`<div class="page-scope-info"><strong>${current?esc(current.name+' · '+current.domain):'全部站点'}</strong><span>${esc(helper)}</span></div>`;
+    if(ui.page==='templates')return head;
+    const helper=ui.page==='create'?'切换站点后，收款选择会重置，请重新校验。':`筛选仅影响${moduleName}，其他模块的站点选择保持独立。`;
+    const scopeInfo=payment||ui.page==='links'?'':`<div class="page-scope-info"><strong>${current?esc(current.name+' · '+current.domain):'全部站点'}</strong><span>${esc(helper)}</span></div>`;
     const siteOptions=siteGroup?opt('related-sites',siteGroup,'related-sites')+siteOpts('',true,true):siteOpts(ui.site,true,true);
     return head+`<div class="page-scope-bar"><div class="field page-site-field"><label for="pageSite">站点</label><select id="pageSite"${siteGroup?' title="'+esc(siteGroup)+'"':''}>${siteOptions}</select></div>${scopeInfo}</div>`;
   }
@@ -238,14 +241,16 @@
 
   function renderPayment(){return planUI.page();}
   function planFor(siteId){return Plans.sitePlan(data.paymentBook,siteId);}
+  function linkTemplateSkus(form,draft=template(form.template)){
+    return draft?M.templateSkuIdsForSite(data,draft,form.site).map(id=>M.get(data.skus,id)):[];
+  }
   function offeredMethods(f){
-    const t=template(f.template);
-    const skus=t?M.templateSkuIds(t).map(id=>M.get(data.skus,id)):[];
+    const skus=linkTemplateSkus(f);
     return Plans.methods.filter(m=>skus.some(sku=>Plans.available(data,f,sku).some(choice=>choice.id===m.id)));
   }
   function eligibleLinkProviders(f){
-    const t=template(f.template);
-    return t?Plans.publicProviders(data,f.site,M.templateSkuIds(t).map(id=>M.get(data.skus,id))):[];
+    const skus=linkTemplateSkus(f);
+    return skus.length?Plans.publicProviders(data,f.site,skus):[];
   }
   function routeLabel(f){return f.mode==='specific'?(Plans.providers[Plans.providerId(data,f.channelId)]||'待选择 PSP'):(planFor(f.site)?.name||'未分配支付方案');}
   function renderLinks(){
@@ -300,11 +305,11 @@
     const source=current.sourceId?template(current.sourceId):current;
     const baseName=source.name.slice(0,51)+' · 投放';
     let name=baseName;
-    for(let n=2;data.templates.some(t=>t.site===source.site&&t.name.toLowerCase()===name.toLowerCase());n++){
+    for(let n=2;data.templates.some(t=>t.name.toLowerCase()===name.toLowerCase());n++){
       name=baseName+' '+n;
     }
     openTemplateEditor({
-      id:'campaign-'+Date.now().toString(36)+'-'+data.templates.length,site:source.site,sourceId:source.id,
+      id:'campaign-'+Date.now().toString(36)+'-'+data.templates.length,sourceId:source.id,
       name,skus:[...source.skus],recommendedSku:'',version:'V1',
       dramaScopes:M.copy(source.dramaScopes||{}),audiences:M.copy(source.audiences||{})
     },'复制标准模板');
@@ -313,13 +318,13 @@
   function newStandardTemplate(){
     if(ui.page!=='templates')return;
     openTemplateEditor({id:'template-'+Date.now().toString(36)+'-'+data.templates.length,
-      site:ui.site==='all'?'':ui.site,sourceId:'',name:'',skus:[],recommendedSku:'',version:'V1'
+      sourceId:'',name:'',skus:[],recommendedSku:'',version:'V1'
     },'新建标准模板');
   }
   function editTemplate(id){
     const existing=template(id);
     if(!existing)return;
-    if(ui.page!=='templates'||!visibleSite(existing.site))switchScope(existing.site,{page:'templates',quiet:true});
+    if(ui.page!=='templates')navigate('templates');
     openTemplateEditor({...M.copy(existing),recommendedSku:existing.recommendedSku||''},'编辑模板商品');
   }
   function openTemplateEditor(draft,title){
@@ -327,15 +332,13 @@
     ui.templateAudience='default';
     const fromLink=ui.page==='create',existing=template(draft.id),source=template(draft.sourceId);
     const activeLinks=existing?data.links.filter(l=>l.enabled&&l.template===existing.id).length:0;
-    const siteField=fromLink||existing?
-      `<div class="current-site-field campaign-source"><strong>${esc(site(draft.site).name)}</strong><span>${source?'复制自 '+esc(source.name)+' · '+esc(source.version):esc(site(draft.site).domain)}</span></div>`:
-      `<div class="field template-site-field"><label class="required" for="templateSite">所属站点</label><select id="templateSite">${opt('','请选择站点','')}${siteOpts(draft.site,false,true)}</select></div>`;
+    const sourceInfo=source?`<div class="current-site-field campaign-source">复制自 ${esc(source.name)}</div>`:'';
     modal(title,`<div class="template-editor-layout"><form id="campaignForm" class="template-editor-form">
-      ${siteField}
+      ${sourceInfo}
       <div class="field">
         <label class="required" for="campaignName">${fromLink?'投放模板名称':'模板名称'}</label>
         <input id="campaignName" maxlength="60" value="${esc(draft.name)}" placeholder="${fromLink?'例如 美国 · 金币主推':'例如 金币专属'}">
-        ${fromLink?'<span class="hint">保存到本站，可在后续推广链接中选用。</span>':''}
+        ${fromLink?'<span class="hint">保存后可在其他推广链接中选用。</span>':''}
       </div>
       ${activeLinks?`<p class="hint template-impact">此模板被 ${activeLinks} 条在用链接引用。保存前会核对这些链接的收款配置。</p>`:''}
       <section class="template-audiences" aria-labelledby="templateAudienceLabel">
@@ -404,11 +407,11 @@
 
   function openCampaignCatalog(){
     const {campaignDraft:draft,templateAudience:audience}=ui,dialog=$('#campaignCatalog');
-    if(!draft?.site||!dialog||dialog.open)return;
-    ui.campaignPicker={site:draft.site,audience,pending:new Set()};
+    if(!draft||!dialog||dialog.open)return;
+    ui.campaignPicker={templateId:draft.id,audience,pending:new Set()};
     $('#campaignCatalogSearch').value='';
     $('#campaignCatalogType').value='';
-    $('#campaignCatalogContext').textContent=site(draft.site).name+' · '+M.panelAudienceNames[audience];
+    $('#campaignCatalogContext').textContent=M.panelAudienceNames[audience];
     renderCampaignCatalog();
     dialog.showModal();
   }
@@ -451,7 +454,7 @@
 
   function confirmCampaignCatalog(){
     const {campaignPicker:picker,campaignDraft:draft,templateAudience:audience}=ui;
-    if(!picker||picker.site!==draft?.site||picker.audience!==audience)return;
+    if(!picker||picker.templateId!==draft?.id||picker.audience!==audience)return;
     const panel=editableCampaignPanel()||{skus:[],recommendedSku:''};
     for(const id of picker.pending){
       const sku=M.get(data.skus,id);
@@ -477,7 +480,7 @@
     });
   }
 
-  function campaignDramaScope(sku,panel,siteId){
+  function campaignDramaScope(sku,panel){
     const selected=panel.dramaScopes?.[sku.id];
     const key=esc(sku.id);
     return `<div class="campaign-drama-scope">
@@ -490,7 +493,7 @@
       </div>
       ${selected?`<fieldset class="campaign-drama-choices">
         <legend>适用剧目（可多选）</legend>
-        ${M.siteDramas(data,siteId).map(drama=>`<label class="radio-option">
+        ${M.templateDramas(data).map(drama=>`<label class="radio-option">
           <input type="checkbox" name="campaignDramaTitle" id="drama-title-${key}-${esc(drama.id)}"
             data-sku-id="${key}" value="${esc(drama.id)}"${selected.includes(drama.id)?' checked':''}>
           ${esc(drama.title)}</label>`).join('')}
@@ -499,15 +502,13 @@
   }
 
   function renderCampaignSkus(){
-    const draft=ui.campaignDraft,list=$('#campaignSkuList');
+    const list=$('#campaignSkuList');
     const panel=editableCampaignPanel();
     const active=list.contains(document.activeElement)?document.activeElement:null;
     renderTemplateAudience();
     const selectedIds=panel?.skus||[];
     const items=selectedIds.map(id=>M.get(data.skus,id));
-    const emptyHint=!draft.site?'选择所属站点后即可添加商品。':
-      ui.templateAudience==='default'?'暂无已选商品，点击「添加商品」从共用商品库选择。':'当前使用通用面板。';
-    $('#addCampaignSkus').disabled=!draft.site;
+    const emptyHint=ui.templateAudience==='default'?'暂无已选商品，点击「添加商品」从共用商品库选择。':'当前使用通用面板。';
     $('#campaignSkuCount').textContent=items.length+' 件';
     list.innerHTML=items.length?items.map((sku,index)=>{
       const recommended=panel.recommendedSku===sku.id;
@@ -525,7 +526,7 @@
           <button type="button" class="btn-link campaign-recommend" data-action="campaign-recommend" data-id="${esc(sku.id)}" id="campaign-recommend-${esc(sku.id)}" aria-label="${esc(sku.name)} 推荐商品" aria-pressed="${recommended}">${recommended?'已推荐':'设为推荐'}</button>
           <button type="button" class="btn-link campaign-sku-remove" data-action="campaign-remove" data-id="${esc(sku.id)}" id="campaign-remove-${esc(sku.id)}" aria-label="移除 ${esc(sku.name)}">移除</button>
         </div>
-        ${sku.kind==='drama'?campaignDramaScope(sku,panel,draft.site):''}
+        ${sku.kind==='drama'?campaignDramaScope(sku,panel):''}
       </div>`;
     }).join(''):`<p class="hint template-products-empty">${emptyHint}</p>`;
     if(active){
@@ -541,11 +542,12 @@
     const preview=$('#campaignPreview'),draft=ui.campaignDraft;
     if(!preview||!draft)return;
     const {key,panel}=M.templatePanel(draft,ui.templateAudience);
-    const selector=$('#campaignPreviewDrama'),dramas=M.siteDramas(data,draft.site);
-    const dramaId=dramas.some(drama=>drama.id===selector.value)?selector.value:dramas[0]?.id;
+    const selector=$('#campaignPreviewDrama'),linkSite=ui.page==='create'?site(ui.linkForm?.site):null;
+    const dramas=M.templateDramas(data).filter(drama=>!linkSite||drama.siteId===linkSite.id);
+    const drama=M.get(dramas,selector.value)||dramas[0];
     $('#campaignDramaPreviewField').hidden=!hasDramaSku(panel.skus);
-    selector.innerHTML=dramas.map(drama=>opt(drama.id,drama.title,dramaId)).join('');
-    const currentSite=site(draft.site),items=M.panelSkuIdsForDrama(data,panel,draft.site,dramaId).map(id=>M.get(data.skus,id));
+    selector.innerHTML=dramas.map(item=>opt(item.id,item.title,drama?.id)).join('');
+    const items=M.panelSkuIdsForDrama(data,panel,drama?.siteId,drama?.id).map(id=>M.get(data.skus,id));
     const label=M.panelAudienceNames[ui.templateAudience]+(key!==ui.templateAudience?' · 通用':'');
     const cards=items.length?items.map(sku=>{
       const recommended=panel.recommendedSku===sku.id;
@@ -556,51 +558,50 @@
     }).join(''):`<div class="template-preview-empty">${panel.skus.length?
       '<p>当前剧目暂无匹配商品。</p>':'<span class="template-preview-empty-mark">商品占位符</span><p>勾选商品后，这里会回显名称、价格和权益。</p>'}</div>`;
     preview.innerHTML='<div class="template-preview-device">'+
-      '<div class="template-preview-brand"><strong>'+esc(currentSite?currentSite.name:'选择站点')+'</strong><span>'+esc(label)+'</span></div>'+
+      '<div class="template-preview-brand"><strong>'+esc(linkSite?.name||'付费面板')+'</strong><span>'+esc(label)+'</span></div>'+
       '<div class="template-preview-banner">页面头图占位符</div>'+
       '<section class="template-preview-products"><div class="template-preview-products-head"><strong>选择充值商品</strong><span>'+items.length+' 件</span></div>'+cards+'</section>'+
       '</div>';
   }
 
-  function campaignPayment(draft){
-    const current=ui.page==='create'?{...ui.linkForm,template:draft.id}:{site:draft.site,mode:'default'};
-    const skus=M.templateSkuIds(draft).map(id=>M.get(data.skus,id));
-    const baseline=skus.filter(sku=>!Plans.available(data,{site:draft.site,mode:'default'},sku).length);
-    const issues=skus.filter(sku=>!Plans.available(data,current,sku).length).map(sku=>sku.name+' 缺少可用支付方式');
-    return {baseline,issues};
+  function campaignPaymentIssues(draft){
+    const current=ui.linkForm;
+    if(ui.page!=='create'||!current)return [];
+    const skus=linkTemplateSkus(current,draft);
+    if(!skus.length)return ['该模板在当前站点没有适用商品'];
+    return skus.filter(sku=>!Plans.available(data,current,sku).length).map(sku=>sku.name+' 缺少可用支付方式');
   }
   function updateCampaignCheck(){
     const draft=ui.campaignDraft,notice=$('#campaignCheck'),save=$('#saveCampaignTemplate');
-    if(!draft.site||!draft.skus.length){
-      notice.innerHTML=draft.site?'<div class="alert alert-info">通用面板至少需要一个商品。</div>':'';
+    if(!draft.skus.length){
+      notice.innerHTML='<div class="alert alert-info">通用面板至少需要一个商品。</div>';
       save.disabled=true;return;
     }
-    const {baseline,issues}=campaignPayment(draft);
-    const blocking=[...M.templateDramaIssues(data,draft),...baseline.map(sku=>sku.name+' 在本站方案中缺少可用支付方式')];
+    const blocking=M.templateDramaIssues(data,draft);
+    const paymentIssue=campaignPaymentIssues(draft)[0];
     save.disabled=!!blocking.length;
-    notice.innerHTML=problems(blocking)||(!blocking.length&&issues.length?'<div class="alert alert-info">当前链接指定的 PSP 不支持全部商品，建链时可调整支付选择。</div>':'');
+    notice.innerHTML=problems(blocking)||(paymentIssue?`<div class="alert alert-info">${esc(paymentIssue)}，建链前请核对商品和收款配置。</div>`:'');
   }
 
   function saveCampaignTemplate(){
     if(!ui.campaignDraft||!['create','templates'].includes(ui.page))return;
     const fromLink=ui.page==='create';
-    if(fromLink&&ui.campaignDraft.site!==ui.linkForm?.site)return;
+    if(fromLink&&!ui.linkForm)return;
     const draft={...ui.campaignDraft,name:$('#campaignName').value.trim()};
     const existing=template(draft.id);
     if(existing)draft.version='V'+(Number(existing.version.slice(1))+1);
     const result=M.checkTemplateSave(data,draft);
     if(result.issues.length){modalError(result.issues);return;}
     if(fromLink){
-      const payment=campaignPayment(draft);
+      const paymentIssues=campaignPaymentIssues(draft);
       data=result.next;
       setLinkTemplate(draft.id);
       closeModal();
       renderKeep();
-      toast(payment.issues.length?'模板已保存并选用，请选择兼容的 PSP。':'模板已保存并选用于本次推广链接。');
+      toast(paymentIssues.length?'模板已保存并选用，请核对当前站点的商品和收款配置。':'模板已保存并选用于本次推广链接。');
       persist();
     }else{
-      apply(result.next,existing?'模板商品已更新。':'标准模板已保存，可在本站建链时选用。');
-      if(!visibleSite(draft.site))switchScope(draft.site,{quiet:true});
+      apply(result.next,existing?'模板商品已更新。':'标准模板已保存，可在建链时选用。');
     }
   }
 
@@ -635,7 +636,7 @@
       if(field.value==='specific')panel.dramaScopes[skuId] ||= [];
       else delete panel.dramaScopes[skuId];
     }else{
-      const selected=panel.dramaScopes[skuId],dramas=M.siteDramas(data,ui.campaignDraft.site);
+      const selected=panel.dramaScopes[skuId],dramas=M.templateDramas(data);
       if(!selected||!M.get(dramas,field.value))return;
       panel.dramaScopes[skuId]=field.checked?[...new Set([...selected,field.value])]:selected.filter(id=>id!==field.value);
     }
@@ -646,11 +647,12 @@
     return ids.some(id=>M.get(data.skus,id)?.kind==='drama');
   }
 
-  function templateSkuNames(panel,siteId){
+  function templateSkuNames(panel){
+    const dramas=M.templateDramas(data);
     return panel.skus.map(id=>{
       const sku=M.get(data.skus,id),recommended=id===panel.recommendedSku?' '+tag('推荐','primary'):'';
       if(sku.kind!=='drama')return esc(sku.name)+recommended;
-      const scoped=panel.dramaScopes?.[id],dramas=M.siteDramas(data,siteId);
+      const scoped=panel.dramaScopes?.[id];
       const scope=scoped?scoped.map(dramaId=>M.get(dramas,dramaId).title).join('、'):'通用整剧价';
       return esc(sku.name)+` <span class="subtext">（${esc(scope)}）</span>`+recommended;
     }).join('、');
@@ -658,18 +660,18 @@
 
   function templateProductsSummary(template){
     const panels=Object.entries(M.panelAudienceNames).filter(([key])=>template.audiences?.[key]);
-    if(!panels.length)return templateSkuNames(template,template.site);
+    if(!panels.length)return templateSkuNames(template);
     panels.unshift(['default',M.panelAudienceNames.default]);
     return panels.map(([key,label])=>`<div class="template-products-summary"><span class="subtext">${label}</span>
-      <span>${templateSkuNames(M.templatePanel(template,key).panel,template.site)}</span></div>`).join('');
+      <span>${templateSkuNames(M.templatePanel(template,key).panel)}</span></div>`).join('');
   }
 
   function renderCreate(){
     const f=ui.linkForm,s=site(f.site),t=template(f.template),valid=ui.validated===JSON.stringify(f);
     const options=eligibleLinkProviders(f),offered=offeredMethods(f);
     const landingSkus=M.panelSkuIdsForDrama(data,t,s.id,M.siteDramas(data,s.id)[0]?.id);
-    return `${heading('新建推广链接','确定落地站点、付费面板，以及支付方案或指定 PSP。','<button class="btn" data-page="links">返回列表</button>')}<div class="form-layout"><section class="panel"><form id="linkForm"><div class="form-section"><div class="section-title">站点与投放信息</div><div class="form-grid"><div class="field"><label class="required" for="linkSite">所属站点</label><div class="current-site-field" id="linkSite"><strong>${esc(s.name)}</strong><span>${esc(s.domain)}</span></div><span class="hint">切换站点请使用页面内的站点筛选，面板和收款选择会重置。</span></div><div class="field"><label for="linkDomain">落地域名</label><input id="linkDomain" readonly value="${esc(s.domain)}"></div><div class="field full"><label class="required" for="linkName">链接名称</label><input id="linkName" data-link="name" maxlength="80" value="${esc(f.name)}" placeholder="例如：美国 · 标准面板 · CardPay"></div><div class="field"><label for="linkSource">投放平台</label><select id="linkSource" data-link="source">${['Meta','AppLovin'].map(x=>opt(x,x,f.source)).join('')}</select></div><div class="field"><label for="linkAd">广告账户</label><input id="linkAd" readonly value="${esc(s.name+' · '+f.source+' 示例账户')}"></div><div class="field"><label>落地剧目</label><div class="control-value">${esc(s.drama)} · 英语</div></div><div class="field"><label class="required" for="linkEpisode">起播集</label><input id="linkEpisode" data-link="episode" type="number" min="1" max="60" value="${esc(f.episode)}"></div></div></div><div class="form-section"><div class="section-title">付费面板与收款配置</div><div class="form-grid"><div class="field full"><label class="required" for="linkTemplate">付费面板</label><div class="link-template-picker">
-      <select id="linkTemplate" data-link="template">${data.templates.filter(t=>t.site===s.id).map(t=>opt(t.id,t.name+' · '+(t.sourceId?'投放模板':t.version),f.template)).join('')}</select>
+    return `${heading('新建推广链接','确定落地站点、付费面板，以及支付方案或指定 PSP。','<button class="btn" data-page="links">返回列表</button>')}<div class="form-layout"><section class="panel"><form id="linkForm"><div class="form-section"><div class="section-title">站点与投放信息</div><div class="form-grid"><div class="field"><label class="required" for="linkSite">所属站点</label><div class="current-site-field" id="linkSite"><strong>${esc(s.name)}</strong><span>${esc(s.domain)}</span></div><span class="hint">切换站点请使用页面内的站点筛选，收款选择会重置。</span></div><div class="field"><label for="linkDomain">落地域名</label><input id="linkDomain" readonly value="${esc(s.domain)}"></div><div class="field full"><label class="required" for="linkName">链接名称</label><input id="linkName" data-link="name" maxlength="80" value="${esc(f.name)}" placeholder="例如：美国 · 标准面板 · CardPay"></div><div class="field"><label for="linkSource">投放平台</label><select id="linkSource" data-link="source">${['Meta','AppLovin'].map(x=>opt(x,x,f.source)).join('')}</select></div><div class="field"><label for="linkAd">广告账户</label><input id="linkAd" readonly value="${esc(s.name+' · '+f.source+' 示例账户')}"></div><div class="field"><label>落地剧目</label><div class="control-value">${esc(s.drama)} · 英语</div></div><div class="field"><label class="required" for="linkEpisode">起播集</label><input id="linkEpisode" data-link="episode" type="number" min="1" max="60" value="${esc(f.episode)}"></div></div></div><div class="form-section"><div class="section-title">付费面板与收款配置</div><div class="form-grid"><div class="field full"><label class="required" for="linkTemplate">付费面板</label><div class="link-template-picker">
+      <select id="linkTemplate" data-link="template">${data.templates.map(t=>opt(t.id,t.name+' · '+(t.sourceId?'投放模板':'标准模板'),f.template)).join('')}</select>
       <button type="button" class="btn btn-plain" data-action="copy-standard-template" id="copyStandardTemplate">复制标准模板</button>
     </div></div><div class="field full"><label for="linkMode">支付选择</label><select id="linkMode" data-link="mode">${opt('default','跟随站点支付方案',f.mode)}${opt('specific','指定 PSP',f.mode)}</select></div>${f.mode==='specific'?`<div class="field full"><label for="linkChannel">指定 PSP</label><select id="linkChannel" data-link="channelId">${opt('','请选择 PSP',f.channelId)+options.map(id=>opt(id,Plans.providers[id],f.channelId)).join('')}</select></div>`:''}</div><div class="payment-resolution"><span>${f.mode==='specific'?'指定 PSP':'站点支付方案'}</span><strong>${esc(routeLabel(f))}</strong></div><div class="sku-grid">${landingSkus.map(id=>{const sku=M.get(data.skus,id);return `<div class="sku-card"><h4>${esc(sku.name)}${id===t.recommendedSku?' '+tag('推荐','primary'):''}</h4><div class="price">$${sku.price.toFixed(2)}<small>${sku.type==='subscription'?' / 月':''}</small></div>${sku.originalPrice>sku.price?`<del class="sku-original">USD ${sku.originalPrice.toFixed(2)}</del>`:''}<p class="subtext">${skuRights(sku)}</p></div>`;}).join('')}</div></div><div id="linkValidation"></div><div class="form-footer"><button type="button" class="btn" data-page="links">取消</button><button type="button" class="btn btn-plain" data-action="check-link">校验并预览</button><button type="submit" class="btn btn-primary" id="generateLink"${valid?'':' disabled'}>生成推广链接</button></div></form></section><aside class="summary"><h3>本次配置摘要</h3><div class="summary-list"><div><span>站点</span><strong>${esc(s.name)}</strong></div><div><span>面板</span><strong>${esc(t.name)}</strong></div><div><span>支付选择</span><strong>${f.mode==='specific'?'指定 PSP':'跟随站点方案'}</strong></div><div><span>收款配置</span><strong>${esc(routeLabel(f))}</strong></div><div><span>公开支付方式</span><strong>${esc(offered.map(m=>m.label).join('、')||'暂无')}</strong></div></div></aside></div>`;
   }
@@ -697,7 +699,7 @@
     const dramas=M.siteDramas(data,link.site);
     const users=opt('','访客','')+M.demoUsers(link.site).map(v=>opt(v.id,v.name,'')).join('')+opt('custom','输入本站用户 UID','');
     const picker=(id,label,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options}</select></div>`;
-    const dramaField=hasDramaSku(M.templateSkuIds(template(link.template)))?picker('purchaseDrama','当前观看剧目',dramas.map(d=>opt(d.id,d.title,dramas[0]?.id)).join('')):'';
+    const dramaField=hasDramaSku(M.templateSkuIdsForSite(data,template(link.template),link.site))?picker('purchaseDrama','当前观看剧目',dramas.map(d=>opt(d.id,d.title,dramas[0]?.id)).join('')):'';
     const details=`<h3>${esc(link.name)}</h3>${linkSummary(link)}<div class="field"><label for="detailURL">示例推广地址</label><input id="detailURL" class="mono" readonly value="${esc(linkURL(link))}"></div>`;
     modal('推广链接详情',details+`<section class="purchase-demo">
       <h3>演示收银台</h3><p class="subtext">付款、权益发放及退款均在本浏览器内演示。</p>
@@ -1122,20 +1124,18 @@
 
   function renderTemplates(){
     const actions='<button class="btn btn-primary" data-action="new-standard-template">＋ 新建标准模板</button>';
-    const rows=data.templates.filter(t=>visibleSite(t.site)).map(t=>{
-      const methods=offeredMethods({site:t.site,template:t.id,mode:'default'});
+    const rows=data.templates.map(t=>{
       const kinds=new Set(M.templateSkuIds(t).map(id=>M.get(data.skus,id)?.kind));
       const typeTags=Object.entries(M.skuTypes).filter(([kind])=>kinds.has(kind)).map(([,label])=>tag(label)).join('');
       return `<tr>
-        <td><strong>${esc(t.name)}</strong> ${tag(t.sourceId?'投放模板':'标准模板',t.sourceId?'primary':'info')}${site(t.site).template===t.id?' '+tag('站点默认','primary'):''}
+        <td><strong>${esc(t.name)}</strong> ${tag(t.sourceId?'投放模板':'标准模板',t.sourceId?'primary':'info')}
           ${t.sourceId?`<div class="subtext">复制自 ${esc(template(t.sourceId).name)}</div>`:''}</td>
-        <td>${esc(site(t.site).name)}</td><td><div class="template-sku-types">${typeTags}</div></td><td>${templateProductsSummary(t)}</td>
-        <td>${methods.map(m=>tag(m.label)).join(' ')||tag('暂无公开方式','warning')}</td>
+        <td><div class="template-sku-types">${typeTags}</div></td><td>${templateProductsSummary(t)}</td>
         <td><button class="btn-link" data-action="edit-template" data-id="${esc(t.id)}">编辑商品</button></td>
       </tr>`;
     });
-    return `${heading('充值模板管理','从共用商品库选择商品，为本站配置通用及人群付费面板。',actions)}
-      <section class="panel">${table(['模板名称','所属站点','商品类型','关联商品','可用支付方式','操作'],rows)}</section>`;
+    return `${heading('充值模板管理','配置通用及人群付费面板，各站点的推广链接均可选用。',actions)}
+      <section class="panel">${table(['模板名称','商品类型','关联商品','操作'],rows)}</section>`;
   }
 
   function switchScope(id,{page=null,quiet=false}={}){
@@ -1152,14 +1152,14 @@
     if(page)ui.page=P.group(page)==='payment'?'payment':page;
     if(currentForm){
       if(id==='all'){ui.page='links';ui.linkForm=null;}
-      else ui.linkForm={site:id,providerOnly:true,name:currentForm.name,source:currentForm.source,episode:currentForm.episode,template:site(id).template,mode:'default',channelId:'',accountId:''};
+      else ui.linkForm={site:id,providerOnly:true,name:currentForm.name,source:currentForm.source,episode:currentForm.episode,template:currentForm.template,mode:'default',channelId:'',accountId:''};
     }
     persistPageScopes();
     closeModal();renderKeep();window.scrollTo(0,0);
-    if(!quiet)toast(id==='all'?(currentForm?'已显示全部站点，本次链接草稿已临时保留。':'当前模块已显示全部站点。'):'当前模块已选择 '+site(id).name+(currentForm?'，面板和收款选择已重置，请重新校验。':'。'));
+    if(!quiet)toast(id==='all'?(currentForm?'已显示全部站点，本次链接草稿已临时保留。':'当前模块已显示全部站点。'):'当前模块已选择 '+site(id).name+(currentForm?'，收款选择已重置，请重新校验。':'。'));
   }
   function chooseLinkSite(){
-    modal('选择推广站点',`<div class="field"><label for="newLinkSite">为哪个站点生成推广链接</label><select id="newLinkSite">${opt('','请选择站点','')}${siteOpts('',false,true)}</select></div><p class="hint">确定后进入该站点，域名、商品和支付配置会一起切换。</p><div id="formErrors"></div>`,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="choose-link-site">进入站点并新建</button>`);
+    modal('选择推广站点',`<div class="field"><label for="newLinkSite">为哪个站点生成推广链接</label><select id="newLinkSite">${opt('','请选择站点','')}${siteOpts('',false,true)}</select></div><p class="hint">落地域名和支付方案随所选站点确定。</p><div id="formErrors"></div>`,`<button class="btn" data-action="close">取消</button><button class="btn btn-primary" data-action="choose-link-site">进入站点并新建</button>`);
   }
   function apply(next,message){data=next;persist();closeModal();renderKeep();toast(message);}
   function action(name,id,target,event){
@@ -1200,11 +1200,6 @@
     if(el.id==='skuRenewalPrice'&&el.dataset.followFirst==='true'&&!el.value){
       el.value=$('#skuSalesPrice').value;
       updateSkuPreview();return;
-    }
-    if(el.id==='templateSite'&&ui.campaignDraft){
-      Object.assign(ui.campaignDraft,{site:el.value,skus:[],recommendedSku:'',dramaScopes:{},audiences:{}});
-      ui.templateAudience='default';
-      renderCampaignSkus();return;
     }
     if(el.id==='campaignCatalogType'){renderCampaignCatalog();return;}
     if(el.name==='campaignCatalogSku'&&ui.campaignPicker){

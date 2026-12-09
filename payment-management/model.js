@@ -10,8 +10,10 @@
   const maxSkus = 126;
   const maxTemplates = 70;
   const siteDramas = (data, siteId) => get(data.sites, siteId)?.dramas || [];
+  const templateDramas = data => data.sites.flatMap(site=>(site.dramas||[]).map(drama=>({...drama,siteId:site.id})));
   const panelAudienceNames = {default:'通用面板',unpaid:'未付费用户',paid:'已付费用户'};
   const audienceOverrides = ['unpaid','paid'];
+  const templatePanels = template => [template,...audienceOverrides.map(key=>template.audiences?.[key])].filter(Boolean);
 
   function templatePanel(template, audience) {
     const variant = audienceOverrides.includes(audience) ? template.audiences?.[audience] : null;
@@ -19,12 +21,11 @@
   }
 
   function templateSkuIds(template) {
-    const panels = [template,...audienceOverrides.map(key=>template.audiences?.[key])];
-    return [...new Set(panels.flatMap(panel=>panel?.skus||[]))];
+    return [...new Set(templatePanels(template).flatMap(panel=>panel.skus||[]))];
   }
 
-  function panelSkuIdsForDrama(data, panel, siteId, dramaId) {
-    const available = panel.skus.filter(id=>get(data.skus,id)?.enabled);
+  function panelSkuIdsForDrama(data, panel, siteId, dramaId, {includeDisabled=false}={}) {
+    const available = includeDisabled ? panel.skus : panel.skus.filter(id=>get(data.skus,id)?.enabled);
     const wholeDramaSkus = available.filter(id=>get(data.skus,id)?.kind==='drama');
     if(!wholeDramaSkus.length) return available;
     const hasDrama = !!get(siteDramas(data,siteId),dramaId);
@@ -33,6 +34,14 @@
     const general = hasDrama ? wholeDramaSkus.filter(id=>!Object.hasOwn(scopes,id)) : [];
     const offered = specific.length ? specific : general;
     return available.filter(id=>!wholeDramaSkus.includes(id)||offered.includes(id));
+  }
+
+  function templateSkuIdsForSite(data, template, siteId) {
+    const dramaIds = siteDramas(data,siteId).map(drama=>drama.id);
+    if(!dramaIds.length) dramaIds.push('');
+    return [...new Set(templatePanels(template).flatMap(panel=>dramaIds.flatMap(dramaId=>
+      panelSkuIdsForDrama(data,panel,siteId,dramaId,{includeDisabled:true})
+    )))];
   }
 
   function demoUsers(siteId) {
@@ -82,13 +91,13 @@
         benefit:{name:'全站 VIP 权益',duration:1,unit:'month'}}
     ].map(draft=>skuFields({skus:[]},{...draft,updated:'2026-12-08 10:00'}).sku);
     const templates = [
-      {id:'dv-standard',site:'dv',name:'标准付费面板',skus:['dv-500','dv-vip'],version:'V3'},
-      {id:'dv-coins',site:'dv',name:'金币专属面板',skus:['dv-500','dv-1200'],version:'V2'},
-      {id:'lumi-standard',site:'lumi',name:'QuikDrama 标准面板',skus:['lumi-600','lumi-vip'],version:'V1'},
-      {id:'mini-coins',site:'mini',name:'PlotNests 金币面板',skus:['dv-500'],version:'V1'}
+      {id:'dv-standard',name:'标准付费面板',skus:['dv-500','dv-vip'],version:'V3'},
+      {id:'dv-coins',name:'金币专属面板',skus:['dv-500','dv-1200'],version:'V2'},
+      {id:'lumi-standard',name:'QuikDrama 标准面板',skus:['lumi-600','lumi-vip'],version:'V1'},
+      {id:'mini-coins',name:'PlotNests 金币面板',skus:['dv-500'],version:'V1'}
     ];
     sites.filter(s=>['prutora','dramazas','dramuzi'].includes(s.id)).forEach(s=>{
-      templates.push({id:s.template,site:s.id,name:s.name+' 标准面板',skus:['dv-500','dv-vip'],version:'V1'});
+      templates.push({id:s.template,name:s.name+' 标准面板',skus:['dv-500','dv-vip'],version:'V1'});
     });
     const channels = [
       {id:'waffo',provider:'Waffo',name:'Waffo',enabled:true,revision:1},
@@ -172,10 +181,12 @@
   function compatible(data, siteId, channelId, accountId, templateId) {
     const account=get(data.accounts,accountId), template=get(data.templates,templateId);
     const issues=pairIssues(data,{channelId,accountId},[siteId]);
-    if(!template||template.site!==siteId) issues.push('付费面板不属于本站');
+    if(!template) issues.push('请选择有效的付费面板');
     if(issues.length) return issues;
     if(!account.methods.length) issues.push('账户未配置可用支付方式');
-    templateSkuIds(template).forEach(id=>{
+    const skuIds=templateSkuIdsForSite(data,template,siteId);
+    if(!skuIds.length) issues.push('该模板在本站没有适用商品');
+    skuIds.forEach(id=>{
       const sku=get(data.skus,id);
       if(!sku) issues.push('面板引用了无效商品');
       else if(!sku.enabled) issues.push(sku.name+' 已停用，请从面板移除');
@@ -372,12 +383,11 @@
     return issues;
   }
 
-  function panelDramaIssues(data, siteId, panel, allowOverlap) {
+  function panelDramaIssues(data, dramas, panel, allowOverlap) {
     if(!panel || !Array.isArray(panel.skus)) return [];
     const scopes = panel.dramaScopes===undefined ? {} : panel.dramaScopes;
     if(!scopes || typeof scopes!=='object' || Array.isArray(scopes)) return ['整剧商品展示范围无效'];
     const whole = panel.skus.filter(id=>get(data.skus,id)?.kind==='drama');
-    const dramas = siteDramas(data,siteId);
     const assigned = new Set();
     const issues = [];
     for(const [skuId,ids] of Object.entries(scopes)) {
@@ -387,7 +397,7 @@
       }
       const sku = get(data.skus,skuId);
       if(!Array.isArray(ids) || !ids.length || new Set(ids).size!==ids.length || ids.some(id=>!get(dramas,id))) {
-        issues.push(sku.name+'：请选择本站剧目');
+        issues.push(sku.name+'：请选择适用剧目');
         continue;
       }
       for(const id of ids) {
@@ -402,10 +412,11 @@
   }
 
   function templateDramaIssues(data, draft, {allowOverlap=false}={}) {
-    const issues = panelDramaIssues(data,draft.site,draft,allowOverlap);
+    const dramas = templateDramas(data);
+    const issues = panelDramaIssues(data,dramas,draft,allowOverlap);
     for(const key of audienceOverrides) {
       const panel = draft.audiences?.[key];
-      if(panel) issues.push(...panelDramaIssues(data,draft.site,panel,allowOverlap).map(issue=>panelAudienceNames[key]+'：'+issue));
+      if(panel) issues.push(...panelDramaIssues(data,dramas,panel,allowOverlap).map(issue=>panelAudienceNames[key]+'：'+issue));
     }
     return issues;
   }
@@ -413,14 +424,15 @@
   function templateIssues(data, draft, options) {
     const issues = [];
     const source = get(data.templates, draft.sourceId);
+    const existing = get(data.templates, draft.id);
     const name = typeof draft.name === 'string' ? draft.name.trim() : '';
-    if (!get(data.sites,draft.site)) issues.push('请选择所属站点');
-    if (draft.sourceId && (!source || source.sourceId || source.site !== draft.site)) {
-      issues.push('请选择本站的标准模板作为复制来源');
+    if (draft.sourceId && (!source || source.sourceId)) {
+      issues.push('请选择标准模板作为复制来源');
     }
     if (!name || name.length > 60) issues.push('请输入 1–60 个字符的模板名称');
-    else if (data.templates.some(t => t.id!==draft.id && t.site === draft.site && t.name.toLowerCase() === name.toLowerCase())) {
-      issues.push('本站已有同名模板，请修改名称');
+    else if (name.toLowerCase()!==existing?.name.toLowerCase() &&
+      data.templates.some(t=>t.id!==draft.id && t.name.toLowerCase()===name.toLowerCase())) {
+      issues.push('已有同名模板，请修改名称');
     }
     issues.push(...panelIssues(data,draft,options));
     if (draft.audiences !== undefined) {
@@ -441,33 +453,28 @@
     return issues;
   }
 
-  function templateAccounts(data, draft) {
-    const preview = {...data, templates:[...data.templates.filter(t=>t.id!==draft.id),draft]};
-    return data.accounts.filter(a=>!compatible(preview,draft.site,a.channelId,a.id,draft.id).length);
-  }
-
   function checkTemplateSave(data, draft) {
     const issues = templateIssues(data, draft);
     const next = copy(data);
     const index = next.templates.findIndex(t=>t.id===draft.id);
     if (index < 0 && next.templates.length >= maxTemplates) issues.push('已达到模板演示上限');
-    if (index >= 0 && (next.templates[index].site!==draft.site || (next.templates[index].sourceId||'')!==(draft.sourceId||''))) {
-      issues.push('已有模板的所属站点和复制来源固定');
+    if (index >= 0 && (next.templates[index].sourceId||'')!==(draft.sourceId||'')) {
+      issues.push('已有模板的复制来源固定');
     }
     if (issues.length) return {next,issues};
-    if (index < 0) next.templates.push(copy(draft));
-    else next.templates[index] = copy(draft);
+    const saved = copy(draft);
+    delete saved.site;
+    if (index < 0) next.templates.push(saved);
+    else next.templates[index] = saved;
     if(next.paymentBook){
-      for(const id of templateSkuIds(draft)){
-        const sku=get(next.skus,id);
-        if(!Plans.available(next,{site:draft.site,mode:'default'},sku).length)issues.push(sku.name+' 在本站方案中缺少可用支付方式');
+      for(const site of next.sites.filter(s=>s.template===draft.id&&Plans.sitePlan(next.paymentBook,s.id))){
+        const checked=checkLink(next,{name:site.name,site:site.id,template:draft.id,mode:'default',enabled:true,episode:'1'});
+        issues.push(...checked.issues.map(msg=>site.name+' · 默认面板：'+msg));
       }
       for(const link of next.links.filter(l=>l.enabled&&l.template===draft.id)){
         const checked=checkLink(next,{...link,episode:link.episode||'1'});
         issues.push(...checked.issues.map(msg=>'链接「'+link.name+'」：'+msg));
       }
-    }else if (!templateAccounts(next, draft).length) {
-      issues.push('没有同一个收款账户支持全部商品，请调整商品组合');
     } else {
       issues.push(...routingIssues(next));
     }
@@ -478,7 +485,7 @@
     const issues=[], site=get(data.sites,form.site),template=get(data.templates,form.template);
     if(!form.name?.trim()) issues.push('请填写链接名称');
     if(!site) issues.push('请选择站点');
-    if(!template||template.site!==form.site) issues.push('请选择本站付费面板');
+    if(!template) issues.push('请选择有效的付费面板');
     if(!['default','specific'].includes(form.mode)) issues.push('请选择支付模式');
     if(form.mode==='specific'&&!form.channelId) issues.push('请选择指定 PSP');
     if(form.mode==='specific'&&!form.accountId&&!form.providerOnly) issues.push('请选择指定收款账户');
@@ -487,7 +494,9 @@
       const plan=Plans.sitePlan(data.paymentBook,form.site);
       if(!plan)issues.push('本站尚未分配支付方案');
       if(plan&&template&&!purchase){
-        for(const id of templateSkuIds(template)){
+        const skuIds=templateSkuIdsForSite(data,template,form.site);
+        if(!skuIds.length)issues.push('该模板在本站没有适用商品');
+        for(const id of skuIds){
           const sku=get(data.skus,id);
           if(!Plans.available(data,{...form,enabled:true},sku).length)issues.push((sku?.name||'商品')+' 没有可用的正式支付方式');
         }
@@ -646,7 +655,7 @@
     data.links.filter(link=>link.enabled).forEach(link=>activeTemplates.add(link.template));
     return data.templates
       .filter(template=>activeTemplates.has(template.id) && templateSkuIds(template).includes(skuId))
-      .map(template=>'请先从在用模板「'+get(data.sites,template.site).name+' · '+template.name+'」移除该商品');
+      .map(template=>'请先从在用模板「'+template.name+'」移除该商品');
   }
 
   function checkSkuSave(data, draft, when='') {
@@ -675,11 +684,11 @@
   }
 
   const api={
-    seed,copy,get,providers,skuTypes,skuTradeTypes,memberUnits,maxSkus,maxTemplates,siteDramas,
+    seed,copy,get,providers,skuTypes,skuTradeTypes,memberUnits,maxSkus,maxTemplates,siteDramas,templateDramas,
     skuFields,skuTermsLocked,checkSkuSave,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
     getSplitRule,normalizeSplitRule,splitGroupLabel,validateSplitRule,checkSplitSave,
-    panelAudienceNames,templatePanel,templateSkuIds,panelSkuIdsForDrama,templateDramaIssues,templateIssues,templateAccounts,checkTemplateSave,
+    panelAudienceNames,templatePanel,templateSkuIds,templateSkuIdsForSite,panelSkuIdsForDrama,templateDramaIssues,templateIssues,checkTemplateSave,
     demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault
   };
   if(typeof module==='object'&&module.exports) module.exports=api;

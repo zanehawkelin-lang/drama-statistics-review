@@ -5,7 +5,7 @@
   function create(siteIds, saved = null, legacy = null) {
     const valid = value => value === 'all' || siteIds.includes(value);
     const defaultSite = siteIds.includes('dv') ? 'dv' : siteIds[0] || 'all';
-    const defaults = {payment:'all',links:defaultSite,templates:defaultSite};
+    const defaults = {payment:'all',links:defaultSite};
     const hasSaved = saved && typeof saved === 'object' && !Array.isArray(saved);
     let values = Object.fromEntries(Object.keys(defaults).map(key => [key,hasSaved && valid(saved[key]) ? saved[key] : !hasSaved && valid(legacy) ? legacy : defaults[key]]));
     return {

@@ -414,7 +414,7 @@
 .sku-preview>div {display:flex;flex-direction:column;gap:3px;min-width:0}
 .sku-preview span {font-size:12px;color:#5e537b}
 .sku-preview strong {font-size:14px;color:#403669;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.template-site-field,.template-impact {margin-bottom:12px}
+.template-impact {margin-bottom:12px}
 .template-impact {margin-top:9px}
 .template-products-empty {padding:12px}
 @media(max-width:540px){

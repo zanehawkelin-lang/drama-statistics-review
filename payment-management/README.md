@@ -2,7 +2,9 @@
 
 [打开支付管理](https://zanehawkelin-lang.github.io/drama-statistics-review/payment-management/#payment)
 
-在支付方案中分别配置 Apple Pay、Google Pay、CardPay 和 PayPal，然后把整套方案分给站点。支付管理、推广链接与充值模板各自保存当前页面的站点筛选。
+在支付方案中分别配置 Apple Pay、Google Pay、CardPay 和 PayPal，然后把整套方案分给站点。支付管理和推广链接各自保存当前页面的站点筛选。
+
+充值模板统一管理。新建时可直接从共用商品库选品，各站点的推广链接可选用同一个模板。生成链接时，按落地站点校验适用商品和可用支付方式。
 
 ## 支付方案
 

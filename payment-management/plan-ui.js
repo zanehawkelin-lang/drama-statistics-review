@@ -52,10 +52,10 @@
     function listPage(){
       const entries=listed();
       return `<section class="panel mp-panel mp-allowlist"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${listFilters()}
-        ${table(['站点 / 用户 UID','支付方式','测试 PSP','方案 / 有效期','操作'],entries.map(e=>{
+        ${table(['站点 / 用户 UID','支付方式','测试 PSP','有效期','操作'],entries.map(e=>{
           const expired=e.until&&e.until<today();
           return `<tr><td><strong>${esc(siteName(e.site))}</strong><div class="mono">${esc(e.uid)}</div></td>
-          <td>${P.methodOf(e.method).label}</td><td>${esc(provider(e.provider))}</td><td>${esc(planById(e.plan)?.name)}<div class="subtext">${expired?'已到期 · ':''}${esc(e.until||'长期有效')}</div></td>
+          <td>${P.methodOf(e.method).label}</td><td>${esc(provider(e.provider))}</td><td>${expired?'已到期 · ':''}${esc(e.until||'长期有效')}</td>
           <td>${button('移除','remove-entry','data-id="'+esc(e.id)+'"')}</td></tr>`;
         }))}</section>`;
     }

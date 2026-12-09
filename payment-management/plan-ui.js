@@ -14,7 +14,7 @@
     const pid=id=>'data-plan="'+esc(id)+'"';
     const mid=id=>'data-method="'+esc(id)+'"';
     const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
-    const tabNames={plans:'支付方案',list:'测试白名单',records:'测试记录'};
+    const tabNames={plans:'支付方案',list:'测试白名单'};
     let tab='plans',envFilter='all',methodFilter='all',planFilter='',draft=null,entryDraft=null,step=1,selected='card',revision=0;
     let coverageState='ready',savingAssignment=false;
     function init(){tab='plans';envFilter=methodFilter='all';planFilter='';draft=entryDraft=null;}
@@ -35,15 +35,15 @@
       return `<section class="panel mp-panel"><div class="panel-head"><h2>支付方案</h2><span class="subtext">共 ${plans.length} 套</span></div>
         ${table(['方案名称','适用站点',...P.methods.map(m=>m.label),'操作'],rows)}</section>`;
     }
-    function filterBar(allow){
+    function listFilters(){
       return `<div class="filter-bar mp-filters"><div class="field"><label for="mp-env-filter">环境</label><select id="mp-env-filter">${opt('all','全部环境',envFilter)+Object.entries(P.environments).map(([id,n])=>opt(id,n,envFilter)).join('')}</select></div>
         <div class="field"><label for="mp-method-filter">支付方式</label><select id="mp-method-filter">${opt('all','全部支付方式',methodFilter)+P.methods.map(m=>opt(m.id,m.label,methodFilter)).join('')}</select></div>
-        ${allow?`<div class="field"><label for="mp-plan-filter">支付方案</label><select id="mp-plan-filter">${opt('','全部方案',planFilter)+book().plans.map(p=>opt(p.id,p.name,planFilter)).join('')}</select></div>`:''}</div>`;
+        <div class="field"><label for="mp-plan-filter">支付方案</label><select id="mp-plan-filter">${opt('','全部方案',planFilter)+book().plans.map(p=>opt(p.id,p.name,planFilter)).join('')}</select></div></div>`;
     }
     function listed(){return book().entries.filter(e=>(scope()==='all'||e.site===scope())&&(envFilter==='all'||e.env===envFilter)&&(methodFilter==='all'||e.method===methodFilter)&&(!planFilter||e.plan===planFilter));}
     function listPage(){
       const entries=listed();
-      return `<section class="panel mp-panel"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${filterBar(true)}
+      return `<section class="panel mp-panel"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${listFilters()}
         ${table(['站点 / 用户 UID','环境','支付方式','测试 PSP','方案 / 有效期','操作'],entries.map(e=>{
           const expired=e.until&&e.until<today();
           return `<tr><td><strong>${esc(siteName(e.site))}</strong><div class="mono">${esc(e.uid)}</div></td><td>${tag(P.environments[e.env],e.env==='live'?'primary':'info')}</td>
@@ -51,18 +51,11 @@
           <td><div class="actions">${expired?'':button('打开测试收银台','checkout','data-id="'+esc(e.id)+'"')}${button('移除','remove-entry','data-id="'+esc(e.id)+'"')}</div></td></tr>`;
         }))}</section>`;
     }
-    function recordsPage(){
-      const rows=data().orders.filter(o=>o.testOrder&&(scope()==='all'||o.siteId===scope())&&(envFilter==='all'||o.environment===envFilter)&&(methodFilter==='all'||o.methodId===methodFilter));
-      return `<section class="panel mp-panel"><div class="panel-head"><h2>测试记录</h2><span class="subtext">共 ${rows.length} 笔</span></div>${filterBar(false)}
-      ${table(['订单 / 用户 UID','站点 / 环境','支付方式 / 实际 PSP','金额 / 回调','权益 / 退款','操作'],rows.map(o=>`<tr><td><strong class="mono">${esc(o.id)}</strong><div class="subtext">${esc(o.userId||'访客')}</div></td>
-        <td>${esc(o.site)}<div class="subtext">${P.environments[o.environment]} · 演示</div></td><td>${esc(o.paymentMethod)} · ${esc(o.provider)}<div class="subtext mono">${esc(o.accountCode)}</div></td>
-        <td>USD ${o.amount.toFixed(2)}<div class="subtext">支付回调已确认</div></td><td>${o.refunded?tag('已原路退款','info'):tag('权益已到账','success')}</td>
-        <td>${button('查看','receipt','data-id="'+esc(o.id)+'"')} ${o.refunded?'':button('演示退款','refund','data-id="'+esc(o.id)+'"')}</td></tr>`))}</section>`;
-    }
     function page(){
-      const actions=tab==='plans'?button('＋ 新建支付方案','new','','btn btn-primary'):
-        tab==='list'?button('＋ 添加测试用户','add-entry','','btn btn-primary'):'';
-      return heading('支付管理','',actions)+`<nav class="payment-tabs mp-tabs" aria-label="支付管理视图">${Object.entries(tabNames).map(([id,name])=>`<button type="button" data-plan-action="tab" data-tab="${id}" class="${tab===id?'active':''}" aria-current="${tab===id?'page':'false'}">${name}</button>`).join('')}</nav>`+({plans:plansPage,list:listPage,records:recordsPage})[tab]();
+      const onPlans=tab==='plans';
+      const actions=onPlans?button('＋ 新建支付方案','new','','btn btn-primary'):
+        button('＋ 添加测试用户','add-entry','','btn btn-primary');
+      return heading('支付管理','',actions)+`<nav class="payment-tabs mp-tabs" aria-label="支付管理视图">${Object.entries(tabNames).map(([id,name])=>`<button type="button" data-plan-action="tab" data-tab="${id}" class="${tab===id?'active':''}" aria-current="${tab===id?'page':'false'}">${name}</button>`).join('')}</nav>`+(onPlans?plansPage():listPage());
     }
     function details(id){
       const p=planById(id);if(!p)return;
@@ -209,11 +202,6 @@
       if(result.issues.length){$('#mp-entry-errors').innerHTML=problems(result.issues);return;}
       if(commit(result.next,revision)){planFilter=values.plan;methodFilter=values.method;envFilter=values.env;tab='list';close();refresh();toast('测试用户已添加。');}
     }
-    function receipt(id){
-      const o=data().orders.find(order=>order.id===id);if(!o)return;
-      const rows=[['站点 / 用户 UID',o.site+' · '+(o.userId||'访客')],['环境 / 支付方式',P.environments[o.environment]+' · '+o.paymentMethod],['实际收款 PSP',o.provider],['原收款账户',o.account+' · '+o.accountCode],['收款金额',o.currency+' '+o.amount.toFixed(2)],['支付回调','已确认'],['权益发放',o.refunded?'已回收（演示）':'已到账 · '+o.rights],['退款状态',o.refunded?'已原路退回 · '+o.refunded:'未退款']];
-      modal('测试订单详情',`<h3 class="mono">${esc(o.id)}</h3><p class="hint">${esc(o.rule)} · ${o.isWhitelistTest?'白名单测试':'沙箱演示'}</p><div class="detail-grid">${rows.map(([k,v])=>'<div><span class="subtext">'+esc(k)+'</span><p>'+esc(v)+'</p></div>').join('')}</div>`,button('关闭','close','','btn')+(o.refunded?'':button('演示原路退款','refund','data-id="'+esc(id)+'"','btn btn-primary')));
-    }
     function action(b){
       const a=b.dataset.planAction,id=b.dataset.id,plan=b.dataset.plan,m=b.dataset.method;
       switch(a){
@@ -244,12 +232,11 @@
           if(commit(next,revision)){close();refresh();toast('测试用户已移除。');}break;
         }
         case 'checkout':{const e=book().entries.find(v=>v.id===id);if(e)checkout(e);break;}
-        case 'receipt':receipt(id);break;
         case 'refund':{
           const o=data().orders.find(v=>v.id===id);if(!o||!o.testOrder||o.refunded)return;
           modal('演示原路退款',`<p>向 ${esc(o.provider)} 的原收款账户 <span class="mono">${esc(o.accountCode)}</span> 退回 ${esc(o.currency)} ${o.amount.toFixed(2)}。</p>`,button('取消','close','','btn')+button('确认演示退款','confirm-refund','data-id="'+esc(id)+'"','btn btn-primary'));break;
         }
-        case 'confirm-refund':if(refund(id)){close();refresh();receipt(id);}break;
+        case 'confirm-refund':if(refund(id)){close();refresh();}break;
       }
     }
     function change(el){
@@ -280,6 +267,6 @@
       if(el.id==='mp-entry-uids')entryDraft.uids=el.value;
       if(el.id==='mp-entry-until')entryDraft.until=el.value;
     }
-    return {page,action,change,input,init,receipt,scopeChanged:()=>{planFilter='';}};
+    return {page,action,change,input,init,scopeChanged:()=>{planFilter='';}};
   };
 })(window);

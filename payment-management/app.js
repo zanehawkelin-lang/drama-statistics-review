@@ -775,7 +775,7 @@
       <p>${esc(order.id)} · ${esc(order.paymentMethod)} → ${esc(order.provider)} · ${esc(sourceName[order.source])}</p>
       <p>${esc(Plans.environments[order.environment])} · ${esc(order.accountCode)} · USD ${order.amount.toFixed(2)}</p>
       <p>支付回调已确认 · ${esc(order.site)}权益已到账${order.testOrder?'（演示）':''}</p>
-      ${order.testOrder?`<button class="btn-link" data-plan-action="receipt" data-id="${esc(order.id)}">查看测试记录</button>`:''}</div>`;
+      ${order.testOrder?`<button type="button" class="btn-link" data-plan-action="refund" data-id="${esc(order.id)}">演示原路退款</button>`:''}</div>`;
   }
   function refundTest(id){
     refreshShared();

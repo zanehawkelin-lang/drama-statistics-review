@@ -13,7 +13,7 @@
     const button=(text,action,attrs='',kind='btn-link')=>`<button type="button" class="${kind}" data-plan-action="${action}" ${attrs}>${text}</button>`;
     const pid=id=>'data-plan="'+esc(id)+'"';
     const mid=id=>'data-method="'+esc(id)+'"';
-    const status=s=>tag(P.statuses[s],s==='public'?'success':s==='test'?'primary':'info');
+    const status=s=>tag(P.statuses[s],s==='public'?'success':'info');
     const tabNames={plans:'支付方案',list:'测试白名单'};
     let tab='plans',methodFilter='all',relatedSites=[],draft=null,entryDraft=null,step=1,selected='card',revision=0;
     let coverageState='ready',savingAssignment=false;
@@ -30,7 +30,7 @@
     function entrySites(){return data().sites.filter(s=>includesSite(s.id)&&P.sitePlan(book(),s.id));}
     function entryProviders(site,method){
       const rule=P.sitePlan(book(),site)?.methods[method];
-      return rule&&rule.status!=='off'?P.choices(data(),method,site):[];
+      return rule?.status==='public'?P.choices(data(),method,site):[];
     }
     function resolveTestProvider(available,selected){
       if(available.length===1)return available[0];
@@ -38,8 +38,8 @@
     }
     function planCell(p,m){
       const r=p.methods[m.id];
-      const text=r.status==='off'?'关闭':m.id==='paypal'?'PayPal 专用通道':(r.status==='public'&&r.split?'默认 ':'')+provider(r.provider);
-      const detail=r.status==='off'?'':r.status==='test'?'仅白名单':m.id==='paypal'?'正式开放':r.split?r.weights.map(g=>provider(g.provider)+' '+g.percent+'%').join(' / '):'默认收款';
+      const text=r.status==='off'?P.statuses.off:m.id==='paypal'?'PayPal 专用通道':(r.split?'默认 ':'')+provider(r.provider);
+      const detail=r.status==='off'?'':m.id==='paypal'?P.statuses.public:r.split?r.weights.map(g=>provider(g.provider)+' '+g.percent+'%').join(' / '):'默认收款';
       return button(esc(text),'edit',pid(p.id)+' '+mid(m.id)+' aria-label="'+esc('配置 '+m.label+' · '+text)+'"','mp-cell')+(detail?`<div class="subtext">${detail}</div>`:'');
     }
     function plansPage(){
@@ -60,9 +60,9 @@
     function listPage(){
       const entries=listed();
       return `<section class="panel mp-panel mp-allowlist"><div class="panel-head"><h2>测试白名单</h2><span class="subtext">${entries.length} 条记录</span></div>${listFilters()}
-        ${table(['站点 / 用户 UID','支付方式','测试 PSP','有效期','操作'],entries.map(e=>{
+        ${table(['站点','用户 UID','支付方式','测试 PSP','有效期','操作'],entries.map(e=>{
           const expired=e.until&&e.until<today();
-          return `<tr><td><strong>${esc(siteName(e.site))}</strong><div class="mono">${esc(e.uid)}</div></td>
+          return `<tr><td><strong>${esc(siteName(e.site))}</strong></td><td><span class="mono">${esc(e.uid)}</span></td>
           <td>${P.methodOf(e.method).label}</td><td>${esc(provider(e.provider))}</td><td>${expired?'已到期 · ':''}${esc(e.until||'长期有效')}</td>
           <td>${button('移除','remove-entry','data-id="'+esc(e.id)+'"')}</td></tr>`;
         }))}</section>`;
@@ -76,7 +76,7 @@
     }
     function details(id){
       const p=planById(id);if(!p)return;
-      modal(p.name,`<p class="mp-detail-sites">适用站点　${esc(p.sites.map(siteName).join('、')||'待分配')}</p>${table(['支付方式','默认收款通道','开放状态','流量占比','操作'],P.methods.map(m=>{
+      modal(p.name,`<p class="mp-detail-sites">适用站点　${esc(p.sites.map(siteName).join('、')||'待分配')}</p>${table(['支付方式','默认收款通道','状态','流量占比','操作'],P.methods.map(m=>{
         const r=p.methods[m.id],share=r.status==='public'&&r.split?r.weights.map(g=>provider(g.provider)+' '+g.percent+'%').join(' / '):'—';
         const listAttrs=pid(id)+' '+mid(m.id)+(p.sites.length?'':' disabled title="请先为方案分配站点"');
         return `<tr><td><strong>${m.label}</strong></td><td>${m.id==='paypal'?'PayPal 专用通道':esc(provider(r.provider))}</td><td>${status(r.status)}</td><td>${esc(share)}</td><td><div class="actions">${button('配置','edit',pid(id)+' '+mid(m.id))}${button('白名单','method-list',listAttrs)}</div></td></tr>`;
@@ -105,10 +105,9 @@
     function methodFields(){
       const m=P.methodOf(selected),r=draft.methods[selected];
       return `<div class="mp-method-head"><h3>${m.label}</h3>${m.id==='paypal'?'<span class="subtext">专用通道</span>':''}</div>
-        <div class="form-grid mp-method-form"><div class="field"><label for="mp-status">开放状态</label><select id="mp-status">${Object.entries(P.statuses).map(([id,n])=>opt(id,n,r.status)).join('')}</select></div>
+        <div class="form-grid mp-method-form"><div class="field"><label for="mp-status">支付方式状态</label><select id="mp-status">${Object.entries(P.statuses).map(([id,n])=>opt(id,n,r.status)).join('')}</select></div>
         ${r.status==='off'?'':m.id==='paypal'?'<div class="field"><label>收款通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':
         `<div class="field"><label for="mp-provider">默认 PSP</label><select id="mp-provider">${P.choices(data(),m.id).map(id=>opt(id,provider(id),r.provider)).join('')}</select></div>`}</div>
-        ${r.status==='test'?'<p class="hint">仅本站正式环境的白名单用户可使用此方式。</p>':''}
         ${m.id!=='paypal'&&r.status==='public'?`<label class="mp-check"><input type="checkbox" id="mp-split" ${r.split?'checked':''} ${P.choices(data(),m.id).length<2?'disabled':''}> 开启 PSP 分流</label>
           ${r.split?weighted(r,m):''}`:''}`;
     }
@@ -244,7 +243,7 @@
         f.plan='';
         if(p&&!chooseMethod){
           const methodName=P.methodOf(methodFilter).label;
-          issue=p.methods[methodFilter].status==='off'?siteName(f.site)+' 当前无法测试 '+methodName+'，请返回列表切换站点或支付方式。':
+          issue=p.methods[methodFilter].status==='off'?siteName(f.site)+' 已禁用 '+methodName+'，请先在支付方案中启用该方式。':
             siteName(f.site)+' 的 '+methodName+' 在正式环境暂无可用的测试 PSP。';
         }
       }

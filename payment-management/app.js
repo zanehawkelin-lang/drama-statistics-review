@@ -58,7 +58,13 @@
     return coverageRequest;
   }
   function readStoredBook(){
-    try{const stored=JSON.parse(localStorage.getItem(BOOK_KEY)||'null');return Plans.validBook(stored)?stored:null;}catch(_){return null;}
+    let stored;
+    try{stored=JSON.parse(localStorage.getItem(BOOK_KEY)||'null');}catch(_){return null;}
+    const current=Plans.restoreBook(stored);
+    if(current&&current!==stored){
+      try{localStorage.setItem(BOOK_KEY,JSON.stringify(current));}catch(_){/* Keep the converted settings usable in this window. */}
+    }
+    return current;
   }
   function refreshBook(){const current=readStoredBook();if(current)data.paymentBook=current;}
   function commitBook(next,expected){

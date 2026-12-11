@@ -102,13 +102,19 @@ test('暂停整个分流后使用该方式的默认 PSP',d=>{
 test('订阅首单按支持订阅的默认 PSP，与一次性流量独立',d=>{
   assert.equal(take(d,'card',{sku:'dv-vip'}).source,'plan');assert.equal(take(d,'card',{sku:'dv-vip'}).channel.id,'waffo');
 });
-test('PayPal 的三态、专用主账户与订单商品类型受能力约束',d=>{
+test('四种方式只有启用和禁用，禁用 PayPal 时名单、指定链接和普通付款均不可用',d=>{
+  assert.deepEqual(Object.values(P.statuses),['启用','禁用']);
+  const scope={plan:'standard',site:'dv',method:'paypal',provider:'paypal',until:''};
+  assert(P.addEntries(d,d.paymentBook,scope,[testerUid],today,()=> 'blocked').issues.length);
+  d.paymentBook.entries.push({...scope,id:'stale',uid:testerUid,env:'live'});
   assert.equal(take(d,'paypal'),null);
-  assert.equal(take(d,'paypal',{uid:testerUid}).account.id,'paypal-main');
-  assert.equal(take(d,'paypal',{uid:testerUid,env:'sandbox'}),null);
-  assert.equal(take(d,'paypal',{uid:testerUid,sku:'dv-vip'}),null);
-  d.paymentBook.plans[0].methods.paypal.status='off';assert.equal(take(d,'paypal',{uid:testerUid}),null);
+  assert.equal(take(d,'paypal',{uid:testerUid}),null);
+  assert.equal(P.activeTestEntry(d.paymentBook,'dv',testerUid,today,'paypal'),undefined);
+  assert.equal(take(d,'paypal',{uid:testerUid,link:{...follow,mode:'specific',channelId:'paypal',providerOnly:true}}),null);
   d.paymentBook.plans[0].methods.paypal.status='public';assert.equal(take(d,'paypal').account.id,'paypal-main');
+  assert.equal(take(d,'paypal',{uid:testerUid}).source,'whitelist');
+  assert.equal(take(d,'paypal',{uid:testerUid,env:'sandbox'}).source,'plan');
+  assert.equal(take(d,'paypal',{uid:testerUid,sku:'dv-vip'}),null);
   assert.deepEqual(P.choices(d,'paypal'),['paypal']);
 });
 test('白名单仅在正式环境匹配本站 UID 和支付方式',d=>{
@@ -123,7 +129,7 @@ test('旧沙箱授权不出现在正式名单，显式重新添加后才生效',
   book.plans[0].name='自定义方案';
   const legacy={...book.entries[0],id:'legacy-sandbox',uid:'QA-1001',env:'sandbox'};
   book.entries.push(legacy);
-  assert(P.validBook(book));assert.equal(P.liveEntries(book).length,2);
+  assert(P.validBook(book));assert.equal(P.liveEntries(book).length,1);
   assert(!P.activeTestEntry(book,'dv',legacy.uid,today));
   for(const env of ['sandbox','live'])assert.equal(take(d,'card',{uid:legacy.uid,env}).source,'weighted');
   assert.equal(P.addEntries(d,book,legacy,['blocked'],today,()=> 'never').next,undefined);
@@ -152,7 +158,7 @@ test('添加正式白名单不占用公开流量，可批量去重，重复冲�
   const emptyCatalog={...d,skus:[],templates:[],links:[]};
   let n=0;const id=()=>String(++n),result=P.addEntries(emptyCatalog,d.paymentBook,v,[' U1 ','U1','U2'],today,id);
   assert.equal(emptyCatalog.orders.length,0);
-  assert.deepEqual(result.issues,[]);assert.equal(result.next.entries.length,4);d.paymentBook=result.next;
+  assert.deepEqual(result.issues,[]);assert.equal(result.next.entries.length,3);d.paymentBook=result.next;
   assert.equal(take(d,'card',{uid:'U1'}).source,'whitelist');assert.equal(take(d,'card',{uid:'U1',date:'2026-12-10'}).source,'weighted');
   assert(!P.addEntries(d,result.next,v,['U2','U3'],today,id).next);
   assert.equal(take(d,'card',{uid:'other'}).source,'weighted');
@@ -207,10 +213,37 @@ test('新建推广链接与模板允许不同商品由不同支付方式承接',
   assert.deepEqual(M.checkLink(d,follow).issues,[]);
   assert.deepEqual(M.checkTemplateSave(d,{...t,id:'test-combo',name:'组合'}).issues,[]);
 });
-test('关闭方式清除该方式白名单，其余方式名单与历史快照照常保留',d=>{
+test('禁用时移除对应授权，重新启用后需要重新添加 UID，历史测试单可追溯',d=>{
+  d.paymentBook.plans[0].methods.paypal.status='public';
+  const scope={plan:'standard',site:'dv',method:'paypal',provider:'paypal',until:''};
+  d.paymentBook=P.addEntries(d,d.paymentBook,scope,[testerUid],today,()=> 'new-paypal').next;
+  const order=M.snapshot(d,follow,'dv-500',today,'paypal',testerUid).order;
   const p=M.copy(d.paymentBook.plans[0]);p.methods.paypal.status='off';
   const {next}=P.savePlan(d,d.paymentBook,p);
   assert.deepEqual(next.entries.map(e=>e.id),['sample-live-card']);
+  d.paymentBook=next;assert.equal(take(d,'paypal',{uid:testerUid}),null);
+  p.methods.paypal.status='public';d.paymentBook=P.savePlan(d,next,p).next;
+  assert.equal(take(d,'paypal',{uid:testerUid}).source,'plan');
+  assert.equal(order.source,'whitelist');assert.equal(order.accountId,'paypal-main');
+});
+test('旧方案的仅白名单转为禁用，只移除对应的正式授权，重复读取结果一致',d=>{
+  const saved=d.paymentBook,standard=saved.plans[0],other=saved.plans[1];
+  standard.name='已有自定义名称';standard.methods.paypal.status='test';
+  other.methods.paypal.status='public';
+  const entry={...saved.entries[0],method:'paypal',provider:'paypal'};
+  saved.entries.push({...entry,id:'retired'},{...entry,id:'other',plan:other.id,site:other.sites[0]});
+  const restored=P.restoreBook(saved);
+  assert.equal(standard.methods.paypal.status,'test');
+  assert.equal(restored.plans[0].methods.paypal.status,'off');
+  assert.equal(restored.plans[0].name,'已有自定义名称');
+  assert.equal(restored.plans[0].revision,standard.revision+1);
+  assert.deepEqual(restored.plans[1],other);
+  assert.deepEqual(restored.entries.map(e=>e.id),['sample-live-card','other']);
+  assert.equal(P.restoreBook(restored),restored);
+  assert.equal(P.restoreBook({...saved,version:99}),null);
+  assert(P.validBook(restored));d.paymentBook=restored;
+  assert.equal(take(d,'paypal',{uid:testerUid}),null);
+  assert.equal(take(d,'card',{uid:testerUid}).source,'whitelist');
 });
 
 console.log('通过 '+count+' 项支付方案检查');

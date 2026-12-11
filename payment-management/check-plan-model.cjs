@@ -16,6 +16,24 @@ test('六站各自使用一套方案，全部已分配规则与站点能力相�
   assert.equal(new Set(d.paymentBook.plans.flatMap(p=>p.sites)).size,6);
   for(const s of d.sites)assert.deepEqual(P.siteIssues(d,P.sitePlan(d.paymentBook,s.id),s.id),[]);
 });
+test('多选站点按支付方式取共同开通的 PSP，保存时仍逐站检查',d=>{
+  const limited=M.copy(coverage);
+  limited.environments.live.subotiz.card=['dv'];
+  limited.environments.live.paypal.paypal=['dv'];
+  assert(P.useSiteCoverage(limited));
+  try{
+    assert.deepEqual(P.sharedProviders(d,'card',[]),[]);
+    assert(P.sharedProviders(d,'card',['dv']).includes('subotiz'));
+    const sites=['dv','lumi'],common=P.sharedProviders(d,'card',sites);
+    assert.deepEqual(common,['waffo','latipay','antom']);
+    assert.deepEqual(P.sharedProviders(d,'card',[...sites].reverse()),common);
+    assert.deepEqual(P.sharedProviders(d,'paypal',sites),[]);
+    const plan=M.copy(P.sitePlan(d.paymentBook,'dv'));
+    assert(P.savePlan(d,d.paymentBook,plan).issues.some(issue=>issue.includes('QuikDrama')&&issue.includes('Subotiz')));
+    plan.methods.card.weights[1].provider='antom';
+    assert.deepEqual(P.savePlan(d,d.paymentBook,plan).issues,[]);
+  }finally{P.useSiteCoverage(coverage);}
+});
 test('复制方案可以先保存草稿，分配前不改变本站收款',d=>{
   const p=P.blank('新草稿');p.id='draft';const {next}=P.savePlan(d,d.paymentBook,p);
   assert.equal(P.sitePlan(next,'dv').id,'standard');assert.equal(next.plans.length,4);

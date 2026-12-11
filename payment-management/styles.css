@@ -506,6 +506,14 @@
 .mp-steps .current{color:var(--primary);font-weight:600}
 .mp-steps .current:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--primary)}
 .mp-steps>span{padding-bottom:12px}
+.mp-steps button:disabled{color:#9097a7;cursor:not-allowed}
+.mp-assignment-head h3 .subtext{margin-left:6px;font-weight:400}
+.mp-selected-sites{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:13px}
+.mp-selected-sites span{color:#535e73;overflow-wrap:anywhere}
+.mp-unassigned{margin-top:14px;color:#626c7d;font-size:13px}
+.mp-unassigned summary{width:fit-content;cursor:pointer}
+.mp-unassigned .mp-name{margin:12px 0}
+.mp-unassigned[hidden]{display:none}
 .mp-name{max-width:410px;margin-bottom:18px}
 .mp-method-editor{display:grid;grid-template-columns:152px minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .mp-method-nav{display:flex;flex-direction:column;gap:4px;padding:10px;background:#f8f9fc;border-right:1px solid var(--line)}

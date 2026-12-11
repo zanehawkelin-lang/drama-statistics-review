@@ -77,6 +77,10 @@
     return !sku||(sku.enabled!==false&&a.currencies.includes(sku.currency)&&a.types.includes(sku.type));
   }
   const choices=(data,method,site='',environment='live')=>Object.keys(providers).filter(id=>supports(data,id,method,site,null,environment));
+  function sharedProviders(data,method,sites){
+    if(!sites.length)return [];
+    return Object.keys(providers).filter(id=>sites.every(site=>site&&supports(data,id,method,site)));
+  }
   const rule=(provider,status='public')=>({status,provider,split:false,weights:[]});
   function blank(name=''){
     return {id:'',name,sites:[],revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
@@ -148,7 +152,7 @@
     for(const m of methods){
       const r=p.methods[m.id];if(r.status==='off')continue;
       const psps=new Set([r.provider,...(r.status==='public'&&r.split?r.weights.map(g=>g.provider):[])]);
-      for(const provider of psps)if(!supports(data,provider,m.id,id)){
+      for(const provider of psps)if(provider&&!supports(data,provider,m.id,id)){
         issues.push(m.id==='paypal'?name+' 尚未开通 PayPal 收款':name+' 的 '+m.label+' 暂不能使用 '+(providers[provider]||'所选 PSP')+' 收款');
       }
     }
@@ -267,6 +271,6 @@
     next.revision++;
     return next;
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,sharedProviders,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);

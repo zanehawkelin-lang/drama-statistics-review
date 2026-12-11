@@ -516,6 +516,14 @@
 .mp-steps .current{color:var(--primary);font-weight:600}
 .mp-steps .current:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--primary)}
 .mp-steps>span{padding-bottom:12px}
+.mp-steps button:disabled{color:#9097a7;cursor:not-allowed}
+.mp-assignment-head h3 .subtext{margin-left:6px;font-weight:400}
+.mp-selected-sites{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:13px}
+.mp-selected-sites span{color:#535e73;overflow-wrap:anywhere}
+.mp-unassigned{margin-top:14px;color:#626c7d;font-size:13px}
+.mp-unassigned summary{width:fit-content;cursor:pointer}
+.mp-unassigned .mp-name{margin:12px 0}
+.mp-unassigned[hidden]{display:none}
 .mp-name{max-width:410px;margin-bottom:18px}
 .mp-method-editor{display:grid;grid-template-columns:152px minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .mp-method-nav{display:flex;flex-direction:column;gap:4px;padding:10px;background:#f8f9fc;border-right:1px solid var(--line)}
@@ -708,6 +716,10 @@
     return !sku||(sku.enabled!==false&&a.currencies.includes(sku.currency)&&a.types.includes(sku.type));
   }
   const choices=(data,method,site='',environment='live')=>Object.keys(providers).filter(id=>supports(data,id,method,site,null,environment));
+  function sharedProviders(data,method,sites){
+    if(!sites.length)return [];
+    return Object.keys(providers).filter(id=>sites.every(site=>site&&supports(data,id,method,site)));
+  }
   const rule=(provider,status='public')=>({status,provider,split:false,weights:[]});
   function blank(name=''){
     return {id:'',name,sites:[],revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
@@ -779,7 +791,7 @@
     for(const m of methods){
       const r=p.methods[m.id];if(r.status==='off')continue;
       const psps=new Set([r.provider,...(r.status==='public'&&r.split?r.weights.map(g=>g.provider):[])]);
-      for(const provider of psps)if(!supports(data,provider,m.id,id)){
+      for(const provider of psps)if(provider&&!supports(data,provider,m.id,id)){
         issues.push(m.id==='paypal'?name+' 尚未开通 PayPal 收款':name+' 的 '+m.label+' 暂不能使用 '+(providers[provider]||'所选 PSP')+' 收款');
       }
     }
@@ -898,7 +910,7 @@
     next.revision++;
     return next;
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,sharedProviders,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);
 
@@ -1644,7 +1656,7 @@
     const status=s=>tag(P.statuses[s],s==='public'?'success':'info');
     const tabNames={plans:'支付方案',list:'测试白名单'};
     let tab='plans',methodFilter='all',relatedSites=[],draft=null,entryDraft=null,step=1,selected='card',revision=0;
-    let coverageState='ready',savingAssignment=false;
+    let coverageState='ready',savingAssignment=false,usingNewDefaults=false;
     function init(){tab='plans';methodFilter='all';relatedSites=[];draft=entryDraft=null;}
     function changeTab(next){tab=next;relatedSites=[];methodFilter='all';refresh();}
     function clearRelatedSites(){
@@ -1718,97 +1730,139 @@
         draft.id='plan-'+makeId();draft.revision=0;draft.sites=scope()!=='all'&&!source?[scope()]:[];
         if(source)draft.name=source.name+' 副本';
       }
-      revision=book().revision;selected=method||'card';step=mode==='assign'?2:1;
+      revision=book().revision;selected=method||'card';step=1;usingNewDefaults=!source;
       coverageState='ready';savingAssignment=false;
       editor();
-      if(step===2)syncAssignment();
+      syncAssignment();
     }
-    function weighted(r,m){
-      return `<div class="mp-weight-box"><div class="mp-weight-title"><strong>流量占比</strong>${button('添加 PSP','add-weight',r.weights.length>=P.choices(data(),m.id).length?'disabled':'')}</div>
-        ${r.weights.map((g,i)=>`<div class="mp-weight-row"><select data-weight-provider="${i}" aria-label="第 ${i+1} 家分流 PSP">${P.choices(data(),m.id).map(id=>`<option value="${esc(id)}"${id===g.provider?' selected':''}${r.weights.some((other,j)=>other.provider===id&&j!==i)?' disabled':''}>${esc(provider(id))}</option>`).join('')}</select>
+    function providerOptions(available,current,used=[]){
+      let options='';
+      if(!current)options='<option value="" disabled selected>请选择 PSP</option>';
+      else if(!available.includes(current))options=`<option value="${esc(current)}" disabled selected>${esc(provider(current))}（所选站点未全部开通）</option>`;
+      return options+available.map(id=>`<option value="${esc(id)}"${id===current?' selected':''}${used.includes(id)?' disabled':''}>${esc(provider(id))}</option>`).join('');
+    }
+    function weighted(r,available){
+      const assigned=r.weights.map(g=>g.provider);
+      return `<div class="mp-weight-box"><div class="mp-weight-title"><strong>流量占比</strong>${button('添加 PSP','add-weight',available.every(id=>assigned.includes(id))?'disabled':'')}</div>
+        ${r.weights.map((g,i)=>`<div class="mp-weight-row"><select data-weight-provider="${i}" aria-label="第 ${i+1} 家分流 PSP">${providerOptions(available,g.provider,assigned.filter((_,index)=>index!==i))}</select>
           <div class="mp-percent"><input data-weight-rate="${i}" aria-label="${esc(provider(g.provider))} 流量占比" type="number" min="0" max="100" step="1" value="${Number.isFinite(g.percent)?g.percent:''}"><span>%</span></div>
           ${button('移除','remove-weight','data-index="'+i+'" '+(r.weights.length<=2?'disabled':''))}</div>`).join('')}
         <div class="mp-weight-total">合计 <strong id="mp-total"></strong> · 一次性新订单按此分配。设为 0% 可暂停该 PSP 的分流，其余比例需手动调整。</div></div>`;
     }
     function methodFields(){
-      const m=P.methodOf(selected),r=draft.methods[selected];
+      const m=P.methodOf(selected),r=draft.methods[selected],available=P.sharedProviders(data(),m.id,draft.sites);
+      const canStartSplit=available.length>=2&&available.includes(r.provider);
       return `<div class="mp-method-head"><h3>${m.label}</h3>${m.id==='paypal'?'<span class="subtext">专用通道</span>':''}</div>
-        <div class="form-grid mp-method-form"><div class="field"><label for="mp-status">支付方式状态</label><select id="mp-status">${Object.entries(P.statuses).map(([id,n])=>opt(id,n,r.status)).join('')}</select></div>
+        <div class="form-grid mp-method-form"><div class="field"><label for="mp-status">支付方式状态</label><select id="mp-status">
+          <option value="public"${r.status==='public'?' selected':''}${available.length?'':' disabled'}>${P.statuses.public}</option>${opt('off',P.statuses.off,r.status)}</select></div>
         ${r.status==='off'?'':m.id==='paypal'?'<div class="field"><label>收款通道</label><div class="mp-fixed">PayPal 专用通道</div></div>':
-        `<div class="field"><label for="mp-provider">默认 PSP</label><select id="mp-provider">${P.choices(data(),m.id).map(id=>opt(id,provider(id),r.provider)).join('')}</select></div>`}</div>
-        ${m.id!=='paypal'&&r.status==='public'?`<label class="mp-check"><input type="checkbox" id="mp-split" ${r.split?'checked':''} ${P.choices(data(),m.id).length<2?'disabled':''}> 开启 PSP 分流</label>
-          ${r.split?weighted(r,m):''}`:''}`;
+        `<div class="field"><label for="mp-provider">默认 PSP</label><select id="mp-provider">${providerOptions(available,r.provider)}</select></div>`}</div>
+        ${available.length?'':`<p class="hint">所选站点没有共同开通 ${m.label} 的服务商。可返回上一步调整站点。</p>`}
+        ${m.id!=='paypal'&&r.status==='public'?`<label class="mp-check"><input type="checkbox" id="mp-split" ${r.split?'checked':''} ${!r.split&&!canStartSplit?'disabled':''}> 开启 PSP 分流</label>
+          ${r.split?weighted(r,available):''}`:''}`;
+    }
+    function coverageLine(){
+      return `<div class="mp-coverage-line"><span id="mp-coverage-status" role="status"></span>
+        ${ctx.canSyncCoverage?button('同步开通状态','sync-coverage','id="mp-sync-coverage"'):''}</div>`;
+    }
+    function nameField(){
+      return `<div class="field mp-name"><label class="required" for="mp-name">方案名称</label><input id="mp-name" maxlength="55" placeholder="输入方案名称" value="${esc(draft.name)}"></div>`;
     }
     function siteFields(){
-      return `<div class="mp-assignment"><div class="mp-assignment-head"><h3>适用站点</h3>
+      return `<div class="mp-assignment"><div class="mp-assignment-head"><h3>适用站点 <span class="subtext" id="mp-site-count"></span></h3>
         <label class="mp-check"><input type="checkbox" id="mp-all-sites">全选站点</label></div>
-        <div class="mp-coverage-line"><span id="mp-coverage-status" role="status"></span>
-        ${ctx.canSyncCoverage?button('同步开通状态','sync-coverage','id="mp-sync-coverage"'):''}</div><div class="mp-site-options">${data().sites.map(s=>{
-        const old=P.sitePlan(book(),s.id),selected=draft.sites.includes(s.id);
-        return `<label class="mp-site-choice${selected?' selected':''}"><input type="checkbox" data-assign-site="${esc(s.id)}" ${selected?'checked':''}>
-          <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small></span></label>`;
-      }).join('')}</div><div id="mp-impact"></div></div>`;
+        ${coverageLine()}<div class="mp-site-options">${data().sites.map(s=>{
+          const old=P.sitePlan(book(),s.id);
+          return `<label class="mp-site-choice"><input type="checkbox" data-assign-site="${esc(s.id)}">
+            <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small></span></label>`;
+        }).join('')}</div><div id="mp-impact"></div>
+        <details id="mp-unassigned" class="mp-unassigned"><summary>暂存为待分配方案</summary>${nameField()}
+          <div id="mp-draft-errors" aria-live="polite"></div>${button('保存为待分配','save-unassigned','id="mp-save-unassigned"','btn')}</details></div>`;
+    }
+    function paymentFields(){
+      return `<div class="mp-selected-sites"><strong>适用站点（${draft.sites.length}）</strong><span>${esc(draft.sites.map(siteName).join('、'))}</span></div>${coverageLine()}${nameField()}
+        <div class="mp-method-editor"><div class="mp-method-nav">${P.methods.map(m=>`<button type="button" data-plan-action="method" data-method="${m.id}" class="${m.id===selected?'current':''}"><strong>${m.label}</strong><small>${P.statuses[draft.methods[m.id].status]}</small></button>`).join('')}</div>
+        <div class="mp-method-main">${methodFields()}</div></div><div id="mp-impact"></div><div id="mp-errors" aria-live="polite"></div>`;
     }
     function editor(){
-      const title=planById(draft.id)?'编辑支付方案':'新建支付方案';
-      const steps=`<div class="mp-steps"><button type="button" data-plan-action="back" class="${step===1?'current':''}">1　配置支付方式</button><span>›</span><button type="button" data-plan-action="next" class="${step===2?'current':''}">2　分配站点</button></div>`;
-      const fields=step===1?`<div class="field mp-name"><label class="required" for="mp-name">方案名称</label><input id="mp-name" maxlength="55" placeholder="输入方案名称" value="${esc(draft.name)}"></div>
-        <div class="mp-method-editor"><div class="mp-method-nav">${P.methods.map(m=>`<button type="button" data-plan-action="method" data-method="${m.id}" class="${m.id===selected?'current':''}"><strong>${m.label}</strong><small>${P.statuses[draft.methods[m.id].status]}</small></button>`).join('')}</div>
-        <div class="mp-method-main">${methodFields()}</div></div>`:siteFields();
-      modal(title,steps+fields+'<div id="mp-errors" aria-live="polite"></div>',
-        `<div class="actions">${button('取消','close','','btn')}${step===1?button('下一步 · 分配站点','next','id="mp-next"','btn btn-primary'):button('上一步','back','','btn')+button('保存支付方案','save','id="mp-save"','btn btn-primary')}</div>`,true);
+      const title=planById(draft.id)?'编辑支付方案':'新建支付方案',sitesFirst=step===1;
+      const steps=`<nav id="mp-steps" class="mp-steps" aria-label="支付方案配置步骤"><button type="button" data-plan-action="back" ${sitesFirst?'class="current" aria-current="step"':''}>1　选择站点</button><span>›</span>
+        <button type="button" data-plan-action="next" id="mp-payment-step" ${sitesFirst?'':'class="current" aria-current="step"'}>2　配置支付方式</button></nav>`;
+      modal(title,steps+(sitesFirst?siteFields():paymentFields()),
+        `<div class="actions">${button('取消','close','','btn')}${sitesFirst?button('下一步 · 配置支付方式','next','id="mp-next"','btn btn-primary'):button('上一步','back','id="mp-back"','btn')+button('保存支付方案','save','id="mp-save"','btn btn-primary')}</div>`,true);
       $('#modalRoot .modal').classList.add('mp-modal');validateEditor();
     }
+    function impact(){
+      const changes=data().sites.flatMap(s=>{
+        const old=P.sitePlan(book(),s.id);
+        if(draft.sites.includes(s.id)&&old?.id!==draft.id)return [s.name+'：'+(old?.name||'未分配')+' → '+(draft.name.trim()||'新方案')];
+        if(!draft.sites.includes(s.id)&&old?.id===draft.id)return [s.name+' 移出后暂无支付方案'];
+        return [];
+      });
+      const lost=P.liveEntries(book()).filter(e=>e.plan===draft.id?(!draft.sites.includes(e.site)||draft.methods[e.method].status==='off'):draft.sites.includes(e.site)).length;
+      if(lost)changes.push(lost+' 条原白名单记录将移除');
+      return changes.length?`<div class="mp-impact"><strong>保存后的变更</strong>${changes.map(s=>'<div>'+esc(s)+'</div>').join('')}</div>`:'';
+    }
     function validateEditor(){
+      const count=draft.sites.length,ready=coverageState==='ready';
+      $('#mp-coverage-status').textContent=coverageState==='loading'?'正在读取站点开通状态…':coverageState==='error'?'开通状态未能更新，请重试。':
+        ctx.canSyncCoverage?'开通状态已从接入配置同步':'使用本文件内置的开通配置';
+      if($('#mp-sync-coverage'))$('#mp-sync-coverage').disabled=coverageState==='loading';
+      if(step===1){
+        const all=$('#mp-all-sites');all.checked=count===data().sites.length;all.indeterminate=count>0&&!all.checked;
+        $('#mp-site-count').textContent='已选 '+count+' 个';
+        for(const box of document.querySelectorAll('[data-assign-site]')){
+          box.checked=draft.sites.includes(box.dataset.assignSite);box.closest('label').classList.toggle('selected',box.checked);
+        }
+        $('#mp-next').disabled=$('#mp-payment-step').disabled=!count||!ready;
+        $('#mp-unassigned').hidden=count>0;
+        if(count)$('#mp-unassigned').open=false;
+        $('#mp-impact').innerHTML=count?'':impact();
+        if(count)return ready;
+      }
       const issues=P.settingsIssues(data(),draft);
       if(book().plans.some(p=>p.id!==draft.id&&p.name===draft.name.trim()))issues.push('此方案名称已被使用');
+      const errors=step===1?$('#mp-draft-errors'):$('#mp-errors');
       if(step===2){
-        const all=$('#mp-all-sites');
-        all.checked=draft.sites.length===data().sites.length;
-        all.indeterminate=draft.sites.length>0&&!all.checked;
-        all.disabled=savingAssignment;
-        for(const box of document.querySelectorAll('[data-assign-site]')){
-          box.checked=draft.sites.includes(box.dataset.assignSite);box.disabled=savingAssignment;
-          box.closest('label').classList.toggle('selected',box.checked);
-        }
-        const status=$('#mp-coverage-status'),sync=$('#mp-sync-coverage');
-        status.textContent=coverageState==='loading'?'正在读取站点开通状态…':coverageState==='error'?'开通状态未能更新，请重试。':
-          ctx.canSyncCoverage?'开通状态已从接入配置同步':'使用本文件内置的开通配置';
-        if(sync)sync.disabled=coverageState==='loading';
         for(const id of draft.sites)issues.push(...P.siteIssues(data(),draft,id));
-        const changes=data().sites.flatMap(s=>{
-          const old=P.sitePlan(book(),s.id);
-          if(draft.sites.includes(s.id)&&old?.id!==draft.id)return [s.name+'：'+(old?.name||'未分配')+' → '+draft.name];
-          if(!draft.sites.includes(s.id)&&old?.id===draft.id)return [s.name+' 移出后暂无支付方案'];
-          return [];
-        });
-        const lost=P.liveEntries(book()).filter(e=>e.plan===draft.id?(!draft.sites.includes(e.site)||draft.methods[e.method].status==='off'):draft.sites.includes(e.site)).length;
-        if(lost)changes.push(lost+' 条原白名单记录将移除');
-        $('#mp-impact').innerHTML=`<div class="mp-impact"><strong>保存后生效范围</strong><p>${esc(draft.sites.map(siteName).join('、')||'暂不分配站点')}</p>${changes.map(s=>'<div>'+esc(s)+'</div>').join('')}</div>`;
-      }
-      if($('#mp-total')){
-        const total=draft.methods[selected].weights.reduce((sum,g)=>sum+g.percent,0);
-        $('#mp-total').textContent=Number.isFinite(total)?total+'%':'—';
-      }
-      const visible=issues.filter(i=>i!=='请填写方案名称'||draft.name.length);
-      $('#mp-errors').innerHTML=problems(visible);
-      const save=$('#mp-save')||$('#mp-next');
-      if(save)save.disabled=!!issues.length||step===2&&(savingAssignment||draft.sites.length>0&&coverageState!=='ready');
+        $('#mp-impact').innerHTML=impact();
+        if($('#mp-total')){
+          const total=draft.methods[selected].weights.reduce((sum,g)=>sum+g.percent,0);
+          $('#mp-total').textContent=Number.isFinite(total)?total+'%':'—';
+        }
+        $('#mp-save').disabled=!!issues.length||!count||!ready||savingAssignment;
+        $('#mp-back').disabled=savingAssignment;
+        $('#modalRoot .modal-body').inert=savingAssignment;
+      }else $('#mp-save-unassigned').disabled=!!issues.length;
+      errors.innerHTML=problems(issues.filter(message=>message!=='请填写方案名称'||draft.name.length));
       return !issues.length;
     }
+    function nextStep(){
+      if(step!==1||!draft.sites.length||coverageState!=='ready')return;
+      if(usingNewDefaults){
+        for(const m of P.methods){
+          const rule=draft.methods[m.id],available=P.sharedProviders(data(),m.id,draft.sites);
+          if(!available.length)rule.status='off';
+          else if(rule.status==='public'&&!available.includes(rule.provider))rule.provider='';
+        }
+        usingNewDefaults=false;
+      }
+      step=2;editor();
+    }
     async function syncAssignment(saveAfter=false){
-      const status=$('#mp-coverage-status');
-      if(!status||savingAssignment)return;
-      savingAssignment=saveAfter;
-      coverageState='loading';validateEditor();
-      const synced=await ctx.syncCoverage();
-      if(!status.isConnected)return;
-      coverageState=synced?'ready':'error';savingAssignment=false;
-      if(validateEditor()&&saveAfter&&synced)saveDraft();
+      if(savingAssignment||coverageState==='loading')return;
+      const active=draft;
+      savingAssignment=saveAfter;coverageState='loading';validateEditor();
+      let synced=false;
+      try{synced=await ctx.syncCoverage();}catch(_){synced=false;}
+      if(draft!==active||!$('#mp-steps'))return;
+      savingAssignment=false;coverageState=synced?'ready':'error';
+      if(step===2)editor();else validateEditor();
+      if(saveAfter&&synced&&step===2&&!$('#mp-save').disabled)saveDraft();
     }
     function saveDraft(){
       const result=P.savePlan(data(),book(),draft);
-      if(result.issues.length){$('#mp-errors').innerHTML=problems(result.issues);return;}
+      if(result.issues.length){(step===1?$('#mp-draft-errors'):$('#mp-errors')).innerHTML=problems(result.issues);return;}
       if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}
     }
     function showList(plan,method){
@@ -1927,17 +1981,18 @@
         case 'close':close();break;
         case 'detail':details(plan);break;
         case 'new':case 'edit':case 'copy':case 'assign':edit(plan,a,m);break;
-        case 'method':selected=m;editor();break;
-        case 'next':if(step===1&&validateEditor()){step=2;editor();syncAssignment();}break;
-        case 'back':savingAssignment=false;step=1;editor();break;
+        case 'method':if(step===2&&!savingAssignment){selected=m;editor();}break;
+        case 'next':nextStep();break;
+        case 'back':if(step===2&&!savingAssignment){step=1;editor();syncAssignment();}break;
         case 'add-weight':{
-          const r=draft.methods[selected],id=P.choices(data(),selected).find(p=>!r.weights.some(g=>g.provider===p));
+          const r=draft.methods[selected],id=P.sharedProviders(data(),selected,draft.sites).find(p=>!r.weights.some(g=>g.provider===p));
           if(id)r.weights.push({provider:id,percent:Math.max(0,Math.min(100,100-r.weights.reduce((sum,g)=>sum+(g.percent||0),0)))});
           editor();break;
         }
         case 'remove-weight':{const r=draft.methods[selected];if(r.weights.length>2)r.weights.splice(Number(b.dataset.index),1);editor();break;}
         case 'sync-coverage':syncAssignment();break;
-        case 'save':if(draft.sites.length)syncAssignment(true);else saveDraft();break;
+        case 'save':if(step===2&&draft.sites.length&&validateEditor())syncAssignment(true);break;
+        case 'save-unassigned':if(step===1&&!draft.sites.length&&validateEditor())saveDraft();break;
         case 'method-list':showList(plan,m);break;
         case 'add-entry':newEntry();break;
         case 'save-entry':saveEntry();break;
@@ -1976,10 +2031,10 @@
       if(el.dataset.assignSite){draft.sites=draft.sites.filter(id=>id!==el.dataset.assignSite);if(el.checked)draft.sites.push(el.dataset.assignSite);validateEditor();return;}
       const r=draft.methods[selected];
       if(el.id==='mp-status'){r.status=el.value;editor();}
-      if(el.id==='mp-provider'){r.provider=el.value;validateEditor();}
+      if(el.id==='mp-provider'){r.provider=el.value;editor();$('#mp-provider').focus();}
       if(el.id==='mp-split'){
         r.split=el.checked;
-        if(r.split&&r.weights.length<2){const other=P.choices(data(),selected).find(id=>id!==r.provider);r.weights=[{provider:r.provider,percent:90},{provider:other,percent:10}];}
+        if(r.split&&r.weights.length<2){const other=P.sharedProviders(data(),selected,draft.sites).find(id=>id!==r.provider);r.weights=[{provider:r.provider,percent:90},{provider:other,percent:10}];}
         editor();
       }
       if(el.dataset.weightProvider!==undefined){r.weights[Number(el.dataset.weightProvider)].provider=el.value;editor();}

@@ -28,7 +28,7 @@ test('多选站点按支付方式取共同开通的 PSP，保存时仍逐站检�
     assert.deepEqual(common,['waffo','latipay','antom']);
     assert.deepEqual(P.sharedProviders(d,'card',[...sites].reverse()),common);
     assert.deepEqual(P.sharedProviders(d,'paypal',sites),[]);
-    const plan=M.copy(P.sitePlan(d.paymentBook,'dv'));
+    const plan={...M.copy(P.sitePlan(d.paymentBook,'dv')),id:'new-group',name:'共同开通校验',sites};
     assert(P.savePlan(d,d.paymentBook,plan).issues.some(issue=>issue.includes('QuikDrama')&&issue.includes('Subotiz')));
     plan.methods.card.weights[1].provider='antom';
     assert.deepEqual(P.savePlan(d,d.paymentBook,plan).issues,[]);
@@ -36,22 +36,22 @@ test('多选站点按支付方式取共同开通的 PSP，保存时仍逐站检�
 });
 test('复制方案可以先保存草稿，分配前不改变本站收款',d=>{
   const p=P.blank('新草稿');p.id='draft';const {next}=P.savePlan(d,d.paymentBook,p);
-  assert.equal(P.sitePlan(next,'dv').id,'standard');assert.equal(next.plans.length,4);
+  assert.equal(P.sitePlan(next,'dv').id,'standard');assert.equal(next.plans.length,d.paymentBook.plans.length+1);
 });
 test('整套替换站点同时移除原站点测试授权',d=>{
   const p=P.blank('替换');p.id='replace';p.sites=['dv'];
   const {next}=P.savePlan(d,d.paymentBook,p);
-  assert.equal(P.sitePlan(next,'dv').id,'replace');assert.equal(P.sitePlan(next,'lumi').id,'standard');
+  assert.equal(P.sitePlan(next,'dv').id,'replace');assert.equal(P.sitePlan(next,'lumi').id,P.sitePlan(d.paymentBook,'lumi').id);
   assert(!next.entries.some(e=>e.site==='dv'));
 });
 test('四种方式整套分配给六站，主账户读取接入配置，旧浏览器授权不会覆盖新范围',d=>{
-  const p=M.copy(d.paymentBook.plans[0]);p.sites=d.sites.map(s=>s.id);
+  const p={...M.copy(d.paymentBook.plans[0]),id:'new-six',name:'六站新方案',sites:d.sites.map(s=>s.id)};
   p.methods.apple.provider='antom';p.methods.paypal.status='public';
   p.methods.card.weights=[{provider:'waffo',percent:60},{provider:'latipay',percent:15},{provider:'subotiz',percent:25}];
   const oldAccounts=JSON.stringify(d.accounts),result=P.savePlan(d,d.paymentBook,p);
   assert.deepEqual(result.issues,[]);d.paymentBook=result.next;
   for(const site of d.sites){
-    assert.equal(P.sitePlan(d.paymentBook,site.id).id,p.id);
+    assert.equal(P.sitePlan(d.paymentBook,site.id).name,p.name);assert.deepEqual(P.sitePlan(d.paymentBook,site.id).sites,[site.id]);
     for(const env of ['live','sandbox']){
       const link={...follow,site:site.id};
       assert.deepEqual(P.available(d,link,M.get(d.skus,'dv-500'),'',env).map(m=>m.id),['apple','google','card','paypal']);
@@ -245,7 +245,11 @@ test('禁用时移除对应授权，重新启用后需要重新添加 UID，历�
   assert.equal(order.source,'whitelist');assert.equal(order.accountId,'paypal-main');
 });
 test('旧方案的仅白名单转为禁用，只移除对应的正式授权，重复读取结果一致',d=>{
-  const saved=d.paymentBook,standard=saved.plans[0],other=saved.plans[1];
+  const saved={...M.copy(d.paymentBook),version:1};
+  saved.plans=saved.plans.filter(p=>['standard','wallet','cards'].includes(p.id));
+  const [standard,other,cards]=saved.plans;
+  standard.sites=['dv','lumi'];other.sites=['dramazas','dramuzi'];cards.sites=['mini','prutora'];
+  saved.plans.forEach(p=>delete p.published);
   standard.name='已有自定义名称';standard.methods.paypal.status='test';
   other.methods.paypal.status='public';
   const entry={...saved.entries[0],method:'paypal',provider:'paypal'};
@@ -255,7 +259,7 @@ test('旧方案的仅白名单转为禁用，只移除对应的正式授权，�
   assert.equal(restored.plans[0].methods.paypal.status,'off');
   assert.equal(restored.plans[0].name,'已有自定义名称');
   assert.equal(restored.plans[0].revision,standard.revision+1);
-  assert.deepEqual(restored.plans[1],other);
+  assert.deepEqual(P.sitePlan(restored,'dramazas'),{...other,sites:['dramazas'],published:true});
   assert.deepEqual(restored.entries.map(e=>e.id),['sample-live-card','other']);
   assert.equal(P.restoreBook(restored),restored);
   assert.equal(P.restoreBook({...saved,version:99}),null);
@@ -264,4 +268,46 @@ test('旧方案的仅白名单转为禁用，只移除对应的正式授权，�
   assert.equal(take(d,'card',{uid:testerUid}).source,'whitelist');
 });
 
+test('批量保存生成独立方案，整批校验同站重名；其他站允许同名',d=>{
+  const original=M.copy(d.paymentBook),incoming={...P.blank('银行卡候选'),id:'batch',sites:['dv','lumi'],published:false};
+  const saved=P.savePlan(d,d.paymentBook,incoming);assert.deepEqual(saved.issues,[]);
+  const rows=saved.next.plans.filter(p=>p.name===incoming.name);assert.equal(rows.length,2);assert.notEqual(rows[0].id,rows[1].id);
+  assert.deepEqual(saved.next.entries,original.entries);
+  const update=M.copy(rows[0]);update.methods.card.provider='latipay';
+  const changed=P.savePlan(d,saved.next,update).next;assert.equal(changed.plans.find(p=>p.id===rows[1].id).methods.card.provider,'waffo');
+  assert(!P.savePlan(d,changed,{...incoming,id:'duplicate',sites:['mini','dv']}).next);
+  assert(!P.savePlan(d,changed,{...rows[1],sites:['mini']}).next);
+  assert.deepEqual(d.paymentBook,original);
+});
+test('本站切换保留老方案，旧白名单失效；切回不恢复授权，原订单快照仍有效',d=>{
+  const order=take(d,'card',{uid:testerUid}),before=P.sitePlan(d.paymentBook,'lumi');
+  const sw=P.changePublication(d,d.paymentBook,'dv-cards','publish');assert.deepEqual(sw.issues,[]);
+  assert.equal(P.sitePlan(sw.next,'dv').id,'dv-cards');assert.deepEqual(P.sitePlan(sw.next,'lumi'),before);
+  assert.equal(sw.next.plans.find(p=>p.id==='standard').published,false);assert.deepEqual(sw.next.entries,[]);
+  assert(!P.changePublication(d,sw.next,'dv-cards','delete').next);
+  const back=P.changePublication(d,sw.next,'standard','publish').next;assert.equal(P.sitePlan(back,'dv').id,'standard');assert.deepEqual(back.entries,[]);
+  const off=P.changePublication(d,back,'standard','unpublish').next;d.paymentBook=off;
+  assert.equal(P.sitePlan(off,'dv'),undefined);assert.equal(take(d,'card'),null);assert.equal(order.account.code,'ANTOM-DEMO-001');
+  const gone=P.changePublication(d,off,'dv-cards','delete').next;
+  assert(gone.plans.find(p=>p.id==='dv-cards').deleted);assert(!P.changePublication(d,gone,'dv-cards','publish').next);
+  assert(P.validBook(gone));assert(P.savePlan(d,gone,{...P.blank('银行卡方案'),id:'replacement',sites:['dv']}).next);
+});
+test('旧共享方案拆为单站记录，保留用户授权、草稿及既有生效关系',d=>{
+  const legacy=structuredClone(d.paymentBook);legacy.version=1;
+  const std={...legacy.plans[0],sites:['dv','lumi']};delete std.published;
+  legacy.plans=[std,{...P.blank('原草稿'),id:'standard@lumi',sites:[],revision:2}];
+  legacy.entries.push({...legacy.entries[0],id:'lumi-test',site:'lumi'});
+  const upgraded=P.restoreBook(legacy);assert(P.validBook(upgraded));
+  assert.equal(upgraded.plans.length,3);const lumi=P.sitePlan(upgraded,'lumi');
+  assert.equal(upgraded.entries[1].plan,lumi.id);assert.notEqual(lumi.id,'standard@lumi');
+  assert.equal(P.sitePlan(upgraded,'dv').id,'standard');assert(!upgraded.plans.find(p=>p.id==='standard@lumi').published);
+  assert.equal(P.restoreBook(upgraded),upgraded);
+});
+test('启用时重验能力，拒绝不兼容方案并保持原上架方案',d=>{
+  const narrowed=M.copy(coverage);narrowed.environments.live.waffo.card=['lumi'];P.useSiteCoverage(narrowed);
+  try{assert(!P.changePublication(d,d.paymentBook,'dv-cards','publish').next);assert.equal(P.sitePlan(d.paymentBook,'dv').id,'standard');}
+  finally{P.useSiteCoverage(coverage);}
+  const plan=M.copy(d.paymentBook.plans[0]);plan.methods.card.weights=Array.from({length:6},(_,i)=>({provider:'waffo',percent:i?0:100}));
+  assert(P.settingsIssues(d,plan).some(e=>e.includes('最多可配置 5 家')));
+});
 console.log('通过 '+count+' 项支付方案检查');

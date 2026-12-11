@@ -584,6 +584,38 @@
   .mp-modal .modal-body{padding:14px}.mp-modal .modal-footer .actions{flex-wrap:wrap}
 }
 
+.mp-plan-filters{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 16px}
+.mp-plan-filters .field:first-child{flex:1 1 215px;max-width:360px}
+.mp-plan-filters .field:last-child{flex:0 1 145px}
+.mp-site-plans .data-table{min-width:890px}
+.mp-site-plans .mp-site-title,.mp-site-plans .mp-title-cell{min-width:102px}
+.mp-site-plans .mp-state-cell{white-space:nowrap}
+.mp-site-plans .mp-method-cell{min-width:75px}
+.mp-site-plans .mp-row-actions .actions{gap:9px}
+.mp-plan-identity{align-items:start;margin:12px 0}
+.mp-plan-identity .mp-name{margin:0}
+.mp-transition{display:grid;gap:14px}
+.mp-transition-scope{color:var(--text);font-size:15px}
+.mp-transition .mp-impact{margin-top:0}
+.mp-more-actions{margin-top:14px}
+.mp-drafts{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+.mp-drafts h3{font-size:14px}
+.mp-drafts>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+@media(max-width:760px){
+  .mp-site-plans .data-table,.mp-site-plans .data-table tbody{display:block;width:100%;min-width:0}
+  .mp-site-plans .data-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mp-site-plans .data-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .mp-site-plans .data-table td{padding:0;border:0;min-width:0}
+  .mp-site-plans .mp-site-title{grid-column:1;grid-row:1;overflow-wrap:anywhere}
+  .mp-site-plans .mp-title-cell{grid-column:1/-1;grid-row:2}
+  .mp-site-plans .mp-state-cell{grid-column:2;grid-row:1;text-align:right}
+  .mp-site-plans .mp-method-cell:before{content:attr(data-label);display:block;font-size:11px;color:#636b7e}
+  .mp-site-plans .mp-row-actions{grid-column:1/-1;padding-top:4px}
+  .mp-site-plans .mp-row-actions .actions{gap:16px}
+  .mp-site-plans td[colspan]{grid-column:1/-1}
+  .mp-plan-filters .field:last-child{flex:1 1 115px}
+}
+
 </style>
 </head>
 <body>
@@ -649,7 +681,8 @@
   const statuses={public:'启用',off:'禁用'};
   const environments={sandbox:'沙箱',live:'正式环境'};
   const copy=value=>JSON.parse(JSON.stringify(value));
-  const sitePlan=(book,site)=>book.plans.find(p=>p.sites.includes(site));
+  const maxSplitProviders=5;
+  const sitePlan=(book,site)=>book.plans.find(p=>p.published&&!p.deleted&&p.sites.includes(site));
   const liveEntries=book=>book.entries.filter(entry=>entry.env==='live');
   const methodOf=id=>methods.find(m=>m.id===id||m.cap===id||m.label===id);
   const initialCoverage=typeof module==='object'&&module.exports?require('./site-capabilities.js'):root.DramaVideoSiteCapabilities;
@@ -722,7 +755,23 @@
   }
   const rule=(provider,status='public')=>({status,provider,split:false,weights:[]});
   function blank(name=''){
-    return {id:'',name,sites:[],revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
+    return {id:'',name,sites:[],published:true,revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
+  }
+  // The first record keeps the source ID, including when assigning an old unassigned draft.
+  function siteCopies(plan,occupied){
+    const sites=plan.sites.length?plan.sites:[null];
+    return sites.map((site,index)=>{
+      const record=copy(plan);
+      if(index){
+        let id=plan.id+'@'+site;
+        while(occupied.has(id))id+='~';
+        record.id=id;
+      }
+      occupied.add(record.id);
+      record.sites=site?[site]:[];
+      record.published=Boolean(site&&plan.published);
+      return record;
+    });
   }
   function seed(){
     const standard=blank('标准收款方案');
@@ -734,7 +783,10 @@
     const cards=blank('银行卡方案');
     Object.assign(cards,{id:'cards',sites:['mini','prutora'],revision:1});
     cards.methods.apple.status=cards.methods.google.status='off';
-    return {version:1,revision:1,plans:[standard,wallet,cards],entries:[
+    const alternate=copy(cards);
+    Object.assign(alternate,{id:'dv-cards',sites:['dv'],published:false});
+    const ids=new Set([standard.id,wallet.id,cards.id,alternate.id]);
+    return {version:2,revision:1,plans:[standard,wallet,cards,alternate].flatMap(p=>siteCopies(p,ids)),entries:[
       {id:'sample-live-card',plan:'standard',site:'dv',env:'live',method:'card',uid:'QA-LIVE-1001',provider:'antom',until:''}
     ]};
   }
@@ -742,7 +794,7 @@
     const fresh=seed(),base=legacy.seed();
     const changed=['channels','accounts','rules','globalDefault'].some(key=>JSON.stringify(data[key])!==JSON.stringify(base[key]));
     if(!changed&&JSON.stringify(data.splitRules)===JSON.stringify(base.splitRules))return fresh;
-    const book={version:1,revision:1,plans:[],entries:[]};
+    const book={version:2,revision:1,plans:[],entries:[]};
     for(const site of data.sites){
       const plan=blank(site.name+' 收款方案'),old=legacy.effective(data,site.id);
       Object.assign(plan,{id:'import-'+site.id,sites:[site.id],revision:1});
@@ -777,6 +829,7 @@
       if(!supports(data,r.provider,m.id))issues.push(m.label+' 需要选择支持该方式的默认 PSP');
       if(!r.split||r.status!=='public')continue;
       if(r.weights.length<2)issues.push(m.label+' 分流至少需要两家 PSP');
+      if(r.weights.length>maxSplitProviders)issues.push(m.label+' 分流最多可配置 '+maxSplitProviders+' 家 PSP');
       if(new Set(r.weights.map(g=>g.provider)).size!==r.weights.length)issues.push(m.label+' 的分流 PSP 重复');
       if(r.weights.some(g=>!supports(data,g.provider,m.id)))issues.push(m.label+' 包含不支持该方式的 PSP');
       if(r.weights.some(g=>!Number.isInteger(g.percent)||g.percent<0||g.percent>100))issues.push(m.label+' 的比例须为 0 至 100 的整数');
@@ -797,24 +850,65 @@
     }
     return issues;
   }
-  function retained(book,entry){
-    const p=sitePlan(book,entry.site);
-    return p?.id===entry.plan&&p.methods[entry.method]?.status==='public';
+  function planIssues(data,book,p){
+    const current=book.plans.find(other=>other.id===p.id);
+    const issues=[...settingsIssues(data,p),...p.sites.flatMap(id=>siteIssues(data,p,id))];
+    if(!p.id||current?.deleted)issues.push('方案已删除或无效，请刷新后重试');
+    if(current?.sites.length&&(p.sites.length!==1||p.sites[0]!==current.sites[0]))issues.push('编辑仅限本站；请通过复制为其他站点创建方案');
+    for(const site of p.sites.length?p.sites:[null]){
+      const duplicate=book.plans.some(other=>!other.deleted&&other.id!==p.id&&other.name===p.name.trim()&&(other.sites[0]||null)===site);
+      if(duplicate)issues.push((data.sites.find(s=>s.id===site)?.name||'待分配草稿')+' 已有同名方案');
+    }
+    return issues;
+  }
+  function planImpact(book,draft){
+    const changes=[],removed=[];
+    for(const site of draft.sites){
+      const active=sitePlan(book,site);
+      const next=draft.published?draft:active?.id===draft.id?null:active;
+      if(active?.id!==next?.id)changes.push({site,previous:active?.name||'',next:next?(next.name.trim()||'新方案'):''});
+      if(active){
+        removed.push(...liveEntries(book).filter(e=>e.site===site&&e.plan===active.id&&
+          (active.id!==next?.id||next.methods[e.method]?.status!=='public')));
+      }
+    }
+    return {changes,removed};
   }
   function savePlan(data,book,draft){
     const p=copy(draft);p.name=p.name.trim();p.sites=[...new Set(p.sites)];
-    const issues=[...settingsIssues(data,p),...p.sites.flatMap(id=>siteIssues(data,p,id))];
-    if(book.plans.some(other=>other.id!==p.id&&other.name===p.name))issues.push('此方案名称已被使用');
+    const issues=planIssues(data,book,p);
     if(issues.length)return {issues};
     const next=copy(book);
-    const old=next.plans.find(other=>other.id===p.id);
-    p.revision=(old?.revision||0)+1;
-    for(const other of next.plans){
-      if(other.id===p.id||!other.sites.some(id=>p.sites.includes(id)))continue;
-      other.sites=other.sites.filter(id=>!p.sites.includes(id));other.revision++;
+    const records=siteCopies(p,new Set(next.plans.map(other=>other.id)));
+    for(const record of records){
+      const pos=next.plans.findIndex(other=>other.id===record.id);
+      record.revision=pos<0?1:next.plans[pos].revision+1;
+      if(record.published){
+        const previous=sitePlan(next,record.sites[0]);
+        if(previous&&previous.id!==record.id){previous.published=false;previous.revision++;}
+      }
+      if(pos<0)next.plans.push(record);else next.plans[pos]=record;
     }
-    if(old)next.plans[next.plans.indexOf(old)]=p;else next.plans.push(p);
-    next.entries=next.entries.filter(entry=>entry.env!=='live'||retained(next,entry));next.revision++;
+    const removed=new Set(planImpact(book,p).removed);
+    next.entries=book.entries.filter(e=>!removed.has(e)).map(copy);
+    next.revision++;
+    return {next,issues:[]};
+  }
+  function changePublication(data,book,id,action){
+    const plan=book.plans.find(p=>p.id===id&&!p.deleted);
+    if(!plan)return {issues:['方案已删除，请刷新后重试']};
+    if(action==='publish'){
+      if(!plan.sites.length||plan.published)return {issues:['请选择本站已下架的方案']};
+      return savePlan(data,book,{...plan,published:true});
+    }
+    if(action!=='unpublish'&&action!=='delete')return {issues:['无效的方案操作']};
+    if(action==='delete'&&plan.published)return {issues:['请先下架方案，再删除']};
+    if(action==='unpublish'&&!plan.published)return {issues:['该方案已下架']};
+    const next=copy(book),target=next.plans.find(p=>p.id===id);
+    target.published=false;target.revision++;
+    if(action==='delete')target.deleted=true;
+    next.entries=next.entries.filter(e=>e.env!=='live'||e.plan!==id);
+    next.revision++;
     return {next,issues:[]};
   }
   function addEntries(data,book,values,uids,today,makeId){
@@ -881,13 +975,17 @@
   function publicProviders(data,site,skus){
     return Object.keys(providers).filter(id=>skus.length&&skus.every(sku=>available(data,{site,mode:'specific',channelId:id,providerOnly:true},sku).length));
   }
-  function validBook(value){
-    if(value?.version!==1||!Number.isInteger(value.revision)||!Array.isArray(value.plans)||!Array.isArray(value.entries))return false;
+  function validStructure(value,version){
+    if(value?.version!==version||!Number.isInteger(value.revision)||!Array.isArray(value.plans)||!Array.isArray(value.entries))return false;
     const ids=new Set(),sites=new Set();
     for(const p of value.plans){
       if(!p||typeof p.id!=='string'||ids.has(p.id)||typeof p.name!=='string'||!Array.isArray(p.sites)||!Number.isInteger(p.revision))return false;
       ids.add(p.id);
-      for(const id of p.sites){if(typeof id!=='string'||sites.has(id))return false;sites.add(id);}
+      if(version===2&&(p.sites.length>1||typeof p.published!=='boolean'||p.published&&(p.deleted||!p.sites.length)))return false;
+      for(const id of p.sites){
+        if(typeof id!=='string'||!id)return false;
+        if(version===1||p.published){if(sites.has(id))return false;sites.add(id);}
+      }
       for(const m of methods){
         const r=p.methods?.[m.id];
         if(!r||!Object.hasOwn(statuses,r.status)||typeof r.provider!=='string'||typeof r.split!=='boolean'||!Array.isArray(r.weights)||r.weights.some(g=>!g||typeof g.provider!=='string'||!Number.isInteger(g.percent)))return false;
@@ -895,6 +993,7 @@
     }
     return value.entries.every(e=>e&&typeof e.id==='string'&&typeof e.uid==='string'&&typeof e.until==='string'&&ids.has(e.plan)&&methodOf(e.method)&&Object.hasOwn(environments,e.env)&&Object.hasOwn(providers,e.provider));
   }
+  const validBook=value=>validStructure(value,2);
   function restoreBook(stored){
     if(validBook(stored))return stored;
     if(stored?.version!==1||!Array.isArray(stored.plans)||!Array.isArray(stored.entries))return null;
@@ -906,11 +1005,21 @@
       plan.revision++;
       next.entries=next.entries.filter(e=>e?.env!=='live'||e.plan!==plan.id||!retired.some(m=>m.id===e.method));
     }
-    if(!validBook(next))return null;
-    next.revision++;
+    if(!validStructure(next,1))return null;
+    const occupied=new Set(next.plans.map(p=>p.id));
+    const original=next.plans;next.plans=[];
+    for(const plan of original){
+      const records=siteCopies({...plan,published:true},occupied);
+      next.plans.push(...records);
+      for(const entry of next.entries.filter(e=>e.plan===plan.id)){
+        const record=records.find(p=>p.sites.includes(entry.site));
+        if(record)entry.plan=record.id;
+      }
+    }
+    next.version=2;next.revision++;
     return next;
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,sharedProviders,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,sharedProviders,supports,account,blank,seed,migrate,settingsIssues,siteIssues,planIssues,planImpact,savePlan,changePublication,maxSplitProviders,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);
 
@@ -1647,7 +1756,7 @@
     const data=()=>ctx.data(),book=()=>data().paymentBook,scope=()=>ctx.scope();
     const today=()=>ctx.now().slice(0,10);
     const siteName=id=>data().sites.find(s=>s.id===id)?.name||id;
-    const planById=id=>book().plans.find(p=>p.id===id);
+    const planById=id=>book().plans.find(p=>p.id===id&&!p.deleted);
     const makeId=()=>crypto.randomUUID();
     const provider=id=>P.providers[id]||'待配置';
     const button=(text,action,attrs='',kind='btn-link')=>`<button type="button" class="${kind}" data-plan-action="${action}" ${attrs}>${text}</button>`;
@@ -1657,7 +1766,8 @@
     const tabNames={plans:'支付方案',list:'测试白名单'};
     let tab='plans',methodFilter='all',relatedSites=[],draft=null,entryDraft=null,step=1,selected='card',revision=0;
     let coverageState='ready',savingAssignment=false,usingNewDefaults=false;
-    function init(){tab='plans';methodFilter='all';relatedSites=[];draft=entryDraft=null;}
+    let planSearch='',publicationFilter='all',pendingChange=null;
+    function init(){planSearch='';publicationFilter='all';pendingChange=null;tab='plans';methodFilter='all';relatedSites=[];draft=entryDraft=null;}
     function changeTab(next){tab=next;relatedSites=[];methodFilter='all';refresh();}
     function clearRelatedSites(){
       const active=relatedSites.length>0;
@@ -1682,15 +1792,48 @@
       const detail=r.status==='off'?'':m.id==='paypal'?P.statuses.public:r.split?r.weights.map(g=>provider(g.provider)+' '+g.percent+'%').join(' / '):'默认收款';
       return button(esc(text),'edit',pid(p.id)+' '+mid(m.id)+' aria-label="'+esc('配置 '+m.label+' · '+text)+'"','mp-cell')+(detail?`<div class="subtext">${detail}</div>`:'');
     }
+    function siteForPlan(p){return data().sites.find(s=>s.id===p.sites[0]);}
+    function publicationLabel(p){return p.published?tag('已上架','success'):tag('已下架','info');}
+    function matchingPlans(){
+      const query=planSearch.trim().toLowerCase();
+      return book().plans.filter(p=>{
+        if(p.deleted||scope()!=='all'&&!p.sites.includes(scope()))return false;
+        if(publicationFilter!=='all'&&(!p.sites.length||(publicationFilter==='on')!==p.published))return false;
+        const s=siteForPlan(p);
+        return !query||[p.name,s?.name,s?.domain,s?.id].some(v=>v?.toLowerCase().includes(query));
+      });
+    }
+    function planRows(){
+      const found=matchingPlans(),rows=[];
+      for(const site of data().sites){
+        const records=found.filter(p=>p.sites[0]===site.id).sort((a,b)=>Number(b.published)-Number(a.published));
+        for(const p of records){
+          const alternate=p.published&&book().plans.some(other=>!other.deleted&&!other.published&&other.sites[0]===site.id);
+          rows.push(`<tr data-site="${esc(site.id)}" data-record="${esc(p.id)}">
+            <td class="mp-site-title"><strong>${esc(site.name)}</strong><div class="subtext">${esc(site.domain)}</div></td>
+            <td class="mp-title-cell">${button(esc(p.name),'detail',pid(p.id),'mp-plan-name')}</td><td class="mp-state-cell">${publicationLabel(p)}</td>
+            ${P.methods.map(m=>'<td class="mp-method-cell" data-label="'+m.label+'">'+planCell(p,m)+'</td>').join('')}
+            <td class="mp-row-actions"><div class="actions">${button('编辑','edit',pid(p.id))}
+              ${p.published?(alternate?button('切换方案','switch',pid(p.id)):''):button('上架','publish',pid(p.id))}
+              ${button('更多','more',pid(p.id)+' aria-label="更多方案操作"')}</div></td></tr>`);
+        }
+      }
+      const unassigned=found.filter(p=>!p.sites.length);
+      const drafts=unassigned.length?`<div class="mp-drafts"><h3>待分配草稿</h3>${unassigned.map(p=>`<div><strong>${esc(p.name)}</strong>
+        <span class="actions">${button('选择站点','assign',pid(p.id))}${button('删除','delete',pid(p.id))}</span></div>`).join('')}</div>`:'';
+      return {count:rows.length,body:table(['站点','方案名称','上架状态',...P.methods.map(m=>m.label),'操作'],rows)+drafts};
+    }
+    function updateResults(){
+      const result=planRows();
+      $('#mp-plan-results').innerHTML=result.body;
+      $('#mp-plan-count').textContent='共 '+result.count+' 条';
+    }
     function plansPage(){
-      const plans=book().plans.filter(p=>scope()==='all'||p.sites.includes(scope()));
-      const rows=plans.map(p=>`<tr>
-        <td>${button(esc(p.name),'detail',pid(p.id),'mp-plan-name')}<div class="subtext">${p.sites.length?'已分配 '+p.sites.length+' 个站点':'待分配'}</div></td>
-        <td class="mp-site-list">${esc(p.sites.map(siteName).join('、')||'—')}</td>
-        ${P.methods.map(m=>'<td>'+planCell(p,m)+'</td>').join('')}
-        <td><div class="actions">${button('编辑','edit',pid(p.id))}${button('复制','copy',pid(p.id))}${button('分配站点','assign',pid(p.id))}</div></td></tr>`);
-      return `<section class="panel mp-panel"><div class="panel-head"><h2>支付方案</h2><span class="subtext">共 ${plans.length} 套</span></div>
-        ${table(['方案名称','适用站点',...P.methods.map(m=>m.label),'操作'],rows)}</section>`;
+      const result=planRows();
+      return `<section class="panel mp-panel mp-site-plans"><div class="panel-head"><h2>支付方案</h2><span id="mp-plan-count" class="subtext" aria-live="polite">共 ${result.count} 条</span></div>
+        <div class="filter-bar mp-plan-filters"><div class="field"><label for="mp-plan-search">搜索</label><input type="search" id="mp-plan-search" placeholder="方案名称、站点或域名" value="${esc(planSearch)}"></div>
+          <div class="field"><label for="mp-list-state">上架状态</label><select id="mp-list-state">${opt('all','全部状态',publicationFilter)+opt('on','已上架',publicationFilter)+opt('off','已下架',publicationFilter)}</select></div></div>
+        <div id="mp-plan-results">${result.body}</div></section>`;
     }
     function listFilters(){
       return `<div class="filter-bar mp-filters">
@@ -1716,20 +1859,74 @@
     }
     function details(id){
       const p=planById(id);if(!p)return;
-      modal(p.name,`<p class="mp-detail-sites">适用站点　${esc(p.sites.map(siteName).join('、')||'待分配')}</p>${table(['支付方式','默认收款通道','状态','流量占比','操作'],P.methods.map(m=>{
+      modal(p.name,`<p class="mp-detail-sites">适用站点　${esc(p.sites.map(siteName).join('、')||'待分配')}　${p.sites.length?publicationLabel(p):''}</p>${table(['支付方式','默认收款通道','状态','流量占比','操作'],P.methods.map(m=>{
         const r=p.methods[m.id],share=r.status==='public'&&r.split?r.weights.map(g=>provider(g.provider)+' '+g.percent+'%').join(' / '):'—';
-        const listAttrs=pid(id)+' '+mid(m.id)+(p.sites.length?'':' disabled title="请先为方案分配站点"');
+        const listAttrs=pid(id)+' '+mid(m.id)+(p.published?'':' disabled title="上架后可管理本站测试白名单"');
         return `<tr><td><strong>${m.label}</strong></td><td>${m.id==='paypal'?'PayPal 专用通道':esc(provider(r.provider))}</td><td>${status(r.status)}</td><td>${esc(share)}</td><td><div class="actions">${button('配置','edit',pid(id)+' '+mid(m.id))}${button('白名单','method-list',listAttrs)}</div></td></tr>`;
       }))}`,button('关闭','close','','btn'),true);
       $('#modalRoot .modal').classList.add('mp-modal');
+    }
+    function moreActions(id){
+      const p=planById(id);if(!p)return;
+      const last=p.published?button('下架方案','unpublish',pid(id),'btn'):button('删除方案','delete',pid(id),'btn');
+      modal('方案操作',`<p class="mp-detail-sites">${esc(siteName(p.sites[0]))} · ${esc(p.name)}</p>
+        <div class="actions mp-more-actions">${button('复制方案','copy',pid(id),'btn')}${last}</div>`,button('关闭','close','','btn'));
+    }
+    function openTransition(id,action){
+      const p=planById(id);if(!p)return;
+      const options=action==='switch'?book().plans.filter(q=>q.sites[0]===p.sites[0]&&!q.published&&!q.deleted):[];
+      if(action==='switch'&&!options.length){toast('本站还没有可切换的已下架方案。',true);return;}
+      pendingChange={source:id,action,options,target:options[0]?.id||id,expected:book().revision};
+      drawTransition();
+    }
+    function drawTransition(){
+      const {source,action,options,target}=pendingChange,p=planById(source),to=planById(target);
+      if(!p||!to){close();refresh();return;}
+      const site=siteName(p.sites[0])||'待分配草稿',active=P.sitePlan(book(),p.sites[0]);
+      const verb={switch:'切换',publish:'上架',unpublish:'下架',delete:'删除'}[action];
+      let content=`<div class="mp-transition-scope"><strong>${esc(site)}</strong></div>`;
+      if(action==='delete')content+='<p>确认从方案列表移除「'+esc(p.name)+'」？历史订单仍可按原记录查询。</p>';
+      else{
+        content+=`<div class="field"><span class="field-label">当前上架方案</span><strong>${esc(active?.name||'暂无上架方案')}</strong></div>`;
+        if(action==='switch')content+=`<div class="field"><label for="mp-switch-target">切换到</label><select id="mp-switch-target">${options.map(q=>opt(q.id,q.name,target)).join('')}</select></div>`;
+        else if(action==='publish')content+='<div class="field"><span class="field-label">准备上架</span><strong>'+esc(to.name)+'</strong></div>';
+        const effect=P.planImpact(book(),{...to,published:action!=='unpublish'});
+        const message=action==='unpublish'?'下架后，本站的新订单将没有可用的支付方案。':
+          active?'确认后原方案同时下架，本站新订单使用选定方案。':'确认后本站新订单使用选定方案。';
+        content+=`<div class="mp-impact"><p>${message}</p>${effect.removed.length?'<p>将移除 '+effect.removed.length+' 条原方案测试白名单记录。</p>':''}</div>`;
+      }
+      modal(verb+'支付方案','<div class="mp-transition">'+content+'</div><div id="mp-transition-errors" aria-live="polite"></div>',
+        button('取消','close','','btn')+button('确认'+verb,'confirm-transition','id="mp-confirm-transition"','btn btn-primary'));
+    }
+    async function applyTransition(){
+      const change=pendingChange,submit=$('#mp-confirm-transition');
+      if(!change||!submit||submit.disabled)return;
+      const action=change.action==='switch'?'publish':change.action;
+      const target=change.target;submit.disabled=true;
+      const select=$('#mp-switch-target');if(select)select.disabled=true;
+      let result;
+      if(action==='publish'){
+        let ok=false;try{ok=await ctx.syncCoverage();}catch(_){/* Show a retryable error below. */}
+        if(!submit.isConnected)return;
+        if(!ok)result={issues:['未能同步开通状态，请重试。']};
+      }
+      result??=P.changePublication(data(),book(),target,action);
+      if(result.issues.length){
+        $('#mp-transition-errors').innerHTML=problems(result.issues);submit.disabled=false;if(select)select.disabled=false;return;
+      }
+      if(await commit(result.next,change.expected)){
+        pendingChange=null;close();refresh();toast({publish:'本站收款方案已上架。',unpublish:'本站收款方案已下架。',delete:'方案已删除。'}[action]);
+      }
     }
     function edit(id,mode,method){
       const source=planById(id);
       draft=source?structuredClone(source):P.blank();
       if(!source||mode==='copy'){
         draft.id='plan-'+makeId();draft.revision=0;draft.sites=scope()!=='all'&&!source?[scope()]:[];
+        draft.published=true;
         if(source)draft.name=source.name+' 副本';
       }
+      if(mode==='assign'&&!source?.sites.length)draft.published=true;
       revision=book().revision;selected=method||'card';step=1;usingNewDefaults=!source;
       coverageState='ready';savingAssignment=false;
       editor();
@@ -1743,7 +1940,7 @@
     }
     function weighted(r,available){
       const assigned=r.weights.map(g=>g.provider);
-      return `<div class="mp-weight-box"><div class="mp-weight-title"><strong>流量占比</strong>${button('添加 PSP','add-weight',available.every(id=>assigned.includes(id))?'disabled':'')}</div>
+      return `<div class="mp-weight-box"><div class="mp-weight-title"><strong>流量占比 <small class="subtext">最多 ${P.maxSplitProviders} 家 PSP</small></strong>${button('添加 PSP','add-weight',(assigned.length>=P.maxSplitProviders||available.every(id=>assigned.includes(id)))?'disabled':'')}</div>
         ${r.weights.map((g,i)=>`<div class="mp-weight-row"><select data-weight-provider="${i}" aria-label="第 ${i+1} 家分流 PSP">${providerOptions(available,g.provider,assigned.filter((_,index)=>index!==i))}</select>
           <div class="mp-percent"><input data-weight-rate="${i}" aria-label="${esc(provider(g.provider))} 流量占比" type="number" min="0" max="100" step="1" value="${Number.isFinite(g.percent)?g.percent:''}"><span>%</span></div>
           ${button('移除','remove-weight','data-index="'+i+'" '+(r.weights.length<=2?'disabled':''))}</div>`).join('')}
@@ -1769,18 +1966,20 @@
       return `<div class="field mp-name"><label class="required" for="mp-name">方案名称</label><input id="mp-name" maxlength="55" placeholder="输入方案名称" value="${esc(draft.name)}"></div>`;
     }
     function siteFields(){
+      const fixed=planById(draft.id)?.sites[0];
       return `<div class="mp-assignment"><div class="mp-assignment-head"><h3>适用站点 <span class="subtext" id="mp-site-count"></span></h3>
-        <label class="mp-check"><input type="checkbox" id="mp-all-sites">全选站点</label></div>
-        ${coverageLine()}<div class="mp-site-options">${data().sites.map(s=>{
+        ${fixed?'':'<label class="mp-check"><input type="checkbox" id="mp-all-sites">全选站点</label>'}</div>
+        ${coverageLine()}<div class="mp-site-options">${data().sites.filter(s=>!fixed||s.id===fixed).map(s=>{
           const old=P.sitePlan(book(),s.id);
-          return `<label class="mp-site-choice"><input type="checkbox" data-assign-site="${esc(s.id)}">
-            <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?.name||'尚未分配方案')}</small></span></label>`;
+          return `<label class="mp-site-choice"><input type="checkbox" data-assign-site="${esc(s.id)}" ${fixed?'disabled':''}>
+            <span><strong>${esc(s.name)}</strong><small>${esc(s.domain)}</small><small>${esc(old?('已上架 · '+old.name):'暂无上架方案')}</small></span></label>`;
         }).join('')}</div><div id="mp-impact"></div>
         <details id="mp-unassigned" class="mp-unassigned"><summary>暂存为待分配方案</summary>${nameField()}
           <div id="mp-draft-errors" aria-live="polite"></div>${button('保存为待分配','save-unassigned','id="mp-save-unassigned"','btn')}</details></div>`;
     }
     function paymentFields(){
-      return `<div class="mp-selected-sites"><strong>适用站点（${draft.sites.length}）</strong><span>${esc(draft.sites.map(siteName).join('、'))}</span></div>${coverageLine()}${nameField()}
+      return `<div class="mp-selected-sites"><strong>适用站点（${draft.sites.length}）</strong><span>${esc(draft.sites.map(siteName).join('、'))}</span></div>${coverageLine()}<div class="form-grid mp-plan-identity">${nameField()}
+        <div class="field"><label for="mp-publication">保存后的状态</label><select id="mp-publication">${opt('on','上架',draft.published?'on':'off')+opt('off','下架',draft.published?'on':'off')}</select></div></div>
         <div class="mp-method-editor"><div class="mp-method-nav">${P.methods.map(m=>`<button type="button" data-plan-action="method" data-method="${m.id}" class="${m.id===selected?'current':''}"><strong>${m.label}</strong><small>${P.statuses[draft.methods[m.id].status]}</small></button>`).join('')}</div>
         <div class="mp-method-main">${methodFields()}</div></div><div id="mp-impact"></div><div id="mp-errors" aria-live="polite"></div>`;
     }
@@ -1792,16 +1991,17 @@
         `<div class="actions">${button('取消','close','','btn')}${sitesFirst?button('下一步 · 配置支付方式','next','id="mp-next"','btn btn-primary'):button('上一步','back','id="mp-back"','btn')+button('保存支付方案','save','id="mp-save"','btn btn-primary')}</div>`,true);
       $('#modalRoot .modal').classList.add('mp-modal');validateEditor();
     }
+    function impactLines(draft){
+      const effect=P.planImpact(book(),draft);
+      const lines=effect.changes.map(c=>siteName(c.site)+'：'+(c.previous||'暂无上架方案')+' → '+(c.next||'暂无上架方案'));
+      if(effect.removed.length)lines.push('将移除 '+effect.removed.length+' 条原方案测试白名单记录');
+      return lines;
+    }
     function impact(){
-      const changes=data().sites.flatMap(s=>{
-        const old=P.sitePlan(book(),s.id);
-        if(draft.sites.includes(s.id)&&old?.id!==draft.id)return [s.name+'：'+(old?.name||'未分配')+' → '+(draft.name.trim()||'新方案')];
-        if(!draft.sites.includes(s.id)&&old?.id===draft.id)return [s.name+' 移出后暂无支付方案'];
-        return [];
-      });
-      const lost=P.liveEntries(book()).filter(e=>e.plan===draft.id?(!draft.sites.includes(e.site)||draft.methods[e.method].status==='off'):draft.sites.includes(e.site)).length;
-      if(lost)changes.push(lost+' 条原白名单记录将移除');
-      return changes.length?`<div class="mp-impact"><strong>保存后的变更</strong>${changes.map(s=>'<div>'+esc(s)+'</div>').join('')}</div>`:'';
+      const lines=impactLines(draft);
+      if(draft.sites.length>1)lines.unshift('分别保存 '+draft.sites.length+' 条站点方案，各站可独立编辑与切换。');
+      if(!draft.published&&draft.sites.length&&!draft.sites.some(id=>P.sitePlan(book(),id)?.id===draft.id))lines.push('方案保存为已下架，收款继续按各站当前上架方案处理。');
+      return lines.length?`<div class="mp-impact"><strong>保存后的变更</strong>${lines.map(v=>'<div>'+esc(v)+'</div>').join('')}</div>`:'';
     }
     function validateEditor(){
       const count=draft.sites.length,ready=coverageState==='ready';
@@ -1809,7 +2009,7 @@
         ctx.canSyncCoverage?'开通状态已从接入配置同步':'使用本文件内置的开通配置';
       if($('#mp-sync-coverage'))$('#mp-sync-coverage').disabled=coverageState==='loading';
       if(step===1){
-        const all=$('#mp-all-sites');all.checked=count===data().sites.length;all.indeterminate=count>0&&!all.checked;
+        const all=$('#mp-all-sites');if(all){all.checked=count===data().sites.length;all.indeterminate=count>0&&!all.checked;}
         $('#mp-site-count').textContent='已选 '+count+' 个';
         for(const box of document.querySelectorAll('[data-assign-site]')){
           box.checked=draft.sites.includes(box.dataset.assignSite);box.closest('label').classList.toggle('selected',box.checked);
@@ -1820,11 +2020,9 @@
         $('#mp-impact').innerHTML=count?'':impact();
         if(count)return ready;
       }
-      const issues=P.settingsIssues(data(),draft);
-      if(book().plans.some(p=>p.id!==draft.id&&p.name===draft.name.trim()))issues.push('此方案名称已被使用');
+      const issues=P.planIssues(data(),book(),draft);
       const errors=step===1?$('#mp-draft-errors'):$('#mp-errors');
       if(step===2){
-        for(const id of draft.sites)issues.push(...P.siteIssues(data(),draft,id));
         $('#mp-impact').innerHTML=impact();
         if($('#mp-total')){
           const total=draft.methods[selected].weights.reduce((sum,g)=>sum+g.percent,0);
@@ -1860,14 +2058,14 @@
       if(step===2)editor();else validateEditor();
       if(saveAfter&&synced&&step===2&&!$('#mp-save').disabled)saveDraft();
     }
-    function saveDraft(){
+    async function saveDraft(){
       const result=P.savePlan(data(),book(),draft);
       if(result.issues.length){(step===1?$('#mp-draft-errors'):$('#mp-errors')).innerHTML=problems(result.issues);return;}
-      if(commit(result.next,revision)){close();refresh();toast('支付方案已保存。');}
+      if(await commit(result.next,revision)){close();refresh();toast(draft.sites.length>1?'已保存 '+draft.sites.length+' 条站点方案。':'支付方案已保存。');}
     }
     function showList(plan,method){
       const sites=planById(plan)?.sites;
-      if(!sites?.length)return;
+      if(!sites?.length||!planById(plan)?.published)return;
       close();tab='list';methodFilter=method;
       relatedSites=[];
       if(scope()==='all'&&sites.length===1){ctx.selectSite(sites[0]);return;}
@@ -1875,7 +2073,7 @@
       refresh();
     }
     function newEntry(){
-      if(!entrySites().length){toast('请先为站点分配支付方案。',true);return;}
+      if(!entrySites().length){toast('请先为站点上架支付方案。',true);return;}
       const site=scope()==='all'?'':scope();
       const method=methodFilter==='all'?'':methodFilter;
       entryDraft={site,method,provider:'',resolvedProvider:'',limited:false,until:'',uids:''};
@@ -1883,7 +2081,7 @@
     }
     function entryEditor(){
       const f=entryDraft,p=P.sitePlan(book(),f.site);
-      if(f.site&&!p){close();toast('请先为站点分配支付方案。',true);return;}
+      if(f.site&&!p){close();toast('请先为站点上架支付方案。',true);return;}
       const expanded=$('#mp-entry-scope')?.open;
       const previouslyResolved=Boolean(f.resolvedProvider);
       const chooseMethod=methodFilter==='all';
@@ -1962,7 +2160,7 @@
       $('#mp-save-entry').disabled=!ready;
       return ready;
     }
-    function saveEntry(){
+    async function saveEntry(){
       if(!updateEntryState())return;
       const {uids,resolvedProvider,limited,...values}=entryDraft;
       values.until=limited?values.until:'';
@@ -1972,21 +2170,24 @@
       }
       const result=P.addEntries(data(),book(),values,uids.split(/[\n,，]+/),today(),makeId);
       if(result.issues.length){$('#mp-entry-errors').innerHTML=problems(result.issues);return;}
-      if(commit(result.next,revision)){tab='list';close();refresh();toast('测试用户已添加。');}
+      if(await commit(result.next,revision)){tab='list';close();refresh();toast('测试用户已添加。');}
     }
-    function action(b){
+    async function action(b){
       const a=b.dataset.planAction,id=b.dataset.id,plan=b.dataset.plan,m=b.dataset.method;
       switch(a){
         case 'tab':changeTab(b.dataset.tab);break;
         case 'close':close();break;
         case 'detail':details(plan);break;
+        case 'more':moreActions(plan);break;
+        case 'switch':case 'publish':case 'unpublish':case 'delete':openTransition(plan,a);break;
+        case 'confirm-transition':await applyTransition();break;
         case 'new':case 'edit':case 'copy':case 'assign':edit(plan,a,m);break;
         case 'method':if(step===2&&!savingAssignment){selected=m;editor();}break;
         case 'next':nextStep();break;
         case 'back':if(step===2&&!savingAssignment){step=1;editor();syncAssignment();}break;
         case 'add-weight':{
           const r=draft.methods[selected],id=P.sharedProviders(data(),selected,draft.sites).find(p=>!r.weights.some(g=>g.provider===p));
-          if(id)r.weights.push({provider:id,percent:Math.max(0,Math.min(100,100-r.weights.reduce((sum,g)=>sum+(g.percent||0),0)))});
+          if(id&&r.weights.length<P.maxSplitProviders)r.weights.push({provider:id,percent:Math.max(0,Math.min(100,100-r.weights.reduce((sum,g)=>sum+(g.percent||0),0)))});
           editor();break;
         }
         case 'remove-weight':{const r=draft.methods[selected];if(r.weights.length>2)r.weights.splice(Number(b.dataset.index),1);editor();break;}
@@ -2002,7 +2203,7 @@
         }
         case 'confirm-remove':{
           const next={...book(),entries:book().entries.filter(e=>e.id!==id||e.env!=='live'),revision:book().revision+1};
-          if(commit(next,revision)){close();refresh();toast('测试用户已移除。');}break;
+          if(await commit(next,revision)){close();refresh();toast('测试用户已移除。');}break;
         }
         case 'refund':{
           const o=data().orders.find(v=>v.id===id);if(!o||!o.testOrder||o.refunded)return;
@@ -2012,6 +2213,8 @@
       }
     }
     function change(el){
+      if(el.id==='mp-list-state'){publicationFilter=el.value;updateResults();return;}
+      if(el.id==='mp-switch-target'&&pendingChange){pendingChange.target=el.value;drawTransition();return;}
       if(el.id==='mp-method-filter'){methodFilter=el.value;refresh();return;}
       if(el.name==='mp-validity'&&entryDraft){
         entryDraft.limited=el.value==='limited';
@@ -2030,6 +2233,7 @@
       if(el.id==='mp-all-sites'){draft.sites=el.checked?data().sites.map(s=>s.id):[];validateEditor();return;}
       if(el.dataset.assignSite){draft.sites=draft.sites.filter(id=>id!==el.dataset.assignSite);if(el.checked)draft.sites.push(el.dataset.assignSite);validateEditor();return;}
       const r=draft.methods[selected];
+      if(el.id==='mp-publication'){draft.published=el.value==='on';validateEditor();return;}
       if(el.id==='mp-status'){r.status=el.value;editor();}
       if(el.id==='mp-provider'){r.provider=el.value;editor();$('#mp-provider').focus();}
       if(el.id==='mp-split'){
@@ -2040,6 +2244,7 @@
       if(el.dataset.weightProvider!==undefined){r.weights[Number(el.dataset.weightProvider)].provider=el.value;editor();}
     }
     function input(el){
+      if(el.id==='mp-plan-search'){planSearch=el.value;updateResults();return;}
       if(el.id==='mp-name'){draft.name=el.value;validateEditor();}
       if(el.dataset.weightRate!==undefined){draft.methods[selected].weights[Number(el.dataset.weightRate)].percent=el.valueAsNumber;validateEditor();}
       if(el.id==='mp-entry-uids'||el.id==='mp-entry-until'){
@@ -2062,7 +2267,7 @@
   const tag=(text,type='info')=>`<span class="tag tag-${type}">${esc(text)}</span>`;
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16);
   const KEY='dramavideo-payment-sites-demo-v1';
-  const SPLIT_KEY=KEY+'-split-rules', BOOK_KEY=KEY+'-method-plans-v1', Plans=window.PaymentPlans;
+  const SPLIT_KEY=KEY+'-split-rules', BOOK_KEY=KEY+'-method-plans-v2', LEGACY_BOOK_KEY=KEY+'-method-plans-v1', Plans=window.PaymentPlans;
   const skuCategoryLabels={coins:'金币产品',membership:'会员产品',drama:'单本解锁产品'};
   const skuBenefitColumns={coins:['金币数','赠币数','赠币有效期'],membership:['会员权益','会员时长'],drama:['解锁权益']};
   const skuNameExamples={
@@ -2115,7 +2320,7 @@
   }
   function readStoredBook(){
     let stored;
-    try{stored=JSON.parse(localStorage.getItem(BOOK_KEY)||'null');}catch(_){return null;}
+    try{stored=JSON.parse(localStorage.getItem(BOOK_KEY)??localStorage.getItem(LEGACY_BOOK_KEY)??'null');}catch(_){return null;}
     const current=Plans.restoreBook(stored);
     if(current&&current!==stored){
       try{localStorage.setItem(BOOK_KEY,JSON.stringify(current));}catch(_){/* Keep the converted settings usable in this window. */}
@@ -2123,14 +2328,21 @@
     return current;
   }
   function refreshBook(){const current=readStoredBook();if(current)data.paymentBook=current;}
-  function commitBook(next,expected){
-    refreshBook();
-    if(data.paymentBook.revision!==expected){
-      closeModal();render();toast('配置已在其他窗口更新，请重新打开后编辑。',true);return false;
+  async function commitBook(next,expected){
+    function write(){
+      refreshBook();
+      if(data.paymentBook.revision!==expected){
+        closeModal();render();toast('配置已在其他窗口更新，请重新打开后编辑。',true);return false;
+      }
+      try{localStorage.setItem(BOOK_KEY,JSON.stringify(next));}
+      catch(_){toast('此浏览器未能保存更改，请检查本地存储。',true);return false;}
+      data.paymentBook=next;return true;
     }
-    try{localStorage.setItem(BOOK_KEY,JSON.stringify(next));}
-    catch(_){toast('此浏览器未能保存更改，请检查本地存储。',true);return false;}
-    data.paymentBook=next;return true;
+    try{if(navigator.locks)return await navigator.locks.request(BOOK_KEY,write);}
+    catch(error){
+      if(!['SecurityError','NotSupportedError'].includes(error.name)){toast('未能保存支付配置，请重试。',true);return false;}
+    }
+    return write();
   }
   window.addEventListener('storage',e=>{
     if(e.key===BOOK_KEY){refreshBook();if(!$('#modalRoot').firstElementChild)render();}

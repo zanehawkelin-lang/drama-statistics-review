@@ -10,7 +10,8 @@
   const statuses={public:'启用',off:'禁用'};
   const environments={sandbox:'沙箱',live:'正式环境'};
   const copy=value=>JSON.parse(JSON.stringify(value));
-  const sitePlan=(book,site)=>book.plans.find(p=>p.sites.includes(site));
+  const maxSplitProviders=5;
+  const sitePlan=(book,site)=>book.plans.find(p=>p.published&&!p.deleted&&p.sites.includes(site));
   const liveEntries=book=>book.entries.filter(entry=>entry.env==='live');
   const methodOf=id=>methods.find(m=>m.id===id||m.cap===id||m.label===id);
   const initialCoverage=typeof module==='object'&&module.exports?require('./site-capabilities.js'):root.DramaVideoSiteCapabilities;
@@ -83,7 +84,23 @@
   }
   const rule=(provider,status='public')=>({status,provider,split:false,weights:[]});
   function blank(name=''){
-    return {id:'',name,sites:[],revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
+    return {id:'',name,sites:[],published:true,revision:0,methods:{apple:rule('subotiz'),google:rule('waffo'),card:rule('waffo'),paypal:rule('paypal','off')}};
+  }
+  // The first record keeps the source ID, including when assigning an old unassigned draft.
+  function siteCopies(plan,occupied){
+    const sites=plan.sites.length?plan.sites:[null];
+    return sites.map((site,index)=>{
+      const record=copy(plan);
+      if(index){
+        let id=plan.id+'@'+site;
+        while(occupied.has(id))id+='~';
+        record.id=id;
+      }
+      occupied.add(record.id);
+      record.sites=site?[site]:[];
+      record.published=Boolean(site&&plan.published);
+      return record;
+    });
   }
   function seed(){
     const standard=blank('标准收款方案');
@@ -95,7 +112,10 @@
     const cards=blank('银行卡方案');
     Object.assign(cards,{id:'cards',sites:['mini','prutora'],revision:1});
     cards.methods.apple.status=cards.methods.google.status='off';
-    return {version:1,revision:1,plans:[standard,wallet,cards],entries:[
+    const alternate=copy(cards);
+    Object.assign(alternate,{id:'dv-cards',sites:['dv'],published:false});
+    const ids=new Set([standard.id,wallet.id,cards.id,alternate.id]);
+    return {version:2,revision:1,plans:[standard,wallet,cards,alternate].flatMap(p=>siteCopies(p,ids)),entries:[
       {id:'sample-live-card',plan:'standard',site:'dv',env:'live',method:'card',uid:'QA-LIVE-1001',provider:'antom',until:''}
     ]};
   }
@@ -103,7 +123,7 @@
     const fresh=seed(),base=legacy.seed();
     const changed=['channels','accounts','rules','globalDefault'].some(key=>JSON.stringify(data[key])!==JSON.stringify(base[key]));
     if(!changed&&JSON.stringify(data.splitRules)===JSON.stringify(base.splitRules))return fresh;
-    const book={version:1,revision:1,plans:[],entries:[]};
+    const book={version:2,revision:1,plans:[],entries:[]};
     for(const site of data.sites){
       const plan=blank(site.name+' 收款方案'),old=legacy.effective(data,site.id);
       Object.assign(plan,{id:'import-'+site.id,sites:[site.id],revision:1});
@@ -138,6 +158,7 @@
       if(!supports(data,r.provider,m.id))issues.push(m.label+' 需要选择支持该方式的默认 PSP');
       if(!r.split||r.status!=='public')continue;
       if(r.weights.length<2)issues.push(m.label+' 分流至少需要两家 PSP');
+      if(r.weights.length>maxSplitProviders)issues.push(m.label+' 分流最多可配置 '+maxSplitProviders+' 家 PSP');
       if(new Set(r.weights.map(g=>g.provider)).size!==r.weights.length)issues.push(m.label+' 的分流 PSP 重复');
       if(r.weights.some(g=>!supports(data,g.provider,m.id)))issues.push(m.label+' 包含不支持该方式的 PSP');
       if(r.weights.some(g=>!Number.isInteger(g.percent)||g.percent<0||g.percent>100))issues.push(m.label+' 的比例须为 0 至 100 的整数');
@@ -158,24 +179,65 @@
     }
     return issues;
   }
-  function retained(book,entry){
-    const p=sitePlan(book,entry.site);
-    return p?.id===entry.plan&&p.methods[entry.method]?.status==='public';
+  function planIssues(data,book,p){
+    const current=book.plans.find(other=>other.id===p.id);
+    const issues=[...settingsIssues(data,p),...p.sites.flatMap(id=>siteIssues(data,p,id))];
+    if(!p.id||current?.deleted)issues.push('方案已删除或无效，请刷新后重试');
+    if(current?.sites.length&&(p.sites.length!==1||p.sites[0]!==current.sites[0]))issues.push('编辑仅限本站；请通过复制为其他站点创建方案');
+    for(const site of p.sites.length?p.sites:[null]){
+      const duplicate=book.plans.some(other=>!other.deleted&&other.id!==p.id&&other.name===p.name.trim()&&(other.sites[0]||null)===site);
+      if(duplicate)issues.push((data.sites.find(s=>s.id===site)?.name||'待分配草稿')+' 已有同名方案');
+    }
+    return issues;
+  }
+  function planImpact(book,draft){
+    const changes=[],removed=[];
+    for(const site of draft.sites){
+      const active=sitePlan(book,site);
+      const next=draft.published?draft:active?.id===draft.id?null:active;
+      if(active?.id!==next?.id)changes.push({site,previous:active?.name||'',next:next?(next.name.trim()||'新方案'):''});
+      if(active){
+        removed.push(...liveEntries(book).filter(e=>e.site===site&&e.plan===active.id&&
+          (active.id!==next?.id||next.methods[e.method]?.status!=='public')));
+      }
+    }
+    return {changes,removed};
   }
   function savePlan(data,book,draft){
     const p=copy(draft);p.name=p.name.trim();p.sites=[...new Set(p.sites)];
-    const issues=[...settingsIssues(data,p),...p.sites.flatMap(id=>siteIssues(data,p,id))];
-    if(book.plans.some(other=>other.id!==p.id&&other.name===p.name))issues.push('此方案名称已被使用');
+    const issues=planIssues(data,book,p);
     if(issues.length)return {issues};
     const next=copy(book);
-    const old=next.plans.find(other=>other.id===p.id);
-    p.revision=(old?.revision||0)+1;
-    for(const other of next.plans){
-      if(other.id===p.id||!other.sites.some(id=>p.sites.includes(id)))continue;
-      other.sites=other.sites.filter(id=>!p.sites.includes(id));other.revision++;
+    const records=siteCopies(p,new Set(next.plans.map(other=>other.id)));
+    for(const record of records){
+      const pos=next.plans.findIndex(other=>other.id===record.id);
+      record.revision=pos<0?1:next.plans[pos].revision+1;
+      if(record.published){
+        const previous=sitePlan(next,record.sites[0]);
+        if(previous&&previous.id!==record.id){previous.published=false;previous.revision++;}
+      }
+      if(pos<0)next.plans.push(record);else next.plans[pos]=record;
     }
-    if(old)next.plans[next.plans.indexOf(old)]=p;else next.plans.push(p);
-    next.entries=next.entries.filter(entry=>entry.env!=='live'||retained(next,entry));next.revision++;
+    const removed=new Set(planImpact(book,p).removed);
+    next.entries=book.entries.filter(e=>!removed.has(e)).map(copy);
+    next.revision++;
+    return {next,issues:[]};
+  }
+  function changePublication(data,book,id,action){
+    const plan=book.plans.find(p=>p.id===id&&!p.deleted);
+    if(!plan)return {issues:['方案已删除，请刷新后重试']};
+    if(action==='publish'){
+      if(!plan.sites.length||plan.published)return {issues:['请选择本站已下架的方案']};
+      return savePlan(data,book,{...plan,published:true});
+    }
+    if(action!=='unpublish'&&action!=='delete')return {issues:['无效的方案操作']};
+    if(action==='delete'&&plan.published)return {issues:['请先下架方案，再删除']};
+    if(action==='unpublish'&&!plan.published)return {issues:['该方案已下架']};
+    const next=copy(book),target=next.plans.find(p=>p.id===id);
+    target.published=false;target.revision++;
+    if(action==='delete')target.deleted=true;
+    next.entries=next.entries.filter(e=>e.env!=='live'||e.plan!==id);
+    next.revision++;
     return {next,issues:[]};
   }
   function addEntries(data,book,values,uids,today,makeId){
@@ -242,13 +304,17 @@
   function publicProviders(data,site,skus){
     return Object.keys(providers).filter(id=>skus.length&&skus.every(sku=>available(data,{site,mode:'specific',channelId:id,providerOnly:true},sku).length));
   }
-  function validBook(value){
-    if(value?.version!==1||!Number.isInteger(value.revision)||!Array.isArray(value.plans)||!Array.isArray(value.entries))return false;
+  function validStructure(value,version){
+    if(value?.version!==version||!Number.isInteger(value.revision)||!Array.isArray(value.plans)||!Array.isArray(value.entries))return false;
     const ids=new Set(),sites=new Set();
     for(const p of value.plans){
       if(!p||typeof p.id!=='string'||ids.has(p.id)||typeof p.name!=='string'||!Array.isArray(p.sites)||!Number.isInteger(p.revision))return false;
       ids.add(p.id);
-      for(const id of p.sites){if(typeof id!=='string'||sites.has(id))return false;sites.add(id);}
+      if(version===2&&(p.sites.length>1||typeof p.published!=='boolean'||p.published&&(p.deleted||!p.sites.length)))return false;
+      for(const id of p.sites){
+        if(typeof id!=='string'||!id)return false;
+        if(version===1||p.published){if(sites.has(id))return false;sites.add(id);}
+      }
       for(const m of methods){
         const r=p.methods?.[m.id];
         if(!r||!Object.hasOwn(statuses,r.status)||typeof r.provider!=='string'||typeof r.split!=='boolean'||!Array.isArray(r.weights)||r.weights.some(g=>!g||typeof g.provider!=='string'||!Number.isInteger(g.percent)))return false;
@@ -256,6 +322,7 @@
     }
     return value.entries.every(e=>e&&typeof e.id==='string'&&typeof e.uid==='string'&&typeof e.until==='string'&&ids.has(e.plan)&&methodOf(e.method)&&Object.hasOwn(environments,e.env)&&Object.hasOwn(providers,e.provider));
   }
+  const validBook=value=>validStructure(value,2);
   function restoreBook(stored){
     if(validBook(stored))return stored;
     if(stored?.version!==1||!Array.isArray(stored.plans)||!Array.isArray(stored.entries))return null;
@@ -267,10 +334,20 @@
       plan.revision++;
       next.entries=next.entries.filter(e=>e?.env!=='live'||e.plan!==plan.id||!retired.some(m=>m.id===e.method));
     }
-    if(!validBook(next))return null;
-    next.revision++;
+    if(!validStructure(next,1))return null;
+    const occupied=new Set(next.plans.map(p=>p.id));
+    const original=next.plans;next.plans=[];
+    for(const plan of original){
+      const records=siteCopies({...plan,published:true},occupied);
+      next.plans.push(...records);
+      for(const entry of next.entries.filter(e=>e.plan===plan.id)){
+        const record=records.find(p=>p.sites.includes(entry.site));
+        if(record)entry.plan=record.id;
+      }
+    }
+    next.version=2;next.revision++;
     return next;
   }
-  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,sharedProviders,supports,account,blank,seed,migrate,settingsIssues,siteIssues,savePlan,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
+  const api={methods,providers,statuses,environments,methodOf,providerId,sitePlan,liveEntries,activeTestEntry,choices,sharedProviders,supports,account,blank,seed,migrate,settingsIssues,siteIssues,planIssues,planImpact,savePlan,changePublication,maxSplitProviders,addEntries,route,available,publicProviders,validBook,restoreBook,useSiteCoverage};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PaymentPlans=api;
 })(typeof window==='object'?window:globalThis);

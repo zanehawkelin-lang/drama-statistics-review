@@ -573,3 +573,35 @@
   .mp-weight-row{gap:8px}.mp-steps{gap:8px}
   .mp-modal .modal-body{padding:14px}.mp-modal .modal-footer .actions{flex-wrap:wrap}
 }
+
+.mp-plan-filters{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 16px}
+.mp-plan-filters .field:first-child{flex:1 1 215px;max-width:360px}
+.mp-plan-filters .field:last-child{flex:0 1 145px}
+.mp-site-plans .data-table{min-width:890px}
+.mp-site-plans .mp-site-title,.mp-site-plans .mp-title-cell{min-width:102px}
+.mp-site-plans .mp-state-cell{white-space:nowrap}
+.mp-site-plans .mp-method-cell{min-width:75px}
+.mp-site-plans .mp-row-actions .actions{gap:9px}
+.mp-plan-identity{align-items:start;margin:12px 0}
+.mp-plan-identity .mp-name{margin:0}
+.mp-transition{display:grid;gap:14px}
+.mp-transition-scope{color:var(--text);font-size:15px}
+.mp-transition .mp-impact{margin-top:0}
+.mp-more-actions{margin-top:14px}
+.mp-drafts{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+.mp-drafts h3{font-size:14px}
+.mp-drafts>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+@media(max-width:760px){
+  .mp-site-plans .data-table,.mp-site-plans .data-table tbody{display:block;width:100%;min-width:0}
+  .mp-site-plans .data-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mp-site-plans .data-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .mp-site-plans .data-table td{padding:0;border:0;min-width:0}
+  .mp-site-plans .mp-site-title{grid-column:1;grid-row:1;overflow-wrap:anywhere}
+  .mp-site-plans .mp-title-cell{grid-column:1/-1;grid-row:2}
+  .mp-site-plans .mp-state-cell{grid-column:2;grid-row:1;text-align:right}
+  .mp-site-plans .mp-method-cell:before{content:attr(data-label);display:block;font-size:11px;color:#636b7e}
+  .mp-site-plans .mp-row-actions{grid-column:1/-1;padding-top:4px}
+  .mp-site-plans .mp-row-actions .actions{gap:16px}
+  .mp-site-plans td[colspan]{grid-column:1/-1}
+  .mp-plan-filters .field:last-child{flex:1 1 115px}
+}

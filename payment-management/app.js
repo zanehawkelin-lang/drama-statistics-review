@@ -6,7 +6,7 @@
   const tag=(text,type='info')=>`<span class="tag tag-${type}">${esc(text)}</span>`;
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16);
   const KEY='dramavideo-payment-sites-demo-v1';
-  const SPLIT_KEY=KEY+'-split-rules', BOOK_KEY=KEY+'-method-plans-v1', Plans=window.PaymentPlans;
+  const SPLIT_KEY=KEY+'-split-rules', BOOK_KEY=KEY+'-method-plans-v2', LEGACY_BOOK_KEY=KEY+'-method-plans-v1', Plans=window.PaymentPlans;
   const skuCategoryLabels={coins:'金币产品',membership:'会员产品',drama:'单本解锁产品'};
   const skuBenefitColumns={coins:['金币数','赠币数','赠币有效期'],membership:['会员权益','会员时长'],drama:['解锁权益']};
   const skuNameExamples={
@@ -59,7 +59,7 @@
   }
   function readStoredBook(){
     let stored;
-    try{stored=JSON.parse(localStorage.getItem(BOOK_KEY)||'null');}catch(_){return null;}
+    try{stored=JSON.parse(localStorage.getItem(BOOK_KEY)??localStorage.getItem(LEGACY_BOOK_KEY)??'null');}catch(_){return null;}
     const current=Plans.restoreBook(stored);
     if(current&&current!==stored){
       try{localStorage.setItem(BOOK_KEY,JSON.stringify(current));}catch(_){/* Keep the converted settings usable in this window. */}
@@ -67,14 +67,21 @@
     return current;
   }
   function refreshBook(){const current=readStoredBook();if(current)data.paymentBook=current;}
-  function commitBook(next,expected){
-    refreshBook();
-    if(data.paymentBook.revision!==expected){
-      closeModal();render();toast('配置已在其他窗口更新，请重新打开后编辑。',true);return false;
+  async function commitBook(next,expected){
+    function write(){
+      refreshBook();
+      if(data.paymentBook.revision!==expected){
+        closeModal();render();toast('配置已在其他窗口更新，请重新打开后编辑。',true);return false;
+      }
+      try{localStorage.setItem(BOOK_KEY,JSON.stringify(next));}
+      catch(_){toast('此浏览器未能保存更改，请检查本地存储。',true);return false;}
+      data.paymentBook=next;return true;
     }
-    try{localStorage.setItem(BOOK_KEY,JSON.stringify(next));}
-    catch(_){toast('此浏览器未能保存更改，请检查本地存储。',true);return false;}
-    data.paymentBook=next;return true;
+    try{if(navigator.locks)return await navigator.locks.request(BOOK_KEY,write);}
+    catch(error){
+      if(!['SecurityError','NotSupportedError'].includes(error.name)){toast('未能保存支付配置，请重试。',true);return false;}
+    }
+    return write();
   }
   window.addEventListener('storage',e=>{
     if(e.key===BOOK_KEY){refreshBook();if(!$('#modalRoot').firstElementChild)render();}

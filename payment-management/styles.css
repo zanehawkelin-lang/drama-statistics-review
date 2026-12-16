@@ -551,7 +551,7 @@
 .mp-impact,.mp-order-result{padding:12px 14px;border:1px solid #dedaf7;background:#f8f7fe;border-radius:9px;font-size:13px;margin-top:12px}
 .mp-impact p,.mp-order-result p{margin:3px 0;color:#535e73}
 .mp-detail-sites{margin:0 0 14px;color:#58657a}
-.mp-entry-scope{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.mp-entry-scope{margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:14px}
 .mp-entry-scope summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
 .mp-entry-scope summary:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 .mp-entry-scope summary span{margin-left:8px;color:#536075;font-weight:400}

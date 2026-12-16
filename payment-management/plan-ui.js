@@ -384,10 +384,10 @@
       if(expanded&&!showScope)$('#mp-entry-uids').focus({preventScroll:true});
       const scopeFields=fields?`<details class="mp-entry-scope" id="mp-entry-scope" ${showScope?'open':''}>
         <summary>测试范围 <span id="mp-entry-summary"></span></summary><div class="form-grid">${fields}</div></details>`:'';
-      modal('添加测试用户',`<div class="field"><label class="required" for="mp-entry-uids">本站用户 UID</label>
-        <textarea id="mp-entry-uids"${f.resolvedProvider?' autofocus':''} required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>
-        ${scopeFields}
+      modal('添加测试用户',`${scopeFields}
         ${issue?problems([issue]):''}
+        <div class="field"><label class="required" for="mp-entry-uids">本站用户 UID</label>
+        <textarea id="mp-entry-uids"${f.resolvedProvider?' autofocus':''} required spellcheck="false" rows="3" placeholder="输入用户 UID，多个 UID 可换行或用逗号分隔">${esc(f.uids)}</textarea></div>
         <div id="mp-entry-errors" aria-live="polite"></div>`,button('取消','close','','btn')+button('添加到白名单','save-entry','id="mp-save-entry"','btn btn-primary'));
       updateEntryState();
     }

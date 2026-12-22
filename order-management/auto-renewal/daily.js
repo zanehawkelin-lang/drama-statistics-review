@@ -1,4 +1,4 @@
-import {APPS, AS_OF, DEFAULT_RANGE, summarize, recordsFor, dueRecords, cycleLabel, stopCategory} from './daily-data.js?v=4fd1d07d7f5b';
+import {APPS, PLATFORMS, AS_OF, DEFAULT_RANGE, summarize, recordsFor, dueRecords, cycleLabel, stopCategory} from './daily-data.js?v=d883a59ada1b';
 
 const root = document.getElementById('renewal-review-root');
 const icons = {
@@ -22,7 +22,8 @@ const money = value => Number(value || 0).toLocaleString('en-US', {minimumFracti
 const labels = {success:'续订成功订单', failed:'续订失败订单', stopped:'停止续费订阅'};
 const today = AS_OF.slice(0,10);
 const params = new URLSearchParams(location.search);
-let filters = {...DEFAULT_RANGE, app: APPS.includes(params.get('app')) ? params.get('app') : ''};
+let filters = {...DEFAULT_RANGE, app: APPS.includes(params.get('app')) ? params.get('app') : '',
+  platform: PLATFORMS.includes(params.get('platform')) ? params.get('platform') : ''};
 let sort = {field:'date', direction:'desc'};
 const lookupLabels={userId:'用户 ID',orderId:'续费订单号',subscriptionId:'订阅号',transactionId:'三方交易号'};
 const retryLabels={pending:'待重试',recovered:'重试成功',ended:'已结束仍失败'};
@@ -31,7 +32,7 @@ let summary, drawerMetric='all',drawerDay='',drawerQuery={},drawerApp='',singleP
 let retryFilter='',failureFilter='',stopFilter='';
 function options(items,first){return '<option value="">'+esc(first)+'</option>'+Object.entries(items).map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('');}
 function rangeText(query){return query.allHistory?'全部历史':query.start===query.end?query.start:query.start+' 至 '+query.end;}
-function dimensionText(query){return [query.app||'全部应用',query.provider==='unknown'?'服务商未记录':query.provider,query.cycle==='3+'?'第三次及以上':query.cycle==='unknown'?'未关联账期':query.cycle?cycleLabel(Number(query.cycle)):'',query.product].filter(Boolean).join(' · ');}
+function dimensionText(query){return [query.app||'全部应用',query.platform||'全部平台',query.provider==='unknown'?'服务商未记录':query.provider,query.cycle==='3+'?'第三次及以上':query.cycle==='unknown'?'未关联账期':query.cycle?cycleLabel(Number(query.cycle)):'',query.product].filter(Boolean).join(' · ');}
 const pageSize = 8;
 const drawer = root.querySelector('#daily-drawer');
 
@@ -43,7 +44,8 @@ root.querySelector('#daily-app').innerHTML = `
 <form id="daily-filters" class="surface daily-filters" novalidate>
   <div class="unified-fields">
     <label class="field" for="app">所属应用<select id="app"><option value="">全部应用</option>${APPS.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
-    <div class="field"><label for="lookup-value">编号查询</label><div class="identifier-input"><select id="lookup-type" aria-label="编号类型">${Object.entries(lookupLabels).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><input type="search" id="lookup-value" placeholder="输入完整用户 ID" autocomplete="off"></div></div>
+    <label class="field" for="platform">投放平台<select id="platform"><option value="">全部平台</option>${PLATFORMS.map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>
+    <div class="field lookup-field"><label for="lookup-value">编号查询</label><div class="identifier-input"><select id="lookup-type" aria-label="编号类型">${Object.entries(lookupLabels).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select><input type="search" id="lookup-value" placeholder="输入完整用户 ID" autocomplete="off"></div></div>
     <div class="field date-field"><div class="date-label"><span id="date-label">发生日期</span><small>UTC+8</small><button type="button" class="text-button" id="use-all-dates" hidden>改为全部历史</button></div>
       <div id="specific-dates" class="date-range"><input type="date" id="start" aria-label="开始日期" max="${today}"><span>至</span><input type="date" id="end" aria-label="结束日期" max="${today}"></div>
       <div id="all-dates" class="open-range" hidden><span>全部历史</span><button class="text-button" type="button" id="use-specific-dates">指定日期</button></div></div>
@@ -55,11 +57,11 @@ root.querySelector('#daily-app').innerHTML = `
   </div><p id="filter-error" class="filter-error" role="alert"></p>
 </form>
 <section class="daily-summary" aria-label="续费统计"><div class="metrics-grid" id="metrics" aria-live="polite"></div></section>
-<section class="surface daily-results" aria-labelledby="daily-heading"><div class="daily-result-toolbar"><div><h2 id="daily-heading">每日统计<span class="result-count" id="day-count"></span></h2><p id="stats-scope"></p></div><button type="button" class="btn" id="export">${icon('export')}导出统计</button></div><div class="daily-table-scroll" role="region" aria-label="每日续费统计，可横向滚动" tabindex="0"><table class="daily-table"><thead><tr><th data-column="date">${sortButton('date','日期')}</th><th data-column="success">${sortButton('success','续订成功')}</th><th data-column="failed">${sortButton('failed','续订失败')}</th><th data-column="stopped">${sortButton('stopped','停止续费')}</th><th>续订实付金额</th><th>操作</th></tr></thead><tbody id="daily-rows"></tbody></table></div></section>
+<section class="surface daily-results" aria-labelledby="daily-heading"><div class="daily-result-toolbar"><div><h2 id="daily-heading">每日统计<span class="result-count" id="day-count"></span></h2><p id="stats-scope"></p></div><button type="button" class="btn" id="export">${icon('export')}导出统计</button></div><div class="daily-table-scroll" role="region" aria-label="每日续费统计，可横向滚动" tabindex="0"><table class="daily-table"><thead><tr><th data-column="date">${sortButton('date','日期')}</th><th scope="col" class="platform-cell">投放平台</th><th data-column="success">${sortButton('success','续订成功')}</th><th data-column="failed">${sortButton('failed','续订失败')}</th><th data-column="stopped">${sortButton('stopped','停止续费')}</th><th>续订实付金额</th><th>操作</th></tr></thead><tbody id="daily-rows"></tbody></table></div></section>
 <section class="surface due-results" id="due-results" hidden aria-labelledby="due-heading">
   <div class="daily-result-toolbar"><div><h2 id="due-heading">应续未扣款<span class="result-count" id="due-count"></span></h2><p id="due-scope"></p></div><button type="button" class="btn" id="export-due">${icon('export')}导出明细</button></div>
   <p class="due-definition">按应续时间查询。仅展示应续时订阅有效、截至 ${AS_OF}（UTC+8）仍未发起扣款的账期。</p>
-  <div class="due-table-wrap"><table class="due-table"><thead><tr><th>应续时间</th><th>用户 ID / 订阅号</th><th>所属应用 / 商品</th><th>续订期次</th><th>计划服务商</th><th>操作</th></tr></thead><tbody id="due-rows"></tbody></table></div><div class="drawer-pager" id="due-pager" hidden></div>
+  <div class="due-table-wrap"><table class="due-table"><thead><tr><th>应续时间</th><th>用户 ID / 订阅号</th><th>所属应用 / 商品</th><th>投放平台</th><th>续订期次</th><th>计划服务商</th><th>操作</th></tr></thead><tbody id="due-rows"></tbody></table></div><div class="drawer-pager" id="due-pager" hidden></div>
 </section></main></div><div id="statistics-tooltip" class="statistics-tooltip" role="tooltip" hidden></div>`;
 
 function sortButton(field, label) { return `<button type="button" class="daily-sort" data-sort="${field}">${label}<span class="sort-glyph">${icon('down')}</span></button>`; }
@@ -78,7 +80,24 @@ function showStatisticsTip(trigger) {
   tip.style.top=Math.max(12,rect.bottom+8+tip.offsetHeight>window.innerHeight-12?rect.top-tip.offsetHeight-8:rect.bottom+8)+'px';
 }
 function scheduleStatisticsTipHide() { clearTimeout(statisticsTipTimer);statisticsTipTimer=setTimeout(hideStatisticsTip,120); }
-function countButton(metric, value, day='') { return `<button class="count-link" data-metric="${metric}" ${day?`data-day="${day}"`:''} aria-label="查看${day?day+' ':''}${labels[metric]} ${num(value)}${metric==='stopped'?'条':'笔'}明细" ${value?'':'disabled'}>${num(value)}</button>`; }
+function countButton(metric, value, row) {
+  const context = row ? row.date+' '+row.platform+' ' : '';
+  return `<button class="count-link" data-metric="${metric}" aria-label="查看${esc(context)}${labels[metric]} ${num(value)}${metric==='stopped'?'条':'笔'}明细" ${value?'':'disabled'}>${num(value)}</button>`;
+}
+function statisticsRow(row, index, rows) {
+  const {date, platform, success, failed, stopped, amounts} = row;
+  const boundary = sort.field==='date' && index>0 && rows[index-1].date!==date;
+  const context = esc(date+' '+platform);
+  return `<tr data-day="${date}" data-platform="${esc(platform)}" class="${boundary?'next-date':''}">
+    <td><span class="daily-date">${date}</span>${statisticsStatus(date)}</td>
+    <td class="platform-cell">${esc(platform)}</td>
+    <td>${countButton('success',success,row)}</td>
+    <td>${countButton('failed',failed,row)}</td>
+    <td>${countButton('stopped',stopped,row)}${stopped ? `<span class="cell-note"><button type="button" class="text-button stop-day-details" data-metric="stopped" aria-label="查看${context}的停止原因">查看原因</button></span>` : ''}</td>
+    <td>${amountsMarkup(amounts,true)}</td>
+    <td><button type="button" class="text-button primary" data-metric="success" aria-label="查看${context}的续费明细">查看明细</button></td>
+  </tr>`;
+}
 function amountsMarkup(amounts, compact=false) { return amounts?.length ? amounts.map(a=>`<span class="${compact?'daily-amount':'metric-money'}"><strong>${money(a.amount)}</strong><span>${esc(a.currency)}</span></span>`).join('') : `<span class="${compact?'daily-amount':'metric-money'}"><strong>0.00</strong><span>USD</span></span>`; }
 function render() {
   hideStatisticsTip();
@@ -89,15 +108,18 @@ function render() {
     <article class="metric-card"><h3>停止续费订阅数</h3><div class="metric-number">${countButton('stopped',summary.stopped)}<span>条</span></div></article>
     <article class="metric-card metric-amount"><h3>续订实付金额</h3><div class="metric-money-list">${amountsMarkup(summary.amounts)}</div></article>`;
   root.querySelector('#stats-scope').textContent=rangeText(filters)+' · '+dimensionText(filters);
-  const days = sortedDays(summary.days);
-  root.querySelector('#day-count').textContent = `共 ${days.length} 天`;
-  root.querySelector('#daily-rows').innerHTML = days.length ? days.map(d=>`<tr><td><span class="daily-date">${d.date}</span>${statisticsStatus(d.date)}</td><td>${countButton('success',d.success,d.date)}</td><td>${countButton('failed',d.failed,d.date)}</td><td>${countButton('stopped',d.stopped,d.date)}<span class="cell-note"><button type="button" class="text-button stop-day-details" data-metric="stopped" data-day="${d.date}" ${d.stopped?'':'disabled'}>查看原因</button></span></td><td>${amountsMarkup(d.amounts,true)}</td><td><button type="button" class="text-button primary" data-metric="all" data-day="${d.date}" aria-label="查看${d.date}的续费明细">查看明细</button></td></tr>`).join('') : '<tr><td colspan="6"><div class="daily-empty"><strong>暂无符合条件的统计</strong><p>可调整应用或日期范围后查询。</p><button class="btn" data-reset>重置筛选</button></div></td></tr>';
+  const rows = sortedRows(summary.platformRows);
+  const dayCount = new Set(rows.map(row=>row.date)).size;
+  root.querySelector('#day-count').textContent = `共 ${dayCount} 天 · ${num(rows.length)} 行`;
+  root.querySelector('#daily-rows').innerHTML = rows.length ? rows.map(statisticsRow).join('') :
+    '<tr><td colspan="7"><div class="daily-empty"><strong>暂无符合条件的统计</strong><p>可调整应用、投放平台或日期范围后查询。</p><button class="btn" data-reset>重置筛选</button></div></td></tr>';
+  root.querySelector('.daily-table-scroll').scrollTop = 0;
   root.querySelectorAll('[data-column]').forEach(th=> { const active=th.dataset.column===sort.field; th.setAttribute('aria-sort',active?(sort.direction==='asc'?'ascending':'descending'):'none'); th.querySelector('button').dataset.direction=active?sort.direction:''; });
-  root.querySelector('#export').disabled = !days.length;
+  root.querySelector('#export').disabled = !rows.length;
 }
 const $=selector=>root.querySelector(selector);
   const defaultDates=()=>view==='due'?{start:today,end:today}:DEFAULT_RANGE;
-  const readDimensions=()=>({app:$('#app').value,provider:$('#provider').value,cycle:$('#cycle').value,product:$('#product').value});
+  const readDimensions=()=>({app:$('#app').value,platform:$('#platform').value,provider:$('#provider').value,cycle:$('#cycle').value,product:$('#product').value});
   function syncDates(dates){$('#start').value=dates.start;$('#end').value=dates.end;}
   function updateForm(){
     const hasId=!!$('#lookup-value').value.trim();
@@ -149,9 +171,9 @@ const $=selector=>root.querySelector(selector);
     duePage=Math.max(1,Math.min(duePage,pages));
     const start=(duePage-1)*pageSize;
     $('#due-rows').innerHTML=dueRows.length?dueRows.slice(start,start+pageSize).map((r,i)=>`<tr>
-      <td><time>${esc(r.dueAt)}</time></td><td>${esc(r.userId)}<small>${esc(r.subscriptionId)}</small></td><td>${esc(r.app)}<small>${esc(r.product)}</small></td>
+      <td><time>${esc(r.dueAt)}</time></td><td>${esc(r.userId)}<small>${esc(r.subscriptionId)}</small></td><td>${esc(r.app)}<small>${esc(r.product)}</small></td><td>${esc(r.platform)}</td>
       <td>${esc(cycleLabel(r.cycle))}</td><td>${esc(r.provider || '未分配')}</td><td><button type="button" class="text-button primary" data-due-detail="${start+i}">查看明细</button></td></tr>`).join(''):
-      `<tr><td colspan="6" class="daily-empty"><strong>暂无符合条件的应续未扣款账期</strong><p>${dueQuery.lookupValue&&dueQuery.lookupType==='transactionId'?'未发起扣款的账期没有三方交易号，可改查用户 ID 或订阅号。':'可调整编号、应续日期或更多筛选。'}</p></td></tr>`;
+      `<tr><td colspan="7" class="daily-empty"><strong>暂无符合条件的应续未扣款账期</strong><p>${dueQuery.lookupValue&&dueQuery.lookupType==='transactionId'?'未发起扣款的账期没有三方交易号，可改查用户 ID 或订阅号。':'可调整投放平台、编号或应续日期。'}</p></td></tr>`;
     $('#export-due').disabled=!dueRows.length;
     $('#due-pager').hidden=pages<=1;$('#due-pager').innerHTML=pagerMarkup(duePage,pages,'due-page');
   }
@@ -213,7 +235,7 @@ function recordMarkup(r){
     const stop=r.eventType==='stopped',due=r.eventType==='due',paid=r.eventType==='success';
     const label=due?'应续时间':stop?'停止时间':paid?'成功时间':'失败时间';
     const price=paid?(r.paidAmount??r.amount):r.amount;
-    const scope=[r.app,'用户 ID '+r.userId,cycleLabel(r.cycle),(due?'计划服务商 ':'')+(r.provider || (due?'未分配':'服务商未记录'))];
+    const scope=[r.app,'投放平台 '+r.platform,'用户 ID '+r.userId,cycleLabel(r.cycle),(due?'计划服务商 ':'')+(r.provider || (due?'未分配':'服务商未记录'))];
     return `<article class="record-card" data-record-id="${esc(r.id)}"><div class="record-time"><time>${esc(r.eventAt)}</time><span>${label}</span></div>
       <div class="record-heading"><div class="record-title"><span class="status-pill ${r.outcome==='待重试'||due?'pending':esc(r.kind)}">${esc(r.outcome)}</span><strong>${esc(r.product)}</strong></div>
         ${stop||price==null?'':`<span class="record-price"><small>${due?'应续':paid?'实付':'请求'}</small> ${money(price)} <small>${esc(r.currency)}</small></span>`}</div>
@@ -298,22 +320,31 @@ function download(name, rows) {
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   const toast=root.querySelector('#toast');toast.textContent='导出文件已生成';toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),2200);
 }
-function sortedDays(days) { return [...days].sort((a,b)=>sort.field==='date' ? a.date.localeCompare(b.date)*(sort.direction==='asc'?1:-1) : (a[sort.field]-b[sort.field])*(sort.direction==='asc'?1:-1)||b.date.localeCompare(a.date)); }
+const platformOrder = new Map(PLATFORMS.map((platform,index)=>[platform,index]));
+function sortedRows(rows) {
+  const direction=sort.direction==='asc'?1:-1;
+  return [...rows].sort((a,b)=>{
+    const primary=sort.field==='date'?a.date.localeCompare(b.date):a[sort.field]-b[sort.field];
+    return primary*direction || b.date.localeCompare(a.date) ||
+      (platformOrder.get(a.platform)??Infinity)-(platformOrder.get(b.platform)??Infinity) ||
+      a.platform.localeCompare(b.platform,'zh');
+  });
+}
 function exportDays(){
-    const rows=[['日期（UTC+8）','所属应用','支付服务商','续订期次','订阅商品','续订成功订单数','续订失败订单数','停止续费订阅数','续订实付金额（USD）']];
-    for(const d of sortedDays(summary.days))rows.push([d.date,filters.app||'全部应用',filters.provider||'全部',filters.cycle||'全部',filters.product||'全部',d.success,d.failed,d.stopped,d.amounts.find(a=>a.currency==='USD')?.amount || 0]);
-    download(`自动续费每日统计_${filters.start}_${filters.end}.csv`,rows);
+    const rows=[['日期（UTC+8）','所属应用','投放平台','支付服务商','续订期次','订阅商品','续订成功订单数','续订失败订单数','停止续费订阅数','续订实付金额（USD）']];
+    for(const d of sortedRows(summary.platformRows))rows.push([d.date,filters.app||'全部应用',d.platform,filters.provider||'全部',filters.cycle||'全部',filters.product||'全部',d.success,d.failed,d.stopped,(d.amounts.find(a=>a.currency==='USD')?.amount || 0).toFixed(2)]);
+    download(`自动续费每日统计_${filters.platform || '全部平台'}_${filters.start}_${filters.end}.csv`,rows);
   }
   function exportDetailRows(records,name){
-    const rows=[['记录类型','用户ID','所属应用','订阅号','续费订单号','商品','续订期次','服务商（未扣款为计划服务商）','应续时间（UTC+8）','发生时间（UTC+8）','续费期结果','具体原因','金额类型','金额','币种','已知扣款次数','重试结果','会员权益到期时间','操作人','退款订单号','退款类型','退款金额','退款币种','退款成功时间','命中三方交易号']];
+    const rows=[['记录类型','用户ID','所属应用','投放平台','订阅号','续费订单号','商品','续订期次','服务商（未扣款为计划服务商）','应续时间（UTC+8）','发生时间（UTC+8）','续费期结果','具体原因','金额类型','金额','币种','已知扣款次数','重试结果','会员权益到期时间','操作人','退款订单号','退款类型','退款金额','退款币种','退款成功时间','命中三方交易号']];
     for(const r of records){
       const stop=r.eventType==='stopped',due=r.eventType==='due',paid=r.eventType==='success';
-      rows.push([stop?'停止续费':due?'应续未扣款':'续费订单',r.userId,r.app,r.subscriptionId,r.orderId||'',r.product,cycleLabel(r.cycle),r.provider||'',r.dueAt||'',r.eventAt,r.outcome,recordReason(r,r.kind),stop?'':due?'应续金额':paid?'实付金额':'请求金额',stop?'':paid?(r.paidAmount??r.amount):r.amount,stop?'':r.currency,stop?'':r.attempts.length,retryLabels[r.retryState]||'',r.entitlementEnd||'',r.operator||'',r.refund?.orderId||'',r.refund?(r.refund.type==='partial'?'部分退款':'全额退款'):'',r.refund?.amount??'',r.refund?.currency||'',r.refund?.succeededAt||'',r.attempts.some(a=>a.transactionId===drawerQuery.lookupValue)&&drawerQuery.lookupType==='transactionId'?drawerQuery.lookupValue:'']);
+      rows.push([stop?'停止续费':due?'应续未扣款':'续费订单',r.userId,r.app,r.platform,r.subscriptionId,r.orderId||'',r.product,cycleLabel(r.cycle),r.provider||'',r.dueAt||'',r.eventAt,r.outcome,recordReason(r,r.kind),stop?'':due?'应续金额':paid?'实付金额':'请求金额',stop?'':paid?(r.paidAmount??r.amount):r.amount,stop?'':r.currency,stop?'':r.attempts.length,retryLabels[r.retryState]||'',r.entitlementEnd||'',r.operator||'',r.refund?.orderId||'',r.refund?(r.refund.type==='partial'?'部分退款':'全额退款'):'',r.refund?.amount??'',r.refund?.currency||'',r.refund?.succeededAt||'',r.attempts.some(a=>a.transactionId===drawerQuery.lookupValue)&&drawerQuery.lookupType==='transactionId'?drawerQuery.lookupValue:'']);
     }
     download(name,rows);
   }
   function exportRecords(){
-    const name=`续费明细_${drawerQuery.lookupValue || drawerDay || rangeText(drawerQuery)}_${filterLabels[drawerMetric]}.csv`;
+    const name=`续费明细_${drawerQuery.platform || '全部平台'}_${drawerQuery.lookupValue || drawerDay || rangeText(drawerQuery)}_${filterLabels[drawerMetric]}.csv`;
     exportDetailRows(currentRecords(),name);
   }
   $('#lookup-value').addEventListener('input',()=>{updateForm();$('#filter-error').textContent='';});
@@ -324,7 +355,7 @@ function exportDays(){
   $('#specific-dates').addEventListener('change',()=>{datesPinned=true;updateForm();});
   $('#use-all-dates').addEventListener('click',()=>{datesPinned=false;syncDates(defaultDates());updateForm();$('#use-specific-dates').focus();});
   $('#use-specific-dates').addEventListener('click',()=>{datesPinned=true;updateForm();$('#start').focus();});
-  $('#export-due').addEventListener('click',()=>exportDetailRows(dueRows,`应续未扣款_${rangeText(dueQuery)}.csv`));
+  $('#export-due').addEventListener('click',()=>exportDetailRows(dueRows,`应续未扣款_${dueQuery.platform || '全部平台'}_${rangeText(dueQuery)}.csv`));
 document.addEventListener('mouseover',e=>{const trigger=e.target.closest('[data-statistics-tooltip]');if(trigger)showStatisticsTip(trigger);});
 document.addEventListener('mouseout',e=>{if(e.target.closest('[data-statistics-tooltip]'))scheduleStatisticsTipHide();});
 document.addEventListener('focusin',e=>{if(e.target.matches('[data-statistics-tooltip]'))showStatisticsTip(e.target);});
@@ -342,16 +373,20 @@ root.querySelector('#collapse-sidebar').addEventListener('click',()=>root.queryS
 document.addEventListener('click',e=>{
   const button=e.target.closest('button'); if(!button)return;
   if(button.dataset.view)switchView(button.dataset.view);
-  else if(button.hasAttribute('data-due-detail')){const row=dueRows[Number(button.dataset.dueDetail)];if(row)openRecords('due','',dueQuery,row.id);}
+  else if(button.hasAttribute('data-due-detail')){const row=dueRows[Number(button.dataset.dueDetail)];if(row)openRecords('due','',{...dueQuery,platform:row.platform},row.id);}
   else if(button.dataset.duePage){duePage+=Number(button.dataset.duePage);renderDue();}
   else if(button.hasAttribute('data-reset'))reset();
   else if(button.hasAttribute('data-close'))drawer.close();
-  else if(button.dataset.metric)openRecords(button.dataset.metric,button.dataset.day||'');
+  else if(button.dataset.metric){
+    const row=button.closest('tr[data-day][data-platform]');
+    if(row) openRecords(button.dataset.metric,row.dataset.day,{...filters,platform:row.dataset.platform});
+    else openRecords(button.dataset.metric);
+  }
   else if(button.dataset.drawerMetric){drawerMetric=button.dataset.drawerMetric;recordPage=1;retryFilter='';failureFilter='';stopFilter='';renderRecords();drawer.querySelector(`[data-drawer-metric="${drawerMetric}"]`)?.focus({preventScroll:true});}
   else if(button.dataset.pageDelta){recordPage+=Number(button.dataset.pageDelta);renderRecords();drawer.querySelector('.drawer-body').scrollTop=0;drawer.querySelector('#drawer-record-count').setAttribute('tabindex','-1');drawer.querySelector('#drawer-record-count').focus({preventScroll:true});}
   else if(button.hasAttribute('data-clear-record-query')){recordQuery='';root.querySelector('#record-query').value='';renderRecords();}
   else if(button.dataset.sort){sort={field:button.dataset.sort,direction:sort.field===button.dataset.sort&&sort.direction==='desc'?'asc':'desc'};render();}
 });
 drawer.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});});
-$('#app').value=filters.app;syncDates(DEFAULT_RANGE);updateForm();render();
+$('#app').value=filters.app;$('#platform').value=filters.platform;syncDates(DEFAULT_RANGE);updateForm();render();
 if(params.get('userId')?.trim()){$('#lookup-value').value=params.get('userId').trim();updateForm();applyFilters();}

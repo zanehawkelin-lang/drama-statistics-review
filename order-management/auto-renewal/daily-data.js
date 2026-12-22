@@ -4,6 +4,7 @@ export function formatDemoTimestamp(now = new Date()) {
 }
 export const AS_OF = formatDemoTimestamp();
 export const APPS = ['DramaVideo', 'QuikDrama', 'Prutora'];
+export const PLATFORMS = ['Meta', 'TikTok', 'Snapchat', 'AppLovin', 'Google', 'Pinterest', 'NewsBreak', '自然流量', '未归因'];
 export const STOP_TYPES = [
   {metric: 'voluntary', type: 'voluntary', label: '用户取消'},
   {metric: 'terminated', type: 'payment_failure', label: '支付原因终止'},
@@ -49,7 +50,7 @@ function makeBill(key, day, app, mode, extra = {}) {
   const attempt = (suffix, date, time, status, reason = '', nextAt = '') => ({
     id: `DEMO-ATT-${key}-${suffix}`, at: at(date, time), status, reason,
     amount: base.amount, currency: base.currency, nextAt,
-    provider: base.provider, method: base.method,
+    platform: base.platform, provider: base.provider, method: base.method,
     transactionId: `DEMO-TXN-${key}-${suffix}`,
   });
   if (mode === 0) base.attempts.push(attempt('01', day, '09:20', '成功'));
@@ -77,7 +78,7 @@ function makeBill(key, day, app, mode, extra = {}) {
     );
     stops.push({...base, id: `DEMO-STOP-${key}`, eventAt: at(shiftDay(day, 4), '10:00'), stopType: 'payment_failure', reason: '扣款失败后重试期结束，停止自动续费'});
   }
-  periods.push({app, userId: base.userId, subscriptionId: base.subscriptionId, billingId, cycle: base.cycle,
+  periods.push({app, platform: base.platform, userId: base.userId, subscriptionId: base.subscriptionId, billingId, cycle: base.cycle,
     dueAt: base.dueAt, product: base.product, provider: base.provider, amount: base.amount, currency: base.currency});
   bills.push(base);
   return base;
@@ -88,12 +89,17 @@ for (let offset = 0; offset < 30; offset++) {
   const day = shiftDay(demoToday, offset - 29);
   APPS.forEach((app, appIndex) => {
     const count = 4 + (offset + appIndex) % 4;
-    for (let n = 0; n < count; n++) makeBill(`${day.replaceAll('-', '')}-${appIndex}-${n}`, day, app, (offset + appIndex + n) % 6, {cycle: 1 + (offset + n) % 4});
+    for (let n = 0; n < count; n++) {
+      const platform = n < 3 ? PLATFORMS[(appIndex * 2 + n) % 3]
+        : PLATFORMS[3 + (offset + appIndex * 2 + n - 3) % (PLATFORMS.length - 3)];
+      makeBill(`${day.replaceAll('-', '')}-${appIndex}-${n}`, day, app, (offset + appIndex + n) % 6,
+        {platform, cycle: 1 + (offset + n) % 4});
+    }
     if ((offset + appIndex) % 3 === 0) {
       const key = `VOL-${day.replaceAll('-', '')}-${appIndex}`;
       stops.push({
         id: `DEMO-STOP-${key}`, subscriptionId: `DEMO-SUB-${key}`, userId: String(810001 + (offset % 4)),
-        app, product: '30天会员', eventAt: at(day, '13:25'), stopType: 'voluntary',
+        app, platform: PLATFORMS[offset % 3], product: '30天会员', eventAt: at(day, '13:25'), stopType: 'voluntary',
         reason: '用户主动关闭自动续费', entitlementEnd: at(shiftDay(day, 12), '09:00'),
         currency: 'USD', amount: null, attempts: [],
       });
@@ -108,14 +114,14 @@ export const FIXTURE_IDS = {
   manual: 'DEMO-SUB-FIX-MANUAL', unknown: 'DEMO-SUB-FIX-UNKNOWN',
   service: 'DEMO-SUB-FIX-SERVICE', refund: 'DEMO-BILL-FIX-SAME',
 };
-const cross = makeBill('FIX-CROSS', demoYesterday, 'DramaVideo', 3, {userId: '810001'});
-const same = makeBill('FIX-SAME', demoToday, 'DramaVideo', 2, {userId: '810001'});
+const cross = makeBill('FIX-CROSS', demoYesterday, 'DramaVideo', 3, {platform: 'Meta', userId: '810001'});
+const same = makeBill('FIX-SAME', demoToday, 'DramaVideo', 2, {platform: 'TikTok', userId: '810001'});
 // Repeated provider notifications have the same attempt identifier and never add orders or amounts.
 same.attempts.push({...same.attempts[1]});
-const pending = makeBill('FIX-PENDING', demoYesterday, 'DramaVideo', 5, {userId: '810002'});
-const terminated = makeBill('FIX-TERMINATED', demoToday, 'DramaVideo', 4, {userId: '810003'});
+const pending = makeBill('FIX-PENDING', demoYesterday, 'DramaVideo', 5, {platform: 'Snapchat', userId: '810002'});
+const terminated = makeBill('FIX-TERMINATED', demoToday, 'DramaVideo', 4, {platform: 'Meta', userId: '810003'});
 stops.push({
-  id: 'DEMO-STOP-FIX-VOLUNTARY', subscriptionId: FIXTURE_IDS.voluntary, userId: '810004',
+  id: 'DEMO-STOP-FIX-VOLUNTARY', subscriptionId: FIXTURE_IDS.voluntary, platform: 'TikTok', userId: '810004',
   app: 'DramaVideo', product: '30天会员', eventAt: at(demoToday, '09:45'), stopType: 'voluntary',
   reason: '用户主动关闭自动续费', entitlementEnd: at(shiftDay(demoToday, 13), '09:45'), currency: 'USD', amount: null, attempts: [],
 });
@@ -123,7 +129,7 @@ stops.push({
 // Confirmed closure examples. Refund amounts never reduce the gross renewal-paid metric.
 stops.push(
   {
-    id: 'DEMO-STOP-FIX-MANUAL', subscriptionId: FIXTURE_IDS.manual, userId: '810002',
+    id: 'DEMO-STOP-FIX-MANUAL', subscriptionId: FIXTURE_IDS.manual, platform: 'Meta', userId: '810002',
     app: 'DramaVideo', product: '30天会员', eventAt: at(demoYesterday, '16:20'), stopType: 'platform',
     reasonCode: 'manual_close', reason: '后台人工关闭', source: '管理后台', operator: '运营（演示）',
     entitlementEnd: at(shiftDay(demoToday, 11), '09:00'), closureStatus: 'succeeded',
@@ -136,13 +142,13 @@ stops.push(
       status: 'succeeded', type: 'full', amount: same.amount, currency: same.currency, succeededAt: at(demoToday, '17:30')},
   },
   {
-    id: 'DEMO-STOP-FIX-SERVICE', subscriptionId: FIXTURE_IDS.service, userId: '810004',
+    id: 'DEMO-STOP-FIX-SERVICE', subscriptionId: FIXTURE_IDS.service, platform: 'AppLovin', userId: '810004',
     app: 'DramaVideo', product: '7天会员', eventAt: at(demoToday, '16:45'), stopType: 'voluntary',
     reasonCode: 'user_requested', reason: '客服按用户要求取消', source: '客服后台', operator: '客服（演示）',
     entitlementEnd: at(shiftDay(demoToday, 5), '09:00'), closureStatus: 'succeeded',
   },
   {
-    id: 'DEMO-STOP-FIX-UNKNOWN', subscriptionId: FIXTURE_IDS.unknown, userId: '810003',
+    id: 'DEMO-STOP-FIX-UNKNOWN', subscriptionId: FIXTURE_IDS.unknown, platform: '未归因', userId: '810003',
     app: 'QuikDrama', product: '30天会员', eventAt: at(demoToday, '17:10'), stopType: 'unknown',
     reason: '渠道已确认关闭，未提供具体原因', source: '支付渠道', operator: '',
     entitlementEnd: at(shiftDay(demoToday, 8), '09:00'), closureStatus: 'succeeded',
@@ -150,18 +156,18 @@ stops.push(
 );
 
 // A single older charge makes the date-independent lookup directly testable.
-makeBill('HISTORY-100', shiftDay(demoToday, -100), 'DramaVideo', 0, {userId: '810100'});
+makeBill('HISTORY-100', shiftDay(demoToday, -100), 'DramaVideo', 0, {platform: 'Meta', userId: '810100'});
 
 // Review examples, with one persistent subscription spanning two weekly renewal periods.
-const weeklyAccount = {userId: '810020', subscriptionId: 'DEMO-SUB-WEEKLY-20', provider: 'Waffo'};
+const weeklyAccount = {platform: 'Meta', userId: '810020', subscriptionId: 'DEMO-SUB-WEEKLY-20', provider: 'Waffo'};
 makeBill('WEEKLY-FIRST', shiftDay(demoToday, -8), 'DramaVideo', 0, {...weeklyAccount, cycle: 1});
 makeBill('RETRY', demoYesterday, 'DramaVideo', 2, {...weeklyAccount, cycle: 2});
 
 // These scheduled periods exist before a charge or an order has been created.
-const plannedPeriod = {app: 'DramaVideo', product: '7天会员', provider: 'Waffo', amount: 9.99, currency: 'USD', cycle: 1};
+const plannedPeriod = {app: 'DramaVideo', platform: 'Meta', product: '7天会员', provider: 'Waffo', amount: 9.99, currency: 'USD', cycle: 1};
 periods.push(
   {...plannedPeriod, subscriptionId: 'DEMO-SUB-DUE-200', userId: '810200', dueAt: at(demoToday, '00:00')},
-  {...plannedPeriod, subscriptionId: 'DEMO-SUB-DUE-201', userId: '810201', provider: 'Airwallex', cycle: 2, dueAt: at(demoYesterday, '08:00')},
+  {...plannedPeriod, subscriptionId: 'DEMO-SUB-DUE-201', platform: 'TikTok', userId: '810201', provider: 'Airwallex', cycle: 2, dueAt: at(demoYesterday, '08:00')},
   {...plannedPeriod, subscriptionId: 'DEMO-SUB-FUTURE', userId: '810202', dueAt: at(shiftDay(demoToday, 1), '08:00')},
   {...plannedPeriod, subscriptionId: 'DEMO-SUB-CANCELLED', userId: '810203', dueAt: at(demoToday, '00:00')}
 );
@@ -185,7 +191,7 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
   const billsById=new Map();
   for(const row of rawBills) {
     if(row.purchaseType && row.purchaseType!=='auto_renewal')continue;
-    billsById.set(billKey(row),{...row,attempts:uniqueAttempts(row.attempts || []).filter(a=>isVisible(a.at))});
+    billsById.set(billKey(row),{...row,platform:row.platform || '未归因',attempts:uniqueAttempts(row.attempts || []).filter(a=>isVisible(a.at))});
   }
   const stopsBySubscription=new Map();
   for(const stop of [...rawStops].sort((a,b)=>a.eventAt.localeCompare(b.eventAt)||a.id.localeCompare(b.id))) {
@@ -195,7 +201,8 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
     if(stopsBySubscription.has(key))continue;
     const bill=stop.billingId?billsById.get(billKey(stop)):null;
     const stopType=STOP_TYPES.some(item=>item.type===stop.stopType)?stop.stopType:'unknown';
-    stopsBySubscription.set(key,{...bill,...stop,stopType,kind:'stopped',eventType:'stopped',outcome:'停止续费',
+    stopsBySubscription.set(key,{...bill,...stop,platform:stop.platform || bill?.platform || '未归因',
+      stopType,kind:'stopped',eventType:'stopped',outcome:'停止续费',
       status:reasonLabel(stopType),stopReason:reasonLabel(stopType),operator:stop.operator || '',nextAt:'',paidAmount:null,attempts:bill?.attempts || []});
   }
   const billsByPeriod=new Map([...billsById.values()].map(row=>[periodKey(row),row]));
@@ -206,7 +213,8 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
     if(!isVisible(period.dueAt) || period.activeAtDue===false || (stop && stop.eventAt<=period.dueAt))continue;
     const bill=(period.billingId && billsById.get(billKey(period))) || billsByPeriod.get(key);
     if(initiatedPeriods.has(key) || bill?.attempts.length || isVisible(bill?.initiatedAt) || isVisible(period.initiatedAt))continue;
-    duePeriods.push({...period,id:key,orderId:bill?.orderId || period.orderId || '',kind:'due',eventType:'due',outcome:'应续未扣款',
+    duePeriods.push({...period,platform:period.platform || bill?.platform || '未归因',
+      id:key,orderId:bill?.orderId || period.orderId || '',kind:'due',eventType:'due',outcome:'应续未扣款',
       eventAt:period.dueAt,paidAmount:null,attempts:[],nextAt:'',reason:'截至数据更新时间尚无扣款发起记录'});
   }
 
@@ -224,6 +232,7 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
   const byLatest=(a,b)=>b.eventAt.localeCompare(a.eventAt)||a.app.localeCompare(b.app)||a.id.localeCompare(b.id);
   function matches(row,r) {
     if(r.app && row.app!==r.app)return false;
+    if(r.platform && row.platform!==r.platform)return false;
     if(r.product && row.product!==r.product)return false;
     if(r.provider && ['due','stopped'].includes(row.kind) && (row.provider || 'unknown')!==r.provider)return false;
     if(r.cycle && (r.cycle==='3+' ? !(row.cycle>=3) : r.cycle==='unknown' ? !!row.cycle : row.cycle!==Number(r.cycle)))return false;
@@ -279,8 +288,10 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
   }
   const allRecords=(filters={},day)=>recordsFor('all',filters,day);
   const userHistory=userId=>String(userId ?? '').trim()?allRecords({lookupType:'userId',lookupValue:String(userId).trim(),allHistory:true}):[];
-  function aggregate(filters,day){
-    const success=recordsFor('success',filters,day),failed=recordsFor('failed',filters,day),stopped=recordsFor('stopped',filters,day);
+  function metricRecords(filters,day){
+    return {success:recordsFor('success',filters,day),failed:recordsFor('failed',filters,day),stopped:recordsFor('stopped',filters,day)};
+  }
+  function aggregate({success,failed,stopped}){
     return {success:success.length,failed:failed.length,stopped:stopped.length,recovered:success.filter(row=>row.retryState==='recovered').length,
       pending:failed.filter(row=>row.retryState==='pending').length,
       ...Object.fromEntries(STOP_TYPES.map(({type,metric})=>[metric,stopped.filter(row=>row.stopType===type).length])),
@@ -291,8 +302,29 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
     if(!range.start)throw new RangeError('每日统计需要日期范围');
     const count=Math.round((Date.parse(range.end)-Date.parse(range.start))/86400000)+1;
     if(count>366)throw new RangeError('日期范围过长');
-    const days=Array.from({length:count},(_,i)=>{const date=shiftDay(range.start,i);return {date,...aggregate(range,date)};});
-    return {...aggregate(range),days};
+    const days=[], platformRows=[];
+    for(let i=0;i<count;i++){
+      const date=shiftDay(range.start,i);
+      const records=metricRecords(range,date);
+      days.push({date,...aggregate(records)});
+
+      // Split the already deduplicated daily events, including failure-only and stop-only rows.
+      const groups=new Map();
+      for(const [metric,rows] of Object.entries(records)){
+        for(const row of rows){
+          if(!groups.has(row.platform))groups.set(row.platform,{success:[],failed:[],stopped:[]});
+          groups.get(row.platform)[metric].push(row);
+        }
+      }
+      for(const platform of new Set([...PLATFORMS,...groups.keys()])){
+        if(!groups.has(platform))continue;
+        // The legacy "platform" metric counts closures by the system, not ad traffic.
+        const {platform:platformClosed,...counts}=aggregate(groups.get(platform));
+        platformRows.push({date,platform,platformClosed,...counts});
+      }
+    }
+    // A failed period may appear on several dates but only once in the range total.
+    return {...aggregate(metricRecords(range)),days,platformRows};
   }
   return {summarize,recordsFor,allRecords,userHistory,dueRecords};
 }

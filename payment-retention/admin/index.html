@@ -246,7 +246,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);vertical-al
 #root .sp-aside nav{flex:1;overflow:auto;scrollbar-width:none}
 #root .sp-aside nav button{border-radius:20px;font-size:14px;padding:0 10px 0 20px;width:100%;height:40px;gap:8px;margin:0 0 5px;white-space:nowrap}
 #root .sp-aside nav button:nth-child(2) svg{fill:currentColor;stroke-width:1}
-#root .sp-links button:hover,#root .sp-aside nav button:hover,#root .sp-utils .sp-find:hover,#root .sp-utils .sp-icon:hover{background:var(--sp-bgh);color:var(--sp-b)}
+#root .sp-links button:enabled:hover,#root .sp-aside nav button:enabled:hover{background:var(--sp-bgh);color:var(--sp-b)}
 #root .sp-screen .sp-fold,#root .sp-screen .sp-collapse{width:24px;height:24px;background:white;color:#909399;margin-left:15px}
 #root .sp-screen .sp-fold:hover,#root .sp-screen .sp-collapse:hover{color:var(--sp-b)}
 #root .sp-screen.sp-folded{--sp-w:66px}
@@ -726,14 +726,16 @@ const spLogo = id=>`<svg width="23" height="23" viewBox="0 0 24 24" aria-hidden=
  <path d="m5.3 18.8 2.9-13h5.2c4.8 0 6.9 2.7 5.8 6.8-.98 4.18-5.04 6.5-10 6.5H5.7c-.26 0-.5-.1-.4-.3Z" fill="url(#spCore${id})"/>
  <path d="m9 8.15 6.6 3.6-8 4.2Z" fill="#edeafd"/><path d="m9 8.15 1.75 5.07L7.6 16Z" fill="#ff4f9f"/></svg>`;
 function spIconButton(act,label,ic,klass='',id=0,disabled=false){
- return `<button type="button" class="sp-icon ${klass}" data-act="sp-${act}" data-id="${id}" title="${esc(label)}" aria-label="${esc(label)}" ${disabled?'disabled':''}>${icon(ic,klass.includes('sp-arrow')?14:klass.includes('sp-edit')||klass.includes('sp-del')?13:15)}</button>`;
+ const action=act?`data-act="sp-${act}" data-id="${id}" title="${esc(label)}"`:'disabled';
+ return `<button type="button" class="sp-icon ${klass}" ${action} aria-label="${esc(label)}" ${disabled?'disabled':''}>${icon(ic,klass.includes('sp-arrow')?14:klass.includes('sp-edit')||klass.includes('sp-del')?13:15)}</button>`;
 }
 function spChrome(){
+ const navAttrs=i=>i===2?'data-act="sp-home" aria-current="page"':'disabled';
  return `<header class="sp-head">
  <div class="sp-brand">${spLogo(0)}<i></i><b>DramaVideo Backend</b><span>v1.5.18</span></div>
- <nav class="sp-links" aria-label="主导航">${['首页','业务中心','投放中心','账号中心'].map((name,i)=>`<button type="button" data-act="${i===2?'sp-home':'sp-other'}" ${i===2?'aria-current="page"':''}>${name}</button>`).join('')}</nav>
- <div class="sp-utils"><button type="button" class="sp-find" data-act="sp-find">${icon('search',14)}搜索</button>${spIconButton('other','通知','bell')}${spIconButton('other','更新日志','file-text')}<button type="button" class="sp-avatar" data-act="sp-other" aria-label="个人信息">${spLogo(1)}</button></div></header>
- <aside class="sp-aside"><nav aria-label="投放中心">${spNav.map(([ic,name],i)=>`<button type="button" title="${name}" aria-label="${name}" data-act="${i===2?'sp-home':'sp-other'}" ${i===2?'aria-current="page"':''}>${icon(ic,17)}<span>${name}</span></button>`).join('')}</nav>
+ <nav class="sp-links" aria-label="主导航">${['首页','业务中心','投放中心','账号中心'].map((name,i)=>`<button type="button" ${navAttrs(i)}>${name}</button>`).join('')}</nav>
+ <div class="sp-utils"><button type="button" class="sp-find" disabled>${icon('search',14)}搜索</button>${spIconButton(null,'通知','bell')}${spIconButton(null,'更新日志','file-text')}<button type="button" class="sp-avatar" disabled aria-label="个人信息">${spLogo(1)}</button></div></header>
+ <aside class="sp-aside"><nav aria-label="投放中心">${spNav.map(([ic,name],i)=>`<button type="button" title="${name}" aria-label="${name}" ${navAttrs(i)}>${icon(ic,17)}<span>${name}</span></button>`).join('')}</nav>
  ${spIconButton('fold',sp.folded?'展开菜单':'收起菜单',sp.folded?'chevrons-right':'chevrons-left','sp-fold')}</aside>`;
 }
 function spFilter(){
@@ -791,7 +793,6 @@ function shellAction(key,el){
   case 'sp-home':sp.showFilter=true;
   case 'sp-reset':sp.query=sp.term='';sp.page=1;break;
   case 'sp-search':sp.query=document.getElementById('sp-keyword')?.value||'';sp.term=sp.query.trim().toLowerCase();sp.page=1;break;
-  case 'sp-find':sp.showFilter=true;renderShell();jumpSearch();return;
   case 'sp-clear':sp.query='';document.getElementById('sp-keyword').value='';jumpSearch();return;
   case 'sp-add':return openTemplate(0,'paid','products');
   case 'sp-edit':return openTemplate(id,user,'products');
@@ -806,7 +807,7 @@ function shellAction(key,el){
   case 'sp-page':sp.page=id;break;
   case 'sp-prev':sp.page--;break;
   case 'sp-next':sp.page++;break;
-  default:return notify('当前原型仅演示充值模板管理');
+  default:return;
  }
  renderShell()
 }

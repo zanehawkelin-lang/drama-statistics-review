@@ -933,7 +933,7 @@ function rulesTable(){
  <td><div class="row tools">${round('edit-rule:'+r.id,'编辑 '+ruleDescription(r),'square-pen','blue')}${round('copy-rule:'+r.id,'复制 '+ruleDescription(r),'copy')}${round('delete-rule:'+r.id,'删除 '+ruleDescription(r),'trash-2','red')}</div></td></tr>`
  }).join('')||`<tr><td colspan="7" class="emptyRow">${group.items.length?'暂无挽留策略':'请先添加充值产品'}</td></tr>`}</tbody></table></div>
  <div class="addRow">${btn('add-rule','增加挽留策略','soft','plus',group.items.length?'':'disabled')}</div>
- <div class="ruleBottom"><span class="muted">同一场景下，优先匹配指定产品，再匹配同类型全部产品。</span><div class="row">
+ <div class="ruleBottom"><span class="muted">同一触发场景下，优先使用商品单独配置的挽留策略，未单独配置时使用该商品类型的通用策略。</span><div class="row">
  ${btn('copy-rules','复制到'+GROUPS[other(aud)].replace('面板',''),'text','copy',group.rules.length?'':'disabled')}</div></div>`
 }
 function openRule(id,copy=false){

@@ -43,7 +43,6 @@ dialog[open]{display:flex;flex-direction:column;isolation:isolate}
 .btn.close{color:var(--light);border-color:transparent;margin-right:-4px}
 .btn.close svg{height:16px;width:16px}
 .footNote{gap:6px;font-size:12px;color:var(--light);min-width:0}
-.dot{height:6px;width:6px;border-radius:50%;background:#e6a23c}
 .caption{font-size:14px;font-weight:400;color:var(--text);line-height:22px;margin-bottom:8px}
 .caption b{font-weight:400;color:var(--red)}
 .field{margin-bottom:var(--formgap)}
@@ -218,7 +217,6 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);vertical-al
  .btn{font-size:13px}
  .ruleTool .sel select{padding-right:25px}
  .choiceMenu button{padding:7px 12px}
- #subToggle{font-size:13px;gap:6px}
 }
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
 
@@ -824,17 +822,13 @@ function openTemplate(id,grp='paid',section='products'){
  ${field('模板名称',lineField('templateName','模板名称',draft.name,'请输入模板名称',50),false,'nameField')}
  <div class="caption groupCaption">面板配置</div>
  <div id="panel"></div><div class="error" id="mainError" role="alert"></div></div>`+
- footer('save-template','保存',`<div class="footNote" id="saveNote"></div>`,'main'));
+ footer('save-template','保存',storeEnabled?'':'<div class="footNote">当前浏览器仅本次有效</div>','main'));
  renderPanel();main.querySelector('button:focus')?.blur()
 }
 function isDirty(){
  if(!draft)return false;
  if(!draft.id)return !!draft.name||GROUP_KEYS.some(k=>draft.groups[k].items.length||draft.groups[k].enabled);
  return JSON.stringify(draft)!==JSON.stringify(findDraft(draft.id))
-}
-function noteUpdate(){
- const n=$('#saveNote');if(!n)return;
- n.innerHTML=(isDirty()?'<span class="dot"></span>修改尚未保存':'')+(storeEnabled?'':'<span>当前浏览器仅本次有效</span>')
 }
 function renderPanel(keep=false){
  hideCombo();
@@ -843,7 +837,7 @@ function renderPanel(keep=false){
  ${pills('audience',Object.entries(GROUPS),aud,'面板配置')}
  <div class="sectionTabs" role="tablist" aria-label="配置内容">${[['products','充值产品'],['rules','支付挽留策略']].map(([k,name])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-act="section:${k}">${name}</button>`).join('')}</div></div>
  ${tab==='products'?productsTable():rulesTable()}`;
- $('#mainError').textContent='';noteUpdate();body.scrollTop=pos
+ $('#mainError').textContent='';body.scrollTop=pos
 }
 function closeTemplate(force=false){
  const finish=()=>{dismiss(main);draft=null};
@@ -869,10 +863,17 @@ function copyToOther(panel=false){
   newGroup.rules.forEach(r=>r.id=nextId());result={group:newGroup,skipped:[]}
  }
  const title=panel?'复制面板配置':'复制支付挽留策略';
- const msg=panel?'将覆盖目标面板的充值产品、标签、展示范围和挽留策略。':`将覆盖目标面板的挽留开关和策略，保留原有充值产品。共可复制 ${result.group.rules.length} 条策略。`;
+ const count=result.group.rules.length;
+ const summary=panel?'':`<p>来源面板共 ${from.rules.length} 条策略，可复制 ${count} 条。${filterType||filterScene?'复制不受列表筛选影响。':''}</p>`;
+ const skipped=result.skipped.length?`<p class="warnText">目标面板缺少对应原产品，将跳过 ${result.skipped.length} 条策略。</p><ul class="muted">${result.skipped.map(r=>`<li>${esc(ruleDescription(r))}</li>`).join('')}</ul>`:'';
+ if(!panel&&!count){
+  show(confirmBox,'confirmBox',head('没有可复制的策略','confirm')+`<div class="dialogBody askBody">${summary}${skipped}<p>目标面板的配置将保持不变。</p></div><footer class="dialogFoot"><div class="grow"></div>${btn('close-confirm','知道了','blue')}</footer>`);
+  return
+ }
+ const msg=panel?'将覆盖目标面板的充值产品、标签、展示范围和挽留策略。':'将覆盖目标面板的挽留开关和策略，保留原有充值产品。';
  ask(title,`<p>确定将${GROUPS[aud]}的${panel?'配置':'挽留策略'}复制到${GROUPS[dest]}吗？</p>
- <p class="muted">${msg}</p>${result.skipped.length?`<p class="warnText">目标面板缺少对应原产品，将跳过 ${result.skipped.length} 条策略。</p>`:''}`,'确认复制',()=>{
-  draft.groups[dest]=result.group;aud=dest;filterType=sources('vip').length?'vip':'';filterScene='';renderPanel();notify('复制成功，请保存充值模板')
+ ${summary}${skipped}<p class="muted">${msg}</p>`,'确认复制',()=>{
+  draft.groups[dest]=result.group;aud=dest;filterType=panel&&sources('vip').length?'vip':'';filterScene='';renderPanel();notify('复制成功，请保存充值模板')
  })
 }
 function saveTemplate(){
@@ -948,7 +949,7 @@ function openRule(id,copy=false){
   if(free!==undefined)r.srcId=free
  }
  editing={kind:'rule',rule:r,discount:r.off>0,toType:r.mode==='target'?skuBy(r.targetId).type:r.srcType};
- show(sub,'ruleDialog',head(!orig?'增加挽留策略':copy?'复制挽留策略':'编辑挽留策略')+`<div class="dialogBody" id="ruleBody"></div>`+footer('commit-rule','确认',`<div class="row" id="subToggle">启用策略 ${sw('edit-status',r.enabled,'启用当前策略')}</div>`));
+ show(sub,'ruleDialog',head(!orig?'增加挽留策略':copy?'复制挽留策略':'编辑挽留策略')+`<div class="dialogBody" id="ruleBody"></div>`+footer('commit-rule','确认'));
  renderRuleFields()
 }
 function numField(key,n,label,unit,max){
@@ -1120,9 +1121,6 @@ function action(key,el){
   case 'copy-rule':openRule(v,true);break;
   case 'delete-rule':removeStrategy(v);break;
   case 'commit-rule':finishRule();break;
-  case 'edit-status':{
-   const r=editing.rule;r.enabled=!r.enabled;el.classList.toggle('on',r.enabled);el.setAttribute('aria-checked',String(r.enabled));break
-  }
   case 'option':chooseCombo(+v);break;
   case 'add-item':openProduct(v);break;
   case 'edit-item':openProduct(skuBy(v).type,+v);break;
@@ -1152,7 +1150,7 @@ document.addEventListener('input',e=>{
  const el=e.target,k=el.name;
  if(root.contains(el))return shellInput(el);
  if(el.dataset.combo)return showCombo(el,true);
- if(k==='templateName'){draft.name=el.value;noteUpdate();$('#mainError').textContent=''}
+ if(k==='templateName'){draft.name=el.value;$('#mainError').textContent=''}
  if(editing?.kind==='rule'&&(k==='off'||k==='qty'))updateRule(k,el.value);
  if(editing?.kind==='product'){
   if(k==='productTag')editing.tag=el.value;

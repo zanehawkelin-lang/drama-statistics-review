@@ -1,0 +1,1695 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="用户分群与充值模板人群策略，支持按面板设置续费文案的展示规则和优先级。">
+  <link rel="icon" href="data:,">
+  <title>DramaVideo Backend · 用户分群</title>
+  <style>
+:root{--primary:#6154ff;--primary-hover:#756aff;--primary-soft:#eeeaff;--canvas:#f1f3fa;--header:#f5f9ff;--text:#303133;--muted:#909399;--secondary:#606266;--line:#ebeef5;--control-line:#dcdfe6;--success:#67b74d;--warning:#d5a24e;--danger:#f06868;--radius:22px;--sidebar:196px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button{color:inherit}button:disabled,select:disabled{cursor:not-allowed}button:focus-visible,a:focus-visible{outline:3px solid #b8b1ff;outline-offset:3px}a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3,h4,p{margin:0}button{white-space:nowrap}.topbar{height:68px;position:fixed;top:0;left:0;right:0;z-index:30;background:var(--header);border-radius:0 0 20px 20px;box-shadow:0 2px 5px #1c2f4a0c;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:18px}.brand{color:#262930;display:flex;align-items:center;gap:13px;font-size:17px;font-weight:650;white-space:nowrap;letter-spacing:-.15px}.brand:hover{text-decoration:none}.brand-mark{font-weight:950;font-size:24px;font-style:italic;line-height:1;background:linear-gradient(140deg,#ff4abd 15%,#da07be 45%,#674fff 80%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 3px #e82fc730)}.brand-divider{width:1px;height:17px;background:#d9dfe8}.topnav{display:flex;align-items:center;gap:16px;position:absolute;left:50%;transform:translateX(-50%)}.topnav button{padding:6px 20px;background:transparent;border:0;border-radius:24px;font-size:16px}.topnav .selected{color:var(--primary);background:#e7efff;font-weight:600}.topnav button:hover{background:#e7efff}.top-tools{display:flex;align-items:center;gap:20px}.site-picker{display:flex;align-items:center;gap:9px;color:#777d89;font-size:12px}.site-picker select{min-width:160px;width:160px;background:#fff;border:1px solid #e6e8f1;border-radius:18px;height:32px;color:#606266;padding:3px 25px 3px 12px;font-size:12px}.avatar{width:32px;height:32px;background:#eceaf8;border:4px solid #e0e3ee;color:#9c27cf;display:grid;place-items:center;border-radius:50%;font-size:15px;font-weight:800;font-style:italic}.sidebar{position:fixed;z-index:20;top:86px;left:0;bottom:0;width:var(--sidebar);padding:0 14px 0 20px;display:flex;flex-direction:column;justify-content:space-between}.sidebar nav{display:flex;flex-direction:column;gap:6px}.nav-item,.nav-static{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;border-radius:25px;min-height:40px;padding:8px 15px;width:100%;font-size:13px}.nav-item:hover{background:#e9edfa}.nav-item.active{color:#5955ec;background:#e5edff;font-weight:600}.nav-static.secondary{color:#656a77}.nav-icon{font-family:inherit;font-size:17px;line-height:1;display:inline-flex;width:17px;justify-content:center;color:inherit}.nav-separator{height:1px;background:#e6e9f2;margin:7px 12px}.sidebar-foot{padding:12px 7px 20px;font-size:11px;color:#9298a6;display:flex;align-items:center;gap:6px;white-space:nowrap}.demo-dot{width:5px;height:5px;background:#9d96df;border-radius:50%}.main-content{margin-left:var(--sidebar);padding:88px 22px 24px 14px;min-height:100vh}
+@keyframes modal-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.alert{padding:11px 14px;border-radius:10px;background:#f4f5f9;color:#858b99;font-size:12px;line-height:1.8;margin:14px 0;overflow-wrap:anywhere}
+.alert p+p{margin-top:4px}
+.alert strong{font-weight:600}
+.alert-info{background:#f2f0ff;color:#7268b1}
+.alert-warning{background:#fdf7ec;color:#b38c40}
+.alert-error{background:#fff2f1;color:#d96969}
+.alert-success{background:#f0f8eb;color:#669b47}
+.alert ul{margin:3px 0 0;padding-left:20px}
+.modal-backdrop{position:fixed;inset:0;background:#20253366;z-index:80;display:flex;align-items:center;justify-content:center;padding:30px;backdrop-filter:blur(1px)}
+.modal{width:660px;max-width:100%;max-height:calc(100vh - 60px);display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 18px 60px #151f3f25;overflow:hidden;animation:modal-in .16s ease-out}
+.modal.modal-wide{width:890px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:19px 24px 14px;border-bottom:1px solid #f0f1f6;font-size:16px;font-weight:500;gap:15px}
+.modal-header h2,.modal-header h3{font-size:16px;font-weight:500}
+.close-btn{width:26px;height:26px;border:0;background:transparent;border-radius:50%;font-size:22px;line-height:1;color:#a3a8b2;flex-shrink:0}
+.close-btn:hover{color:var(--primary);background:#f3f1ff}
+.modal-body{padding:20px 24px;overflow-y:auto;min-height:0}
+.modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:15px 24px;border-top:1px solid var(--line);flex-shrink:0}
+.modal .panel{padding:0;border-radius:0;margin:0}
+.modal .section-title{margin:14px 0}
+.modal .data-table td,.modal .data-table th{padding:10px 12px}
+.toast{position:fixed;top:83px;left:50%;transform:translate(-50%,-12px);padding:10px 20px;border:1px solid #ddeccf;background:#f1f8eb;box-shadow:0 4px 16px #234b0c10;color:#71a14e;border-radius:6px;font-size:13px;z-index:150;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 40px);text-align:center}
+.toast.show,.toast.visible{opacity:1;transform:translate(-50%,0)}
+.toast.error{border-color:#f4caca;background:#fff0f0;color:#d87878}
+.modal-open{overflow:hidden}
+@media(min-width:1600px){.main-content{padding-left:14px;padding-right:22px}.sidebar{width:196px}}
+@media(max-width:1250px){.topnav{position:static;transform:none;gap:2px}.topnav button{font-size:14px;padding:5px 14px}.brand{font-size:15px;gap:9px}.top-tools{gap:9px}.sidebar{padding-left:14px}.nav-item,.nav-static{padding-left:12px}}
+@media(max-width:1000px){:root{--sidebar:166px}.topbar{padding:0 16px;gap:12px}.brand{font-size:14px}.topnav button{font-size:13px;padding:5px 9px}.top-tools .avatar{display:none}.sidebar{padding-left:10px;padding-right:7px}.nav-item,.nav-static{font-size:12px;gap:7px}.main-content{padding-right:16px;padding-left:8px}.sidebar-foot{font-size:10px;padding-left:6px}}
+@media(max-width:720px){:root{--sidebar:0px}.topbar{height:61px;border-radius:0 0 15px 15px;padding:0 14px}.brand{font-size:13px;gap:7px}.brand-mark{font-size:21px}.topnav{display:none}.sidebar{position:sticky;top:61px;left:0;bottom:auto;width:100%;padding:7px 12px;background:var(--canvas);z-index:25;margin-top:61px;display:block}.sidebar nav{display:flex;flex-direction:row;gap:5px;overflow-x:auto}.sidebar .nav-static,.sidebar .nav-separator,.sidebar-foot{display:none}.nav-item{min-height:34px;width:auto;flex-shrink:0;font-size:12px;padding:5px 11px}.nav-icon{display:none}.main-content{margin-left:0;min-height:calc(100vh - 110px);padding:12px}.modal-backdrop{padding:12px}.modal{max-height:calc(100dvh - 24px);border-radius:16px}.modal-header{padding:15px 17px;font-size:15px}.modal-body{padding:16px 17px}.modal-footer{padding:13px 17px;gap:7px;flex-wrap:wrap}.modal-footer .btn{font-size:12px;padding:4px 12px}.top-tools{gap:0}.brand-divider{height:14px}.toast{top:71px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
+.nav-icon svg{width:17px;height:17px;display:block;flex-shrink:0}
+/* 与后台模板管理共用的表单、分段选择和操作按钮 */
+:root {--primary:#2b75fb;--primary-hover:#5490fc;--primary-soft:#e9f1ff;--canvas:#f3f5fa;--danger:#f56c6c;--sidebar:210px}
+html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif}
+.topbar {padding-inline:22px;background:#f5f8ff;box-shadow:0 2px 8px #1a274016}
+.topbar .brand {gap:12px;font-weight:800;font-size:18px;color:#252c32}
+.topbar .brand-mark {display:grid;place-items:center;width:24px;line-height:1}
+.version-dv {font-size:12px;line-height:18px;color:#2b75fb;background:#e4f2ff;border:1px solid #cce5ff;border-radius:10px;padding:0 7px;font-weight:400;margin-left:-5px}
+.topnav {gap:12px}
+.topnav button {line-height:24px;color:#0b0d12}
+.topnav .selected,.topnav button:hover,.sidebar .nav-item.active,.sidebar .nav-item:hover {background:#e2f1ff;color:#2b75fb}
+.sidebar .nav-item,.sidebar .nav-static {font-size:14px;gap:8px;line-height:22px;padding-block:0;color:#303133}
+.sidebar .nav-item.active {color:#2b75fb}
+.sidebar .nav-separator {display:none}
+.top-tools {gap:12px}
+.dv-util,.dv-head-search {height:32px;background:white;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;font-size:12px;gap:6px;color:#909399}
+.dv-head-search {width:110px;padding-left:11px;justify-content:flex-start;border:0}
+.dv-util {width:32px}
+.dv-head-search input {border:0;outline:0;width:72px;min-width:0;font-size:12px;background:none}
+.dv-head-search:focus-within {box-shadow:0 0 0 1px var(--primary)}
+.top-tools .avatar {width:30px;height:30px;border:0;background:#c7ccd5}
+.top-tools .avatar svg {width:22px}
+.demo-dot {background:#2b75fb}
+@media(min-width:1001px){
+  .sidebar {left:0;top:88px;width:210px;padding:0 20px 0}
+  .sidebar nav {gap:5px}
+  .sidebar .nav-item,.sidebar .nav-static {padding-inline:19px}
+  .main-content {margin-left:210px;padding:88px 20px 24px 0}
+}
+@media(max-width:1250px){.top-tools .dv-util {display:none}.topbar .brand {font-size:16px}.version-dv {display:none}}
+@media(max-width:1000px){:root{--sidebar:166px}.top-tools .dv-head-search {display:none}.sidebar .nav-item,.sidebar .nav-static {font-size:13px;padding-inline:7px}.topbar .brand {font-size:14px;gap:6px}}
+@media(max-width:720px){:root{--sidebar:0px}.topbar{padding-inline:14px}.sidebar .nav-item{min-height:31px;padding:3px 9px}.sidebar .nav-static{display:none}}
+.tpl-btn,.tpl-seg button {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  vertical-align:middle;background:#fff;border:1px solid #dcdfe6;border-radius:18px;color:#606266;
+  font:500 14px/1 Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;
+  height:32px;padding:8px 15px;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s,background-color .15s
+}
+.tpl-btn svg,.tpl-help svg {display:block;flex-shrink:0}
+.tpl-btn:not(:disabled):hover {background:#eaf2ff;border-color:#bfdaff;color:#2b75fb}
+.tpl-btn.text {border:0;color:#2b75fb;background:#f5f7fa}
+.tpl-btn.text:hover {background:#edf0f5}
+.tpl-btn.primary,.tpl-seg button[aria-pressed=true] {color:#fff;background:#2b75fb;border-color:#2b75fb}
+.tpl-btn.primary:not(:disabled):hover {color:#fff;background:#568ffd;border-color:#568ffd}
+.tpl-btn.danger {color:white;background:#f56c6c;border-color:#f56c6c}
+.tpl-btn.danger:not(:disabled):hover {color:#fff;background:#f78989;border-color:#f78989}
+.tpl-btn.circle {min-width:24px;width:24px;height:24px;border-radius:50%;padding:5px}
+.tpl-btn:disabled {cursor:not-allowed;color:#c0c4cc;border-color:#ebeef5}
+.tpl-btn.primary:disabled {background:#94bcfc;border-color:#94bcfc;color:white}
+.tpl-btn:focus-visible,.tpl-seg button:focus-visible,.tpl-switch input:focus-visible+.tpl-track,.tpl-help:focus-visible {outline:2px solid #2b75fb;outline-offset:2px;z-index:2}
+.tpl-input {display:block;width:100%;box-sizing:border-box;border-radius:17px;min-width:0;outline:none;
+  height:32px;border:1px solid #dcdfe6;background:white;padding:1px 11px;color:#606266;font-size:14px;line-height:30px}
+.tpl-input:hover {border-color:#c0c4cc}
+.tpl-input:focus {border-color:#2b75fb}
+.tpl-input::placeholder {color:#a4a7af}
+.tpl-label {display:block;color:#606266;font-weight:400;font-size:14px;line-height:22px;margin:0 0 8px}
+.tpl-seg {display:inline-flex;vertical-align:middle;align-items:center}
+.tpl-seg button {border-radius:0;position:relative;font-weight:500}
+.tpl-seg button:first-child {border-radius:17px 0 0 17px}
+.tpl-seg button+button {margin-left:-1px}
+.tpl-seg button:last-child {border-radius:0 17px 17px 0}
+.tpl-seg button[aria-pressed=true] {z-index:1}
+.tpl-seg button[aria-pressed=false]:hover {color:#2b75fb}
+.tpl-overlay {background:rgba(0,0,0,.5);backdrop-filter:none;padding:16px}
+.tpl-dialog.modal {box-sizing:border-box;width:900px;max-width:100%;max-height:calc(100dvh - 32px);padding:16px;border-radius:20px;
+  font:14px/22px Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;box-shadow:0 12px 32px 4px #0000000a,0 8px 20px #00000014;color:#606266}
+.tpl-dialog.tpl-confirm {width:430px}
+.tpl-dialog .modal-header {position:relative;min-height:40px;padding:0 32px 16px 0;border:0;flex:none}
+.tpl-dialog .modal-header h2 {font-size:18px;font-weight:400;line-height:24px;color:#303133}
+.tpl-dialog .modal-header .close-btn {position:absolute;top:-16px;right:-16px;width:48px;height:48px;background:none;color:#909399;font:400 20px/1 Arial,sans-serif}
+.tpl-dialog .modal-header .close-btn:hover {color:var(--primary)}
+.tpl-dialog .modal-body {padding:0 4px 0 0;margin-right:-4px;scrollbar-width:thin;overscroll-behavior:contain}
+.tpl-dialog .modal-footer {padding:16px 0 0;border:0;gap:12px;justify-content:flex-end}
+.tpl-dialog .tpl-source {margin:0 0 8px;color:#909399;font-size:13px}
+#campaignForm {padding:0 0 22px}
+.tpl-panel-section {margin:22px 0 20px}
+.tpl-panel-controls {display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-top:4px}
+.tpl-panel-controls .tpl-seg button {width:128px}
+.tpl-copy-controls {display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
+.tpl-switch-label {display:inline-flex;align-items:center;cursor:pointer;gap:9px;line-height:32px;font-size:14px;color:#606266}
+.tpl-switch {position:relative;display:inline-flex;width:48px;height:20px;vertical-align:middle}
+.tpl-switch input {position:absolute;width:100%;height:32px;inset:-6px 0 auto;opacity:0;z-index:1;cursor:pointer;margin:0}
+.tpl-track {display:flex;align-items:center;width:48px;height:20px;border-radius:10px;padding:0 4px;line-height:20px;font-size:12px;position:relative;background:#b3b8c1;color:white;transition:background-color .16s}
+.tpl-track::after {content:'';position:absolute;width:16px;height:16px;top:2px;left:2px;background:white;border-radius:50%;transition:transform .16s}
+.tpl-switch input:checked+.tpl-track {background:#2b75fb}
+.tpl-switch input:checked+.tpl-track::after {transform:translateX(28px)}
+.tpl-switch input:not(:checked)+.tpl-track .copy-state {margin-left:auto}
+.tpl-help {position:relative;display:inline-flex;align-items:center;justify-content:center;color:#909399;cursor:help;margin-left:-16px;width:18px;height:24px}
+.tpl-help:hover,.tpl-help:focus {color:#2b75fb}
+.tpl-help [role=tooltip] {position:absolute;right:0;bottom:calc(100% + 7px);z-index:4;pointer-events:none;width:min(244px,76vw);border-radius:4px;color:white;background:#303133;font-size:12px;line-height:20px;padding:7px 11px;opacity:0;visibility:hidden}
+.tpl-help:hover [role=tooltip],.tpl-help:focus [role=tooltip] {opacity:1;visibility:visible}
+.tpl-table-scroll {width:100%;overflow:auto;scrollbar-width:thin}
+.tpl-products {width:100%;table-layout:fixed;border-spacing:0;border-collapse:separate;min-width:650px;text-align:center;font-size:14px}
+.tpl-products th,.tpl-products td {padding:11px 8px;text-align:center;vertical-align:middle;line-height:23px;overflow-wrap:anywhere}
+.tpl-products th {height:47px;color:#909399;background:#fafafa;font-weight:600}
+.tpl-products th:first-child {border-radius:10px 0 0 10px}
+.tpl-products th:last-child {border-radius:0 10px 10px 0}
+.tpl-products td {height:55px;border-bottom:1px solid #ebeef5;color:#606266}
+.tpl-products td.tpl-empty {color:#909399;height:60px}
+.tpl-products tbody tr:hover td:not(.tpl-empty) {background:#f5f7fa}
+.tpl-recommend {display:inline-block;margin-left:5px;vertical-align:1px;color:#2b75fb;font-size:12px}
+.tpl-row-actions {display:flex;gap:6px;align-items:center;justify-content:center}
+.tpl-add-row {margin:15px 0;text-align:center}
+.tpl-add-row:last-child {margin-bottom:0}
+.tpl-dialog #formErrors:not(:empty),.tpl-dialog #campaignCheck:not(:empty) {margin-top:8px}
+@media(max-width:810px){
+  .tpl-panel-controls {align-items:flex-start;flex-direction:column}
+  .tpl-copy-controls {width:100%}
+  .tpl-table-scroll {background:linear-gradient(to left,#f4f6fa,transparent 8px)}
+}
+@media(max-width:540px){
+  .tpl-overlay {padding:8px}
+  .tpl-dialog.modal {max-height:calc(100dvh - 16px);padding:14px}
+  .tpl-panel-controls .tpl-seg button {max-width:calc(50vw - 22px);padding:0 8px;font-size:13px}
+  .tpl-copy-controls {display:grid;grid-template-columns:minmax(0,1fr) 18px;gap:4px 8px}
+  .tpl-switch-label {justify-content:space-between}
+  .tpl-switch-label:nth-child(2) {grid-row:2;grid-column:1}
+  .tpl-help {margin:0;grid-column:2;grid-row:2}
+}
+
+
+/* 充值模板管理，按模板查看两个人群的后台配置。 */
+.dv-tpl-page {min-width:0;color:#606266;font:14px/1.5 Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif}
+.dv-tpl-page .tpl-l-block {min-width:0;padding:20px;background:#fff;border-radius:20px}
+.dv-tpl-page .tpl-l-filter {position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:20px}
+.dv-tpl-page .tpl-l-input {width:192px;max-width:100%}
+.dv-tpl-page .tpl-l-input .tpl-label {display:block;font-size:14px;line-height:22px;margin:0 0 8px;color:#606266}
+.dv-tpl-page .tpl-l-input .tpl-input {width:100%;height:32px}
+.dv-tpl-page .tpl-l-actions {display:flex;align-items:center;justify-content:flex-end;margin-left:auto;gap:12px;padding-right:5px}
+.dv-tpl-page .tpl-l-filter .tpl-l-actions {padding-right:0}
+.dv-tpl-page .tpl-l-actions .tpl-btn {height:32px;min-height:32px;padding-inline:15px;gap:5px}
+.dv-tpl-page .tpl-l-fold.tpl-btn {position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:#909399;background:#fff;border:1px solid #ebeef5}
+.dv-tpl-page .tpl-l-fold.tpl-btn:hover {color:#2b75fb;border-color:#b3d0ff}
+.dv-tpl-page .tpl-l-filter.is-folded {align-items:center;padding-block:12px}
+.dv-tpl-page .tpl-l-folded-label {border:0;padding:0;color:#606266;background:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dv-tpl-page .tpl-l-grid {display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px;margin-top:20px}
+.dv-tpl-page .tpl-l-item {width:280px;flex:0 1 280px;min-width:0;max-width:100%}
+.dv-tpl-page .tpl-l-head {display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid #ebeef5}
+.dv-tpl-page .tpl-l-head .tpl-btn {flex:none;margin:0}
+.dv-tpl-page .tpl-l-name {min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#303133;font-size:14px;font-weight:600;line-height:20px}
+.dv-tpl-page .tpl-l-selector {display:flex;justify-content:center;margin:3px 0 19px}
+.dv-tpl-page .tpl-l-selector .tpl-seg {display:inline-flex;max-width:100%}
+.dv-tpl-page .tpl-l-selector .tpl-seg button {min-width:0;width:100px;height:32px;padding-inline:8px;font-size:14px}
+.dv-tpl-page .tpl-l-content {min-width:0;background:#fff;border-radius:10px;border:1px solid #ebeef5}
+.dv-tpl-page .tpl-l-summary {padding:9px 13px 10px;font-size:13px;line-height:20px}
+.dv-tpl-page .tpl-l-line,.dv-tpl-page .tpl-l-sub {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px}
+.dv-tpl-page .tpl-l-setting {color:#909399;white-space:nowrap}
+.dv-tpl-page .tpl-l-setting.is-on {color:#2b75fb}
+.dv-tpl-page .tpl-l-sub {border-top:1px solid #ebeef5;padding-top:10px;margin:8px 0 4px;color:#909399;font-size:12px}
+.dv-tpl-page .tpl-l-products {min-height:60px;max-height:120px;overflow:auto;scrollbar-width:thin}
+.dv-tpl-page .tpl-l-product {color:#303133;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.dv-tpl-page .tpl-l-price {white-space:nowrap;font-variant-numeric:tabular-nums}
+.dv-tpl-page .tpl-l-none,.dv-tpl-page .tpl-l-empty {text-align:center;color:#909399}
+.dv-tpl-page .tpl-l-empty {padding:72px 0}
+.dv-tpl-page .tpl-l-pager {display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;margin-top:20px}
+.dv-tpl-page .tpl-l-pager button {display:inline-flex;align-items:center;justify-content:center;border:none;background:#fff;border-radius:6px;color:#303133;height:32px;min-width:32px;font-size:14px;font-weight:500;padding:0 5px}
+.dv-tpl-page .tpl-l-pager button:disabled {color:#c0c4cc}
+.dv-tpl-page .tpl-l-pager button:not(:disabled):hover,.dv-tpl-page .tpl-l-pager [aria-current=page] {color:#2b75fb}
+.dv-tpl-page .tpl-l-pager [aria-current=page] {font-weight:700}
+.dv-tpl-page .tpl-l-pager select {height:32px;padding:0 10px;border:1px solid #dcdfe6;border-radius:16px;background:#fff;color:#606266;font-size:14px;margin-right:8px;min-width:105px}
+.dv-tpl-page .tpl-l-pager>span {white-space:nowrap;margin-left:12px}
+@media(max-width:720px){
+  .dv-tpl-page .tpl-l-block {padding:16px}
+  .dv-tpl-page .tpl-l-grid {gap:14px}
+  .dv-tpl-page .tpl-l-fold.tpl-btn {right:-8px}
+  .dv-tpl-page .tpl-l-item {flex-grow:1;max-width:100%}
+  .dv-tpl-page .tpl-l-filter .tpl-l-input {width:100%}
+  .dv-tpl-page .tpl-l-pager {gap:3px}
+  .dv-tpl-page .tpl-l-pager select {min-width:90px;padding:0 6px;margin-right:0}
+  .dv-tpl-page .tpl-l-pager>span {margin-left:4px}
+}
+
+.tpl-child {
+  width:450px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);
+  margin:auto;padding:16px;border:0;border-radius:20px;color:#606266;
+  background:#fff;box-shadow:0 12px 32px 4px #0000000a,0 8px 20px #00000014;
+  font:14px/22px Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;
+  text-align:left;
+}
+.tpl-child:not([open]),.tpl-child [hidden]{display:none!important}
+.tpl-child::backdrop{background:rgba(0,0,0,.5)}
+.tpl-child-head{padding:0 32px 16px 0}
+.tpl-child-head h2{margin:0;color:#303133;font:400 18px/24px Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif}
+.tpl-child-x{position:absolute;right:0;top:0;display:grid;place-items:center;width:48px;height:48px;background:none;border:none;color:#909399;cursor:pointer}
+.tpl-child-x:hover{color:#2b75fb}
+.tpl-child-field+.tpl-child-field{margin-top:22px}
+.tpl-child .tpl-req{color:#f56c6c;margin-left:4px}
+.tpl-child .tpl-choices{display:flex;flex-wrap:wrap;gap:0 30px}
+.tpl-child .tpl-choices label,.tpl-child .tpl-child-recommend,.tpl-child .tpl-drama-picker label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-weight:500}
+.tpl-child input:is([type=radio],[type=checkbox]){width:14px;height:14px;margin:0;flex:none;accent-color:#2b75fb;cursor:pointer}
+.tpl-child input:is([type=radio],[type=checkbox]):checked+span{color:#2b75fb}
+.tpl-child .tpl-child-recommend{width:fit-content;margin-top:14px}
+.tpl-child-foot{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
+.tpl-child .tpl-child-x:focus-visible{outline:2px solid #2b75fb;outline-offset:-8px;border-radius:50%}
+.tpl-dialog .modal-header .close-btn {display:flex;align-items:center;justify-content:center}
+.tpl-dialog #campaignForm .tpl-panel-controls .tpl-copy-controls {min-width:0}
+.tpl-dialog #campaignForm .tpl-switch-label {white-space:nowrap}
+.tpl-dialog .tpl-row-actions button {flex-shrink:0}
+@media(max-width:860px) {.tpl-panel-controls{justify-content:flex-start;column-gap:24px}}
+@media(max-width:720px){.sidebar .nav-item.active {background:#e2f1ff;color:var(--primary)}}
+
+.group-screen .gs-filters:not([hidden]){display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;flex:1}
+.gs-filter{display:block;width:192px;min-width:0}
+.gs-select{display:block;position:relative}
+.gs-select svg{pointer-events:none;color:#a8abb2;position:absolute;top:50%;right:12px;transform:translateY(-50%)}
+.gs-select .tpl-input{padding-right:30px;appearance:none;cursor:pointer;text-overflow:ellipsis}
+.gs-filter .tpl-input{height:32px}
+.gs-select select:has(option[value=""]:checked){color:#a8abb2}
+.gs-select option{color:#606266}
+.group-screen .gs-add{margin-bottom:16px;padding-right:0;justify-content:flex-start}
+.gs-scroll{overflow-x:auto;scrollbar-width:thin}
+.gs-table.tpl-products{min-width:1020px}
+.gs-table tr:hover td,.gs-ref-table tr:hover td{background:#f5f7fa}
+.gs-table th{white-space:nowrap}
+.gs-table :is(th,td):is(:nth-child(2),:nth-child(5)){text-align:left}
+.gs-link,.gs-desc,.gs-switch{font:inherit;color:#2b75fb;background:none;cursor:pointer;padding:0;border:0;line-height:inherit}
+.gs-link:hover{color:#6097fb}
+.gs-link:focus-visible,.gs-desc:focus-visible,.gs-switch:focus-visible{outline:2px solid #2b75fb;outline-offset:2px}
+.gs-ops{display:flex;align-items:center;justify-content:center;gap:14px;white-space:nowrap}
+.gs-desc{display:block;width:100%;text-align:left;color:#606266}
+.gs-desc:hover{color:#2b75fb}
+.gs-clamp,.gs-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap}
+.gs-name{text-align:left}
+.gs-danger{color:#f56c6c}
+.gs-danger:hover{color:#e45353}
+.gs-switch[aria-checked=true] .tpl-track{background:#2b75fb}
+.gs-switch[aria-checked=true] .tpl-track::after{transform:translateX(28px)}
+.gs-switch[aria-checked=false] .copy-state{margin-left:auto}
+.gs-modal.tpl-dialog.modal{width:760px}
+.gs-ref-title,.gs-detail{margin:0 0 16px;font-size:14px;color:#606266;overflow-wrap:anywhere}
+.gs-detail>div{display:flex;gap:10px;margin-bottom:8px;line-height:22px}
+.gs-detail dt{flex:0 0 76px;color:#909399}
+.gs-detail dd{margin:0;min-width:0;max-height:110px;overflow:auto;white-space:pre-line}
+.gs-ask p{padding:2px 0 8px;color:#606266;overflow-wrap:anywhere}
+.tpl-dialog #campaignForm .tpl-panel-controls{column-gap:12px}
+.tpl-dialog #campaignForm .tpl-copy-controls{column-gap:16px}
+#tplStrategies{height:32px;min-height:32px;padding:0 12px;color:#2b75fb;border-color:#a8c8fd}
+#tplStrategies:hover{background:#ecf5ff}
+.dv-tpl-page .gs-summary .gs-link{font-size:14px;color:#2b75fb}
+@media(max-width:900px){.gs-filter{width:calc(50% - 8px)}.group-screen .gs-filters:not([hidden]){flex-basis:100%}}
+@media(max-width:620px){.group-screen .gs-filter{width:100%}}
+
+@media(min-width:901px) and (max-width:1319px){
+  .group-screen .gs-filters:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 605px}
+  .group-screen .gs-filter{width:100%}
+}
+@media(min-width:621px){.tpl-dialog #campaignForm .tpl-copy-controls .tpl-help{margin-left:-10px}}
+.gs-ref-table tbody td:nth-child(1){overflow-wrap:anywhere}
+.tpl-strategy .ps-toolbar p,.tpl-strategy .ps-error{margin-block:0}
+.gs-table tr .gs-ops .gs-link,.gs-table td:nth-child(6) .gs-link{min-width:26px;min-height:28px}
+.gs-table th:nth-child(2),.gs-table th:nth-child(5){text-align:left}
+
+.tpl-dialog.gf-modal{width:760px;max-height:calc(100dvh - 32px)}
+.gf-modal #gfForm{display:grid;gap:20px;padding-bottom:18px}
+.gf-modal [hidden]{display:none!important}
+.gf-modal .gf-two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.gf-modal .gf-two>div,.gf-modal .gf-picker,.gf-modal .gf-columns>*{min-width:0}
+.gf-modal .gf-req{color:#f56c6c;margin-left:4px}
+.gf-modal .gf-head{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin-bottom:8px}
+.gf-modal .gf-head>span+span,.gf-modal .gf-hint{font-size:12px;color:#777e88}
+.gf-modal .gf-columns{display:grid;grid-template-columns:1fr .74fr 1.65fr 48px;align-items:center;gap:12px;padding:11px 10px;text-align:center}
+.gf-modal .gf-headrow{background:#fafafa;border-radius:10px;font-weight:600;color:#909399;line-height:25px}
+.gf-modal .gf-row{border-bottom:1px solid #ebeef5}
+.gf-modal .gf-row .circle{justify-self:center}
+.gf-modal .gf-add{margin-top:15px;text-align:center}
+.gf-modal .gf-picker{position:relative}
+.gf-modal .gf-select{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left;cursor:pointer}
+.gf-modal .gf-select[aria-expanded=true]{border-color:#2b75fb}
+.gf-modal .gf-select span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gf-modal .gf-select svg{flex:none;color:#909399}
+.gf-modal .gf-select[aria-expanded=true] svg{transform:rotate(180deg)}
+.gf-modal .gf-select.gf-placeholder{color:#909399}
+.gf-modal .gf-select:disabled{cursor:not-allowed;background:#f5f7fa;color:#a4a7af;border-color:#e4e7ed}
+.gf-modal .gf-fly{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:188px;max-height:min(188px,36dvh);overflow:auto;background:white;border:1px solid #e4e7ed;border-radius:8px;z-index:6;padding:6px 0;box-shadow:0 4px 14px #0002;text-align:left;overscroll-behavior:contain}
+.gf-modal .gf-fly.gf-above{top:auto;bottom:calc(100% + 4px)}
+.gf-modal .gf-fly label{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 12px;cursor:pointer;overflow-wrap:anywhere}
+.gf-modal .gf-fly label:hover{background:#f5f7fa}
+.gf-modal .gf-fly label:has(input:checked){color:#2b75fb}
+.gf-modal .gf-fly input[type=checkbox]{margin:0;width:14px;height:14px;flex:none;accent-color:#2b75fb}
+.gf-modal .gf-fly input[type=search]{width:calc(100% - 18px);margin:2px 9px 6px}
+.gf-modal #gfIds{height:104px;padding:8px 11px;resize:vertical;min-height:80px;line-height:22px;border-radius:10px}
+.gf-modal .gf-hint{margin-top:5px}
+.gf-modal .gf-report{margin:6px 0 0;line-height:20px;font-size:13px;overflow-wrap:anywhere}
+.gf-modal .gf-report #gfClean{font-size:13px;height:28px;padding:4px 10px}
+.gf-modal #gfError,.gf-modal .gf-invalid{color:#c73434;font-size:13px;overflow-wrap:anywhere}
+.gf-modal #gfError{margin-top:-8px}
+@media(max-width:640px){
+  .gf-modal #gfForm{gap:16px}
+  .gf-modal .gf-two{grid-template-columns:minmax(0,1fr);gap:16px}
+  .gf-modal .gf-two+.gf-two{grid-template-columns:minmax(0,1fr) 58px;gap:8px}
+  .gf-modal .gf-two .tpl-seg button{padding-inline:10px}
+  .gf-modal .gf-columns.gf-headrow{display:none}
+  .gf-modal .gf-columns.gf-row{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 32px;padding:10px 0;gap:8px}
+  .gf-modal .gf-columns .gf-picker{grid-column:1/-1;grid-row:2}
+  .gf-modal .gf-columns .circle{grid-column:3;grid-row:1}
+}
+
+.tpl-strategy {
+  box-sizing:border-box;width:920px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);
+  margin:auto;padding:16px;border:0;border-radius:20px;background:#fff;
+  color:#606266;font:14px/22px Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;
+  text-align:left;box-shadow:0 12px 32px 4px #0000000a,0 8px 20px #00000014;
+}
+.tpl-strategy[open] {display:flex;flex-direction:column}
+.tpl-strategy:not([open]) {display:none}
+.tpl-strategy::backdrop {background:rgba(0,0,0,.5)}
+.tpl-strategy .tpl-child-head h2 span {font-size:14px;margin-left:14px;color:#606266}
+.tpl-strategy .ps-toolbar {margin:0 0 14px}
+.tpl-strategy .ps-toolbar p,.tpl-strategy .ps-footer span {font-size:13px;line-height:20px;color:#606266}
+.tpl-strategy .ps-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:120px}
+.tpl-strategy .ps-rules {min-width:825px}
+.tpl-strategy .ps-rules th {position:sticky;top:0;z-index:3;white-space:nowrap;padding:8px 4px}
+.tpl-strategy .ps-rules td {padding:10px 6px}
+.tpl-strategy .ps-rules td:nth-child(2),.tpl-strategy .ps-rules th:nth-child(2) {text-align:left}
+.tpl-strategy .ps-rules .tpl-empty {text-align:center}
+.tpl-strategy .ps-rules tfoot td {font-size:13px;background:#fafafa;border-bottom:0;height:47px}
+.tpl-strategy .ps-rules tfoot td:first-child {border-radius:0 0 0 10px}
+.tpl-strategy .ps-rules tfoot td:last-child {border-radius:0 0 10px 0}
+.tpl-strategy .ps-brief,.tpl-strategy .ps-name {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl-strategy .ps-brief {color:#747983;font-size:12px;line-height:19px;margin-top:2px}
+.tpl-strategy .ps-brief:empty {display:none}
+.tpl-strategy .ps-brief.ps-skipped {color:#b2640b}
+.tpl-strategy .ps-inactive,.tpl-strategy .ps-inherit {color:#81858d;font-size:13px}
+.tpl-strategy tr.ps-inactive td {color:#81858d}
+.tpl-strategy .ps-editor .tpl-input {font-size:14px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:28px}
+.tpl-strategy .ps-rules .ps-editor td {background:#f6f9ff}
+.tpl-strategy .ps-editor .tpl-row-actions .tpl-btn {padding:7px 10px}
+.tpl-strategy .ps-rules .tpl-btn.circle:disabled {background:#fff;color:#c0c4cc;border-color:#ebeef5}
+.tpl-strategy .ps-rules .tpl-switch {cursor:pointer}
+.tpl-strategy .ps-rules .tpl-switch input:disabled {cursor:not-allowed}
+.tpl-strategy .ps-rules .tpl-switch input:disabled+.tpl-track {opacity:.55}
+.tpl-strategy .ps-add {margin:15px 0 0}
+.tpl-strategy .ps-error:not(:empty) {color:#dd4949;font-size:13px;line-height:20px;margin-top:9px;text-align:center}
+.tpl-strategy .ps-footer {display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:22px}
+.tpl-strategy .ps-footer span {margin-right:auto}
+@media(max-width:620px){
+
+  .tpl-strategy .ps-footer {flex-wrap:wrap;gap:10px}
+  .tpl-strategy .ps-footer span {flex-basis:100%}
+}
+@media(max-height:445px){.tpl-strategy[open] {display:block}.tpl-strategy .ps-scroll {overflow:auto}}
+
+.top-tools #resetDemo{font-size:13px;margin-right:4px}
+.tpl-switch input:focus-visible+.tpl-track{outline:2px solid #81b0ff;outline-offset:3px}
+.dv-tpl-page .tpl-l-grid{margin-top:4px}
+.tpl-summary-intro{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.tpl-summary-intro h1{font-size:15px;color:#303133;font-weight:500}
+.tpl-summary-intro p,.gs-rule-hint{font-size:13px;color:#606266}
+.tpl-l-head .tpl-l-name{line-height:24px}
+.tpl-dialog #campaignForm {padding-bottom:0}
+.gs-rule-hint{padding:10px 14px;background:#f5f8ff;line-height:22px;border-radius:8px;margin-top:12px}
+.tpl-products.gs-preview{min-width:585px}
+.gs-preview .gs-name{width:100%}
+.gs-preview td:first-child,.gs-preview th:first-child{text-align:left;padding-left:14px}
+.gs-preview tr:last-child td{border-bottom:0}
+.tpl-l-summary .gs-matches{font-size:13px;color:#606266;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:26px}
+.tpl-l-summary .gs-matches small{font-size:12px;color:#909399;margin-right:6px}
+.tpl-l-summary .gs-matches.off{color:#909399}
+.tpl-l-summary .gs-matches.none{font-size:13px;color:#909399}
+.main-content{min-width:0}
+#resetDemo:hover{text-decoration:underline}
+.topbar .version-dv{white-space:nowrap}
+.gs-table .gs-ops{gap:12px}
+@media (min-width: 981px) and (max-width:1290px) {
+  .gs-table.tpl-products{min-width:900px}
+  .gs-table .gs-ops{gap:8px}
+  .gs-table.tpl-products td,.gs-table.tpl-products th{padding-inline:5px;font-size:13px}
+}
+@media(max-width:980px){
+  .top-tools .dv-head-search{display:none}
+  .gs-table.tpl-products{min-width:870px}
+  .gs-table td,.gs-table th{padding-inline:5px;font-size:13px}
+  .gs-table .gs-ops{gap:6px}
+  .gs-table td:last-child,.gs-table th:last-child{position:sticky;right:0;background:white;box-shadow:-4px 0 8px -6px #7e8da9}
+  .gs-table th:last-child{background:#fafafa}
+}
+@media(max-width:720px){
+  .top-tools .dv-head-search{display:none}
+  .dv-tpl-page .tpl-l-filter.gs-bar .gs-filters:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dv-tpl-page .tpl-l-filter.gs-bar .gs-filter{width:100%}
+  .dv-tpl-page .tpl-l-filter.gs-bar{display:block}
+  .gs-bar .tpl-l-actions{margin-top:12px}
+  .gs-bar.is-folded .tpl-l-actions{margin-top:0}
+  .group-screen .gs-scroll{margin-inline:-6px}
+  .tpl-l-actions.gs-add{flex-wrap:wrap}
+  .gs-ref-table.tpl-products{min-width:540px}
+  .gs-table.tpl-products{min-width:820px}
+  .gs-table .gs-ops{gap:7px}
+  .tpl-dialog .modal-body{overscroll-behavior-y:auto}
+}
+@media(max-width:420px){.topbar{gap:5px}.topbar .brand{font-size:13px}.top-tools #resetDemo{margin-right:0;font-size:12px}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#groups" data-page="groups" aria-label="DramaVideo 后台首页"><span class="brand-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="dvMark" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#4817dc"/><stop offset=".6" stop-color="#eb008f"/><stop offset="1" stop-color="#ff2381"/></linearGradient></defs><path d="M3 19 7 4h6a8 8 0 0 1 0 16H3z" fill="url(#dvMark)"/><path d="M10 8 17 12 8 16z" fill="#351263"/><path d="M14 11 17 12 13 14z" fill="#48d9fb"/></svg></span><span class="brand-divider"></span><span>DramaVideo Backend</span><span class="version-dv">v1.7.0</span></a>
+    <nav class="topnav" aria-label="后台中心">
+      <button type="button" class="selected" data-page="groups">投放中心</button>
+    </nav>
+    <div class="top-tools"><button class="gs-link" id="resetDemo" type="button">重置示例</button>
+      <label class="dv-head-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6"/></svg><input placeholder="搜索菜单" id="dvMenuSearch" aria-label="搜索管理页面" autocomplete="off"></label>
+      <span class="avatar" aria-label="演示管理员"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 19 7 4h6a8 8 0 0 1 0 16H3z" fill="url(#dvMark)"/><path d="M10 8 17 12 8 16z" fill="#351263"/></svg></span>
+    </div>
+  </header>
+  <aside class="sidebar">
+    <nav aria-label="投放中心菜单">
+      <button type="button" class="nav-item" data-page="groups"><span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="6.6" r="3.2"/><path d="M1.6 16.6a5.9 5.6 0 0 1 11.8 0m.3-13.2a3.2 3.2 0 0 1 0 6.4m1.1 1.6q3.5 1.3 3.6 5.2"/></svg></span>用户分群</button>
+      <button type="button" class="nav-item" data-page="templates"><span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="11" rx="1"/><circle cx="8.5" cy="8.5" r="3"/><path d="M4 14v3h15V6h-3"/></svg></span>充值模板管理</button>
+    </nav>
+    <div class="sidebar-foot"><span class="demo-dot"></span>演示数据 · 仅保存在本机</div>
+  </aside>
+  <main id="view" class="main-content" aria-label="后台内容"></main>
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  
+  <script>
+(() => {
+  'use strict';
+  const $=s=>document.querySelector(s);
+  const KEY='dv-user-segments-demo-v1';
+  const M=(()=>{
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const get = (items, id) => items.find(item => item.id === id);
+  const panelAudienceNames = {unpaid:'未付费用户',paid:'已付费用户'};
+  function renewalCopyFor(panel) {
+    const prefs=panel?.renewalCopy;
+    return {weekly:prefs?.weekly!==false,series:prefs?.series!==false};
+  }
+  function templatePanel(template, audience) {
+    if(audience==='paid')return {key:'paid',panel:template.audiences?.paid??{skus:[]}};
+    return {key:'unpaid',panel:template};
+  }
+
+    return {get,copy,panelAudienceNames,renewalCopyFor,templatePanel};
+  })();
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const opt=(v,t,s)=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`;
+  const localStorage=(()=>{
+    try{const real=window.localStorage;real.getItem(KEY);return real;}catch{
+      const memory=new Map();
+      const foot=document.querySelector('.sidebar-foot');
+      if(foot)foot.textContent='交互原型 · 仅本次打开有效';
+      return {getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)};
+    }
+  })();
+  const GROUP_FIELDS={
+    age:{label:'用户类型',options:['新用户','老用户']},
+    source:{label:'用户来源',options:['自然用户','投放用户']},
+    media:{label:'投放渠道',options:['Meta','AppLovin','TikTok','Snapchat','Pinterest','NewsBreak','Google Ads']},
+    country:{label:'国家及地区',options:['美国','加拿大','英国','澳大利亚','新西兰','德国','法国','意大利','荷兰','西班牙','葡萄牙','爱尔兰','波兰','瑞典','瑞士','比利时','奥地利','挪威','丹麦','芬兰','墨西哥','巴西','阿根廷','智利','秘鲁','哥伦比亚','厄瓜多尔','乌拉圭','委内瑞拉','中国','中国香港','中国台湾','中国澳门','日本','韩国','印度','印度尼西亚','马来西亚','泰国','菲律宾','新加坡','越南','巴基斯坦','孟加拉国','土耳其','沙特阿拉伯','阿联酋','以色列','埃及','南非','尼日利亚','肯尼亚','卡塔尔','科威特','俄罗斯','乌克兰','捷克','匈牙利','罗马尼亚','希腊','其他']},
+    paid:{label:'充值状态',options:['未充值','已充值']},
+    subscription:{label:'订阅状态',options:['未订阅','待首扣','订阅中','已取消','已到期']}
+  };
+  const groupAppName=id=>id==='dv'?'DramaVideo':(M.get(data.sites,id)?.name||id);
+  const groupById=id=>data.groups.find(g=>g.id===id);
+  const groupAudience=a=>a==='paid'?'已充值用户':'未充值用户';
+  const groupSiteSummary=g=>g.sites.length?g.sites.map(groupAppName).join('、'):'全部应用';
+  function describeGroup(g){
+    if(g.type==='specified')return '指定 '+g.ids.length+' 个用户 ID';
+    return g.conditions.map(c=>GROUP_FIELDS[c.field].label+(c.op==='notIn'?' 不属于 ':' 为 ')+c.values.join('、')).join(' 且 ');
+  }
+  function groupMatchesCondition(c,value){
+    if(value==null||value===''||(Array.isArray(value)&&!value.length))return false;
+    const match=[].concat(value).some(val=>c.values.includes(val));
+    return c.op==='notIn'?!match:match;
+  }
+  function groupPanelConflict(g,who){
+    if(!g||g.type!=='dynamic')return false;
+    return g.conditions.some(c=>(c.field==='paid'&&!groupMatchesCondition(c,who==='paid'?'已充值':'未充值'))||(who==='unpaid'&&c.field==='subscription'&&!groupMatchesCondition(c,'未订阅')));
+  }
+  function groupReferences(id){
+    const refs=[];
+    for(const t of data.templates)for(const a of ['paid','unpaid']){
+      const panel=M.templatePanel(t,a).panel;
+      const index=(panel.strategies||[]).findIndex(r=>r.groupId===id);
+      if(index>=0)refs.push({t,a,index,rule:panel.strategies[index]});
+    }
+    return refs;
+  }
+  function matchCopyRules(rules,profile,base){
+    const log=[];
+    let chosen=null;
+    const bad=!profile||!profile.site||profile.unknown;
+    for(const [index,rule] of rules.entries()){
+      const g=groupById(rule.groupId);
+      let why='';
+      if(bad)why='用户信息异常';
+      else if(!rule.enabled)why='策略已停用';
+      else if(!g?.enabled)why=g?'人群已停用':'人群不存在';
+      else if(g.sites.length&&!g.sites.includes(profile.site))why='应用不匹配';
+      else if(g.type==='specified'){
+        if(!g.ids.includes(profile.uid))why='用户 ID 不在名单中';
+      }else{
+        const missed=g.conditions.find(c=>!groupMatchesCondition(c,profile[c.field]));
+        if(missed)why=GROUP_FIELDS[missed.field].label+'不匹配';
+      }
+      const hit=!why&&!chosen;
+      if(hit)chosen={rule,g,index};
+      log.push({name:g?.name||'已失效人群',hit,why:why||(hit?'命中并生效':'符合条件，优先级较低')});
+    }
+    function decide(k){
+      if(bad)return {show:true,from:'异常时展示'};
+      const explicit=chosen?.rule[k];
+      if(explicit==='show'||explicit==='hide')return {show:explicit==='show',from:'人群策略'};
+      return {show:base[k]!==false,from:'面板默认'};
+    }
+    return {log,chosen,weekly:decide('weekly'),series:decide('series')};
+  }
+  function syncStrategyButton(){
+    const btn=$('#tplStrategies');
+    if(!btn)return;
+    const list=editableCampaignPanel()?.strategies||[];
+    btn.textContent='人群策略（'+list.length+'）';
+    btn.title=groupAudience(ui.templateAudience)+'面板，共 '+list.length+' 条策略';
+  }
+  function startStrategyEditor(){
+    if(!ui.campaignDraft||$('#campaignCatalog')?.open)return;
+    openPanelStrategies();
+  }
+  function seedGroups(){
+    const condition=(field,...values)=>({field,op:'in',values});
+    const dynamic=(id,name,conditions,enabled=true,sites=[])=>({id,name,sites,type:'dynamic',enabled,note:'',conditions,ids:[]});
+    return [
+      {id:'10001',name:'指定测试用户',sites:['dv'],type:'specified',enabled:true,note:'用于验证同一用户命中多条策略时的展示顺序。',conditions:[],ids:['10086','10087','demo-dv-a']},
+      dynamic('10002','美国已充值用户',[condition('country','美国'),condition('paid','已充值')]),
+      dynamic('10003','Meta 新用户',[condition('source','投放用户'),condition('media','Meta'),condition('age','新用户')]),
+      dynamic('10004','整剧购买待首扣用户',[condition('subscription','待首扣')]),
+      dynamic('10005','自然流量用户',[condition('source','自然用户')]),
+      dynamic('10006','英语地区未充值用户',[condition('country','英国','澳大利亚','加拿大'),condition('paid','未充值')],false,['dv'])
+    ];
+  }
+
+  function sampleData(){
+    const sites=[{id:'dv',name:'DramaVideo'},{id:'app-b',name:'示例应用 B'},{id:'app-c',name:'示例应用 C'}];
+    const blank=()=>({renewalCopy:{weekly:true,series:true},strategies:[]});
+    const create=(id,name)=>({id,name,...blank(),audiences:{paid:blank()}});
+    const sample=create('demo-weekly-series','周会员+整剧解锁');
+    sample.audiences.paid.strategies=[
+      {groupId:'10001',weekly:'hide',series:'show',enabled:true},
+      {groupId:'10002',weekly:'show',series:'inherit',enabled:true}
+    ];
+    sample.strategies=[{groupId:'10003',weekly:'inherit',series:'hide',enabled:true}];
+
+    const organic=create('demo-organic','自然流量模板');
+    organic.strategies=[{groupId:'10005',weekly:'show',series:'inherit',enabled:true}];
+    const spare=create('demo-basic','通用充值模板');
+    return {sites,groups:seedGroups(),nextGroupId:10007,templates:[sample,organic,spare]};
+  }
+  let data=sampleData();
+  try{
+    const saved=JSON.parse(localStorage.getItem(KEY));
+    if(saved&&Array.isArray(saved.groups)&&Array.isArray(saved.templates)&&Array.isArray(saved.sites))data=saved;
+  }catch{}
+  const template=id=>M.get(data.templates,id);
+  const ui={page:location.hash==='#templates'?'templates':'groups',campaignDraft:null,templateAudience:'paid'};
+  let modalFocus,toastTimer;
+  function persist(){
+    try{localStorage.setItem(KEY,JSON.stringify(data));return true}
+    catch{toast('无法保存，请检查浏览器的本地存储空间。',true);return false}
+  }
+  function toast(message,error=false){clearTimeout(toastTimer);const el=$('#toast');el.textContent=message;el.className='toast show'+(error?' error':'');toastTimer=setTimeout(()=>el.className='toast',3100);}
+  function closeModal(){
+    $('#modalRoot').innerHTML='';
+
+    ui.campaignDraft=null;
+
+
+    document.body.classList.remove('modal-open');
+    if(modalFocus?.isConnected)modalFocus.focus({preventScroll:true});
+  }
+  function modal(title,body,footer='',wide=false){
+    const previous=$('#modalRoot .modal'),lastId=previous?.contains(document.activeElement)&&$('#modalTitle').textContent===title?document.activeElement.id:'';
+    if(!previous)modalFocus=document.activeElement;
+    $('#modalRoot').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><section class="modal${wide?' modal-wide':''}" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><header class="modal-header"><h2 id="modalTitle">${esc(title)}</h2><button type="button" class="close-btn" aria-label="关闭对话框" data-action="close">×</button></header><div class="modal-body">${body}</div><footer class="modal-footer">${footer||'<button class="btn" data-action="close">关闭</button>'}</footer></section></div>`;
+    document.body.classList.add('modal-open');
+    const dialog=$('#modalRoot .modal');
+    requestAnimationFrame(()=>{if(dialog.isConnected)(lastId&&document.getElementById(lastId)||dialog.querySelector('[autofocus]')||dialog.querySelector('button'))?.focus({preventScroll:true});});
+  }
+
+  function render(){
+    const activePage=ui.page;
+    document.title=(activePage==='templates'?'充值模板人群策略':'用户分群')+' · DramaVideo Backend';
+    document.querySelectorAll('.sidebar [data-page]').forEach(b=>{const active=b.dataset.page===activePage;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+
+    $('#view').innerHTML=activePage==='templates'?renderTemplates():renderGroups();
+  }
+  function navigate(page){
+    if(!['groups','templates'].includes(page))return;
+    closeModal();ui.page=page;
+    try{if(location.hash!=='#'+page)history.pushState(null,'','#'+page)}catch{}
+    render();window.scrollTo(0,0);
+  }
+  window.addEventListener('popstate',()=>{
+    $('#gsAsk')?.remove();
+    closeModal();ui.page=location.hash==='#templates'?'templates':'groups';render();
+  });
+  function renderKeep(){const active=document.activeElement,id=active?.id,start=active?.selectionStart,end=active?.selectionEnd,x=window.scrollX,y=window.scrollY;render();if(id){const next=document.getElementById(id);next?.focus({preventScroll:true});if(next?.setSelectionRange&&typeof start==='number')try{next.setSelectionRange(start,end);}catch(_){}}window.scrollTo(x,y);}
+  function editTemplate(id){
+    const existing=template(id);
+    if(!existing)return;
+    if(ui.page!=='templates')navigate('templates');
+    openTemplateEditor({...M.copy(existing),recommendedSku:existing.recommendedSku||''},'编辑充值模板',tplListAudience(id));
+  }
+  const tplPaths={
+    edit:'M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 4l4 4 m-10 6-1 4 4-1L22 8l-4-4z',
+    delete:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
+    up:'M12 21V3M4 11l8-8 8 8', down:'M12 3v18M4 13l8 8 8-8',
+    plus:'M3 12h18M12 3v18', close:'M5 5l14 14M5 19L19 5', reset:'M4 8a9 9 0 1 1-1 6M4 3v5h5',
+    search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0 M16 16l5 5',
+    arrowUp:'M5 15l7-7 7 7',arrowDown:'M5 9l7 7 7-7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+    info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.4'
+  };
+  function tplIcon(name,size=14){
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${tplPaths[name]||''}"/></svg>`;
+  }
+
+  // 仅在浏览器内解析单列名单。ID 始终作为字符串处理。
+  function groupTrimHeader(text){
+    return String(text??'').replace(/^\uFEFF/,'').replace(/^\s*(?:用户\s*(?:ID|编号)|user[ _-]*id|uid|id)[ \t]*(?:\r\n?|\n|$)/i,'');
+  }
+  function parseGroupIds(text){
+    const ids=[],invalid=[],seen=new Set();
+    let duplicates=0;
+    for(const id of groupTrimHeader(text).split(/[\s,，;；、]+/)){
+      if(!id)continue;
+      if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))invalid.push(id);
+      else if(seen.has(id))duplicates++;
+      else {seen.add(id);ids.push(id);}
+    }
+    return {ids,invalid,duplicates};
+  }
+
+  async function groupFileText(file){
+    const ext=String(file?.name||'').split('.').pop().toLowerCase();
+    if(!['csv','txt','xlsx'].includes(ext))throw Error('请选择 .xlsx、.csv 或 .txt 文件');
+    if(file.size>2*1024*1024)throw Error('文件不能超过 2 MB，请拆分后导入');
+    if(!file.size)throw Error('文件为空，请填写用户 ID');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const oneCol='仅支持单列用户 ID，请删除其他列后再导入';
+    let rows;
+    if(ext==='xlsx'){
+      rows=await groupWorksheetIds(bytes,oneCol);
+    }else{
+      let raw;
+      const encoding=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
+      try{raw=new TextDecoder(encoding,{fatal:true}).decode(bytes);}
+      catch{raw=new TextDecoder('gb18030').decode(bytes);}
+      if(raw.includes('\0'))throw Error('文件内容无法识别，请另存为 UTF-8 文本');
+      if(ext==='txt')rows=[raw];
+      else {
+        rows=[];
+        for(const line of raw.split(/\r\n?|\n/)){
+          const value=line.trim().replace(/^"((?:[^"]|"")*)"$/,(_,s)=>s.replace(/""/g,'"'));
+          if(!value)continue;
+          if(/[,，;；、\t]/.test(value))throw Error(oneCol);
+          rows.push(value);
+        }
+      }
+    }
+    const text=groupTrimHeader(rows.join('\n')).trim();
+    if(ext!=='txt'&&text.split('\n').some(row=>/[\s,，;；、]/.test(row)))throw Error(oneCol);
+    const entries=text.split(/[\s,，;；、]+/).filter(Boolean);
+    if(!entries.length)throw Error('未读取到用户 ID，请检查文件内容');
+    if(entries.length>10000)throw Error('单次最多导入 10,000 条用户 ID，请拆分后再试');
+    return entries.join('\n');
+  }
+
+  // 只读取工作簿索引、首个工作表及必要的字符串和数字格式，其他附件不解压。
+  async function groupWorksheetIds(bytes,oneCol){
+    const invalid='无法识别 Excel 文件，请另存为 .xlsx 或单列 CSV';
+    const tooBig='表格内容过大，请只保留用户 ID 列或拆分后再试';
+    const unsupported='当前浏览器无法读取此表格，请另存为单列 CSV';
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+    const decode=b=>new TextDecoder().decode(b), files=new Map();
+    let end=bytes.length-22;
+    for(;end>=Math.max(0,bytes.length-65557);end--){
+      if(u32(end)===0x06054b50&&end+22+u16(end+20)===bytes.length)break;
+    }
+    if(end<Math.max(0,bytes.length-65557))throw Error(invalid);
+    const count=u16(end+10);
+    if(count>2048)throw Error(tooBig);
+    let pos=u32(end+16);
+    for(let i=0;i<count;i++){
+      if(pos+46>end||u32(pos)!==0x02014b50)throw Error(invalid);
+      const nameLength=u16(pos+28),name=decode(bytes.subarray(pos+46,pos+46+nameLength));
+      const next=pos+46+nameLength+u16(pos+30)+u16(pos+32);
+      if(next>end||files.has(name))throw Error(invalid);
+      files.set(name,pos);pos=next;
+    }
+    let budget=10*1024*1024;
+    async function xml(name){
+      const entry=files.get(name);
+      if(entry===undefined||u16(entry+8)&1)throw Error(invalid);
+      const offset=u32(entry+42),method=u16(entry+10),size=u32(entry+24);
+      if(size>budget)throw Error(tooBig);
+      if(offset+30>end||u32(offset)!==0x04034b50)throw Error(invalid);
+      const from=offset+30+u16(offset+26)+u16(offset+28),to=from+u32(entry+20);
+      if(to>end)throw Error(invalid);
+      const compressed=bytes.subarray(from,to);
+      let source;
+      if(method===0)source=compressed;
+      else if(method===8){
+        let stream;
+        try{stream=new DecompressionStream('deflate-raw');}catch{throw Error(unsupported);}
+        const reader=new Blob([compressed]).stream().pipeThrough(stream).getReader();
+        source=new Uint8Array(size);
+        let length=0;
+        for(;;){
+          let piece;
+          try{piece=await reader.read();}catch{throw Error(invalid);}
+          if(piece.done)break;
+          if(length+piece.value.length>size){await reader.cancel().catch(()=>{});throw Error(invalid);}
+          source.set(piece.value,length);length+=piece.value.length;
+        }
+        if(length!==size)throw Error(invalid);
+      }else throw Error(unsupported);
+      if(source.length!==size)throw Error(invalid);
+      budget-=size;
+      const value=decode(source);
+      if(/<!DOCTYPE|<!ENTITY/i.test(value))throw Error(invalid);
+      const doc=new DOMParser().parseFromString(value,'application/xml');
+      if(doc.getElementsByTagName('parsererror').length)throw Error(invalid);
+      return doc;
+    }
+    const els=(el,tag)=>Array.from(el.getElementsByTagNameNS('*',tag));
+    const sheet=els(await xml('xl/workbook.xml'),'sheet')[0];
+    const relId=sheet&&Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
+    const rel=els(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(e=>e.getAttribute('Id')===relId);
+    if(!relId||!rel||rel.getAttribute('TargetMode')==='External')throw Error(invalid);
+    const target=rel.getAttribute('Target')||'';
+    const path=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+    if(!/^xl\/worksheets\/[^/]+\.xml$/i.test(path))throw Error('请将用户 ID 放在 Excel 的第一张工作表中');
+    const doc=await xml(path),cells=els(doc,'c');
+    if(cells.length>50000)throw Error(tooBig);
+    const rich=el=>els(el,'t').map(t=>t.textContent).join('');
+    const shared=cells.some(c=>c.getAttribute('t')==='s')?els(await xml('xl/sharedStrings.xml'),'si').map(rich):[];
+    const padding=[];
+    if(files.has('xl/styles.xml')){
+      const styles=await xml('xl/styles.xml'),formats=new Map(els(styles,'numFmt').map(e=>[e.getAttribute('numFmtId'),e.getAttribute('formatCode')]));
+      const xf=els(styles,'cellXfs')[0];
+      if(xf)for(const f of els(xf,'xf')){
+        const mask=formats.get(f.getAttribute('numFmtId'))||'';
+        padding.push(/^0{2,64}$/.test(mask)?mask.length:0);
+      }
+    }
+    let column='',priorRow=null;
+    const rows=[];
+    for(const cell of cells){
+      if(els(cell,'f').length)throw Error('用户 ID 列包含公式，请粘贴为文本值后导入');
+      const type=cell.getAttribute('t')||'n';
+      let value=els(cell,'v')[0]?.textContent?.trim()||'';
+      if(type==='inlineStr')value=rich(cell);
+      if(type==='s'&&value){
+        if(!/^\d+$/.test(value)||shared[+value]===undefined)throw Error(invalid);
+        value=shared[+value];
+      }
+      value=value.trim();
+      if(!value)continue;
+      if(type==='n'){
+        if(!/^\d+(?:\.0+)?$/.test(value)||value.split('.')[0].replace(/^0+/,'').length>15)
+          throw Error('数字格式可能导致用户 ID 失真，请改用文本格式重新导入');
+        value=value.split('.')[0].padStart(padding[Number(cell.getAttribute('s'))]||0,'0');
+      }
+      if(!['n','s','str','inlineStr'].includes(type))throw Error('请将用户 ID 列转换为文本格式');
+      const col=/^[A-Z]+/i.exec(cell.getAttribute('r')||'')?.[0]?.toUpperCase()||'A';
+      if(priorRow===cell.parentNode||(column&&column!==col))throw Error(oneCol);
+      column=col;priorRow=cell.parentNode;
+      if(value.length>1024||rows.length>=10001)throw Error(tooBig);
+      rows.push(value);
+    }
+    return rows;
+  }
+
+  const blankGroupFilters=()=>({site:'',term:'',type:'',state:''});
+  const gsPage={page:1,size:10,fold:false,filters:blankGroupFilters(),draft:blankGroupFilters()};
+  const gsType=g=>g.type==='dynamic'?'动态人群':'指定人群';
+  function renderGroups(){
+    const s=gsPage,filters=s.filters,draft=s.draft;
+    const filtered=data.groups.filter(g=>
+      (!filters.site||!g.sites.length||g.sites.includes(filters.site))&&
+      (!filters.term||(g.id+' '+g.name).toLowerCase().includes(filters.term.toLowerCase()))&&
+      (!filters.type||g.type===filters.type)&&
+      (!filters.state||g.enabled===(filters.state==='on'))
+    );
+    const pages=Math.max(Math.ceil(filtered.length/s.size),1);
+    s.page=Math.min(Math.max(1,s.page),pages);
+    const shown=filtered.slice((s.page-1)*s.size,s.page*s.size);
+    const sel=(k,label,placeholder,choices)=>`<label class="gs-filter"><span class="tpl-label">${label}</span><span class="gs-select"><select class="tpl-input" data-gs-filter="${k}" id="gs-${k}">${opt('',placeholder,draft[k])}${choices.map(([value,text])=>opt(value,text,draft[k])).join('')}</select>${tplIcon('arrowDown',13)}</span></label>`;
+    const rows=shown.map(g=>{
+      const id=esc(g.id),n=groupReferences(g.id).length;
+      const actions=[['edit','编辑'],['copy','复制'],['delete','删除']].map(([name,label])=>`<button class="gs-link ${name==='delete'?'gs-danger':''}" type="button" data-action="gs-${name}" data-id="${id}" aria-label="${label} ${esc(g.name)}">${label}</button>`).join('');
+      const summary=g.type==='specified'?'指定 '+g.ids.length+' 个用户 ID':g.conditions.map(c=>GROUP_FIELDS[c.field].label+(c.op==='notIn'?' 不属于 ':'为')+c.values.join('、')).join('、');
+      return `<tr>
+        <td>${id}</td>
+        <td><button class="gs-link gs-name" data-action="gs-read" data-id="${id}" title="${esc(g.name)}">${esc(g.name)}</button></td>
+        <td><span class="gs-clamp" title="${esc(groupSiteSummary(g))}">${esc(groupSiteSummary(g))}</span></td>
+        <td>${gsType(g)}</td>
+        <td><button class="gs-desc" data-action="gs-read" data-id="${id}" title="${esc(describeGroup(g))}"><span class="gs-clamp">${esc(summary)}</span></button></td>
+        <td>${n?`<button class="gs-link" data-action="gs-refs" data-id="${id}" title="查看引用面板">${n}</button>`:'0'}</td>
+        <td><button type="button" class="gs-switch tpl-switch" role="switch" aria-checked="${g.enabled}" aria-label="${esc(g.name)}启用状态" data-action="gs-toggle" data-id="${id}"><span class="tpl-track"><span class="copy-state">${g.enabled?'开启':'关闭'}</span></span></button></td>
+        <td><div class="gs-ops">${actions}</div></td>
+      </tr>`;
+    }).join('');
+    const pager=(n,label,icon,off)=>`<button type="button" data-action="gs-page" data-id="${n}" aria-label="${label}"${off?' disabled':''}${!icon&&n===s.page?' aria-current="page"':''}>${icon?tplIcon(icon,13):n}</button>`;
+    return `<div class="dv-tpl-page group-screen">
+      <section class="tpl-l-block tpl-l-filter gs-bar${s.fold?' is-folded':''}" aria-label="用户分群筛选">
+        <div class="gs-filters"${s.fold?' hidden':''}>
+          ${sel('site','所属应用','全部应用',data.sites.map(site=>[site.id,groupAppName(site.id)]))}
+          <label class="gs-filter"><span class="tpl-label">人群名称</span><input data-gs-filter="term" id="gs-term" class="tpl-input" placeholder="请输入人群名称或 ID" value="${esc(draft.term)}" maxlength="80" autocomplete="off"></label>
+          ${sel('type','人群类型','请选择人群类型',[['dynamic','动态人群'],['specified','指定人群']])}
+          ${sel('state','启用状态','请选择启用状态',[['on','开启'],['off','关闭']])}
+        </div>
+        ${s.fold?'<button class="tpl-l-folded-label" data-action="gs-fold">筛选条件</button>':''}
+        <div class="tpl-l-actions">
+          <button type="button" class="tpl-btn" data-action="gs-reset">${tplIcon('reset')}重置</button>
+          <button type="button" class="tpl-btn primary" data-action="gs-search">${tplIcon('search')}搜索</button>
+        </div>
+        <button type="button" class="tpl-btn circle tpl-l-fold" data-action="gs-fold" aria-expanded="${!s.fold}" aria-label="${s.fold?'展开':'收起'}筛选条件">${tplIcon(s.fold?'arrowDown':'arrowUp',12)}</button>
+      </section>
+      <section class="tpl-l-block" aria-label="用户分群">
+        <div class="tpl-l-actions gs-add"><button class="tpl-btn primary" data-action="gs-new">${tplIcon('plus')}新建人群</button></div>
+        <div class="gs-scroll"><table class="tpl-products gs-table" aria-label="用户分群列表"><colgroup><col style="width:8%"><col style="width:16%"><col style="width:12%"><col style="width:10%"><col><col style="width:9%"><col style="width:8%"><col style="width:15%"></colgroup>
+          <thead><tr><th>人群 ID</th><th>人群名称</th><th>所属应用</th><th>人群类型</th><th>人群条件</th><th>引用次数</th><th>启用状态</th><th>操作</th></tr></thead>
+          <tbody>${rows||'<tr><td colspan="8" class="tpl-empty">暂无数据</td></tr>'}</tbody>
+        </table></div>
+        <nav class="tpl-l-pager" aria-label="用户分群分页">
+          <select id="gs-page-size" aria-label="每页条数">${[10,20,50,100].map(n=>opt(n,n+'条/页',s.size)).join('')}</select>
+          ${pager(s.page-1,'上一页','left',s.page===1)}
+          ${Array.from({length:pages},(_,i)=>i+1).filter(n=>n===1||n===pages||Math.abs(n-s.page)<=2).map((n,i,a)=>(i&&n-a[i-1]>1?'…':'')+pager(n,'第 '+n+' 页')).join('')}
+          ${pager(s.page+1,'下一页','right',s.page===pages)}
+          <span>共 ${filtered.length} 条</span>
+        </nav>
+      </section>
+    </div>`;
+  }
+
+  function gsModal(title,body,footer,small=false){
+    modal(title,body,footer||'<button type="button" class="tpl-btn" data-action="close">关闭</button>');
+    $('#modalRoot .modal').classList.add('tpl-dialog',small?'tpl-confirm':'gs-modal');
+    $('#modalRoot .modal-backdrop').classList.add('tpl-overlay');
+  }
+  function showGroupRefs(g,detail){
+    const refs=groupReferences(g.id);
+    const row=(k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+    const details=detail?`<dl class="gs-detail">
+      ${row('人群名称',g.name)}${row('人群 ID',g.id)}${row('所属应用',groupSiteSummary(g))}${row('人群类型',gsType(g))}
+      ${row('启用状态',g.enabled?'开启':'关闭')}${row('人群条件',describeGroup(g))}
+      ${g.type==='specified'?row('用户 ID',g.ids.join('、')):''}${g.note?row('备注',g.note):''}</dl>`:`<p class="gs-ref-title">${esc(g.name)} · 共 ${refs.length} 个面板引用</p>`;
+    const refsHtml=refs.map(({t,a,index,rule})=>`<tr><td>${esc(t.name)}</td><td>${groupAudience(a)}面板</td><td>${index+1}</td><td>${!g.enabled?'人群已停用':!rule.enabled?'策略已停用':groupPanelConflict(g,a)?'条件冲突':'开启'}</td><td><button class="gs-link" type="button" data-action="gs-jump" data-id="${esc(t.id)}" data-who="${a}">查看策略</button></td></tr>`).join('');
+    gsModal(detail?'人群详情':'引用详情',details+`<div class="gs-scroll"><table class="tpl-products gs-ref-table"><thead><tr><th style="width:30%">充值模板</th><th>用户面板</th><th style="width:13%">优先级</th><th style="width:17%">状态</th><th style="width:16%">操作</th></tr></thead><tbody>${refsHtml||'<tr><td colspan="5" class="tpl-empty">暂无引用</td></tr>'}</tbody></table></div>`);
+  }
+
+  function groupPersist(next,message){
+    const previous=data;
+    data=next;
+    if(!persist()){data=previous;return false}
+    closeModal();renderKeep();toast(message);return true;
+  }
+  function commitGroupForm(draft){
+    const existing=groupById(draft.id);
+    if(draft.id&&!existing)return '该人群已删除，请刷新列表。';
+    if(data.groups.some(g=>g.id!==draft.id&&g.name.trim().toLowerCase()===draft.name.trim().toLowerCase()))return '人群名称已存在，请更换名称。';
+    const next=M.copy(data);
+    const group=M.copy(draft);
+    if(existing)next.groups[next.groups.findIndex(g=>g.id===draft.id)]=group;
+    else{
+      group.id=String(next.nextGroupId++);
+      next.groups.unshift(group);
+    }
+    if(JSON.stringify(next).length>2890000)return '原型本地数据已接近上限，请减少用户 ID 数量。';
+    const save=()=>{
+      if(!existing)Object.assign(gsPage,{page:1,draft:blankGroupFilters(),filters:blankGroupFilters(),fold:false});
+      return groupPersist(next,existing?'人群已更新':'人群已创建');
+    };
+    const refs=existing?groupReferences(existing.id):[];
+    if(refs.length){
+      const conflicts=refs.filter(r=>groupPanelConflict(group,r.a)).length;
+      const info=conflicts?'其中 '+conflicts+' 个面板与更新后的人群条件冲突，匹配时会跳过。':'';
+      gsAsk('保存人群修改','该人群已被 '+refs.length+' 个面板引用，保存后将按新条件匹配。'+info,'确认保存',save);
+      return '';
+    }
+    return save()?'':'保存失败，请检查本地存储。';
+  }
+  function gsAsk(title,message,actionLabel,onConfirm,danger=false){
+    if($('#gsAsk'))return;
+    const dlg=document.createElement('dialog');
+    dlg.className='tpl-child gs-ask';dlg.id='gsAsk';
+    dlg.setAttribute('aria-labelledby','gsAskTitle');
+    dlg.innerHTML=`<header class="tpl-child-head"><h2 id="gsAskTitle">${esc(title)}</h2><button aria-label="关闭" class="tpl-child-x" type="button">${tplIcon('close')}</button></header>
+      <p>${esc(message)}</p><footer class="tpl-child-foot"><button class="tpl-btn" type="button">取消</button><button class="tpl-btn ${danger?'danger':'primary'}" id="gsApprove" type="button">${esc(actionLabel)}</button></footer>`;
+    document.body.appendChild(dlg);
+    const dispose=()=>{dlg.close();dlg.remove()};
+    dlg.addEventListener('cancel',e=>{e.preventDefault();dispose()});
+    dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dispose();if(b.id==='gsApprove')onConfirm()});
+    dlg.showModal();
+  }
+
+  function gsAction(name,id,target){
+    if(!name.startsWith('gs-'))return false;
+    const g=groupById(id);
+    if(name==='gs-search'){gsPage.filters={...gsPage.draft,term:$('#gs-term').value.trim()};gsPage.page=1;renderKeep()}
+    if(name==='gs-reset'){Object.assign(gsPage,{draft:blankGroupFilters(),filters:blankGroupFilters(),page:1,fold:false});renderKeep()}
+    if(name==='gs-fold'){gsPage.fold=!gsPage.fold;renderKeep()}
+    if(name==='gs-page'){gsPage.page=Number(id);render();window.scrollTo(0,0)}
+    if(name==='gs-new')openGroupForm();
+    if(name==='gs-edit'&&g)openGroupForm(g);
+    if(name==='gs-copy'&&g)openGroupForm(g,true);
+    if(name==='gs-read'&&g)showGroupRefs(g,true);
+    if(name==='gs-refs'&&g)showGroupRefs(g,false);
+    if(name==='gs-jump'&&template(id)){
+      tplListSaved(id,target.dataset.who);
+      editTemplate(id);startStrategyEditor();
+    }
+    if((name==='gs-delete'||name==='gs-toggle')&&g){
+      const refs=groupReferences(id).length;
+      const remove=name==='gs-delete',label=remove?'删除':(g.enabled?'停用':'启用');
+      if(remove&&refs){
+        gsModal('无法删除人群',`<p>「${esc(g.name)}」仍被 ${refs} 个面板引用。请先移除引用，再删除人群。</p>`,`<button type="button" class="tpl-btn" data-action="close">取消</button><button type="button" class="tpl-btn primary" data-action="gs-refs" data-id="${esc(g.id)}">查看引用</button>`,true);
+        return true;
+      }
+      const commit=()=>{
+        const next=M.copy(data);
+        if(remove)next.groups=next.groups.filter(item=>item.id!==id);
+        else next.groups.find(x=>x.id===id).enabled=!g.enabled;
+        groupPersist(next,'人群已'+label);
+      };
+      if(remove||refs){
+        const note=remove?'删除后无法恢复。':('该人群已被 '+refs+' 个面板引用。'+(g.enabled?'停用后将跳过该人群，继续匹配下一条策略。':'启用后按各面板的规则匹配。'));
+        gsAsk(label+'人群','确认'+label+'「'+g.name+'」吗？'+note,'确认'+label,commit,remove);
+      }else commit();
+    }
+    return true;
+  }
+  function gsTrackFilter(e){
+    if(e.target.dataset.gsFilter)gsPage.draft[e.target.dataset.gsFilter]=e.target.value;
+    if(e.type==='change'&&e.target.id==='gs-page-size'){gsPage.size=Number(e.target.value);gsPage.page=1;renderKeep()}
+  }
+  document.addEventListener('input',gsTrackFilter);
+  document.addEventListener('change',gsTrackFilter);
+  document.addEventListener('keydown',e=>{
+    if(e.target.id==='gs-term'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();gsAction('gs-search')}
+  });
+
+
+  function openGroupForm(original=null,asCopy=false){
+    const draft=original?M.copy(original):{id:'',name:'',enabled:true,sites:[],type:'dynamic',note:'',conditions:[],ids:[]};
+    if(asCopy){
+      draft.id='';
+      const base=draft.name.slice(0,50)+' 副本';
+      draft.name=base;
+      for(let n=2;data.groups.some(g=>g.name===draft.name);n++)draft.name=base+' '+n;
+    }
+    const blank=()=>({field:'',op:'in',values:[]});
+    const conditions=draft.conditions?.length?draft.conditions:[blank()];
+    if(!Array.isArray(draft.sites))draft.sites=[];
+    const required='<span class="gf-req" aria-hidden="true">*</span>';
+    const fields=Object.keys(GROUP_FIELDS);
+    const title=asCopy?'复制人群':original?'编辑人群':'新建人群';
+    const body=`<form id="gfForm" autocomplete="off" novalidate>
+      <div class="gf-two">
+        <div>
+          <label for="gfName" class="tpl-label">人群名称${required}</label>
+          <input autofocus id="gfName" class="tpl-input" aria-required="true" value="${esc(draft.name)}" maxlength="60" placeholder="请输入人群名称">
+        </div>
+        <div>
+          <div id="gfSitesLabel" class="tpl-label">所属应用${required}</div>
+          <div class="gf-picker">
+            <button id="gfSites" type="button" data-gf-open="sites" class="tpl-input gf-select" aria-labelledby="gfSitesLabel gfSitesText" aria-expanded="false" aria-controls="gfSiteOptions">
+              <span id="gfSitesText"></span>${tplIcon('arrowDown',13)}
+            </button>
+            <div id="gfSiteOptions" class="gf-fly" role="group" aria-label="所属应用" hidden>
+              <label><input type="checkbox" data-gf-site="all">全部应用</label>
+              ${data.sites.map(s=>`<label><input type="checkbox" data-gf-site="${esc(s.id)}">${esc(groupAppName(s.id))}</label>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="gf-two">
+        <div>
+          <div class="tpl-label" id="gfTypes">人群类型${required}</div>
+          <div class="tpl-seg" role="group" aria-labelledby="gfTypes">
+            <button type="button" data-gf-type="dynamic">动态人群</button>
+            <button type="button" data-gf-type="specified">指定人群</button>
+          </div>
+        </div>
+        <div>
+          <label class="tpl-label" for="gfEnabled">启用状态</label>
+          <label class="tpl-switch-label"><span class="tpl-switch">
+            <input id="gfEnabled" type="checkbox" role="switch" aria-label="启用状态"${draft.enabled?' checked':''}>
+            <span class="tpl-track" aria-hidden="true"><span class="copy-state"></span></span>
+          </span></label>
+        </div>
+      </div>
+      <section id="gfDynamic">
+        <div class="gf-head"><span>筛选条件${required}</span><span>不同条件须同时满足，同一条件可多选</span></div>
+        <div class="gf-columns gf-headrow"><span>筛选维度</span><span>判断方式</span><span>条件值</span><span>操作</span></div>
+        <div id="gfRows"></div>
+        <div class="gf-add"><button type="button" class="tpl-btn text" id="gfAdd">${tplIcon('plus')}添加条件</button></div>
+      </section>
+      <section id="gfSpecified" hidden>
+        <div class="gf-head"><label for="gfIds">用户 ID${required}</label>
+          <button type="button" id="gfImport" class="tpl-btn text">${tplIcon('up')}导入文件</button>
+          <input id="gfFile" type="file" accept=".xlsx,.csv,.txt" hidden>
+        </div>
+        <textarea class="tpl-input" id="gfIds" aria-describedby="gfCount" rows="4" spellcheck="false" placeholder="请输入用户 ID，支持批量粘贴，每行一个">${esc((draft.ids||[]).join('\n'))}</textarea>
+        <div class="gf-hint">支持单列 .xlsx、.csv、.txt 文件，导入后自动去重。仅在本机处理，请勿输入真实用户 ID。</div>
+        <div class="gf-head gf-report">
+          <span id="gfCount" role="status"></span><button type="button" id="gfClean" class="tpl-btn text" hidden>仅保留有效 ID</button>
+        </div>
+      </section>
+      <div><label class="tpl-label" for="gfNote">备注</label>
+        <input class="tpl-input" id="gfNote" maxlength="200" value="${esc(draft.note||'')}" placeholder="请输入备注">
+      </div>
+      <div id="gfError" role="alert" hidden></div>
+    </form>`;
+    modal(title,body,'<button type="button" class="tpl-btn" data-action="close">取消</button><button type="submit" class="tpl-btn primary" form="gfForm" id="gfSave">保存</button>');
+    const root=$('#modalRoot .modal');
+    root.classList.add('tpl-dialog','gf-modal');
+    root.closest('.modal-backdrop').classList.add('tpl-overlay');
+    const find=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
+    const form=find('#gfForm'),error=find('#gfError'),ids=find('#gfIds');
+    const showError=(message='',target=null)=>{
+      error.textContent=message;
+      error.hidden=!message;
+      if(target)target.focus({preventScroll:true});
+      if(message)error.scrollIntoView({block:'nearest'});
+    };
+    const optionText=(button,text,placeholder='')=>{
+      button.firstElementChild.textContent=text||placeholder;
+      button.title=text;
+      button.classList.toggle('gf-placeholder',!text);
+    };
+    const updateSites=()=>{
+      optionText(find('#gfSites'),draft.sites.length?draft.sites.map(groupAppName).join('、'):'全部应用');
+      all('[data-gf-site]').forEach(input=>{
+        const id=input.dataset.gfSite;
+        input.checked=id==='all'?!draft.sites.length:draft.sites.includes(id);
+      });
+    };
+    const updateStatus=()=>{
+      find('#gfEnabled+.tpl-track .copy-state').textContent=find('#gfEnabled').checked?'开启':'关闭';
+    };
+    const countIds=()=>{
+      const {ids:valid,invalid,duplicates}=parseGroupIds(ids.value);
+      const message=['有效 '+valid.length+' 个','重复 '+duplicates+' 个','无效 '+invalid.length+' 个'];
+      if(invalid.length)message.push('请检查 '+invalid.slice(0,3).map(x=>String(x).slice(0,24)).join('、')+(invalid.length>3?' 等':''));
+      find('#gfCount').textContent=message.join('，');
+      find('#gfCount').classList.toggle('gf-invalid',invalid.length>0);
+      find('#gfClean').hidden=!(invalid.length||duplicates);
+      return {valid,invalid};
+    };
+    const setType=type=>{
+      draft.type=type;
+      all('[data-gf-type]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gfType===type)));
+      find('#gfDynamic').hidden=type!=='dynamic';
+      find('#gfSpecified').hidden=type!=='specified';
+      if(type==='specified')countIds();
+    };
+    const updateChoices=i=>{
+      const {field,values}=conditions[i];
+      optionText(find('[data-gf-values="'+i+'"]'),values.join('、'),field?'请选择条件值':'请先选择筛选维度');
+    };
+    const closeMenus=()=>{
+      all('.gf-select[aria-expanded=true]').forEach(b=>{
+        b.setAttribute('aria-expanded','false');
+        find('#'+b.getAttribute('aria-controls')).hidden=true;
+      });
+    };
+    const renderRows=()=>{
+      find('#gfRows').innerHTML=conditions.map(({field,op,values},i)=>{
+        const descriptor=GROUP_FIELDS[field],options=descriptor?.options||[];
+        return `<div class="gf-columns gf-row">
+            <select class="tpl-input" data-gf-field="${i}" aria-label="第 ${i+1} 条筛选维度">
+              <option value="" disabled${field?'':' selected'}>请选择筛选维度</option>
+              ${fields.map(k=>`<option value="${esc(k)}"${k===field?' selected':conditions.some(r=>r.field===k)?' disabled':''}>${esc(GROUP_FIELDS[k].label)}</option>`).join('')}
+            </select>
+            <select class="tpl-input" data-gf-op="${i}" aria-label="第 ${i+1} 条判断方式">${opt('in','属于',op)}${opt('notIn','不属于',op)}</select>
+            <div class="gf-picker">
+              <button type="button" class="tpl-input gf-select" data-gf-values="${i}" data-gf-open="${i}" aria-label="第 ${i+1} 条条件值" aria-expanded="false" aria-controls="gfOptions${i}"${field?'':' disabled'}><span></span>${tplIcon('arrowDown',13)}</button>
+              <div class="gf-fly" id="gfOptions${i}" role="group" aria-label="${esc(descriptor?.label||'条件值')}" hidden>
+                ${options.length>9?`<input type="search" class="tpl-input" data-gf-search="${i}" placeholder="搜索${esc(descriptor.label)}">`:''}
+                ${options.map(v=>`<label><input data-gf-index="${i}" type="checkbox" value="${esc(v)}"${values.includes(v)?' checked':''}>${esc(v)}</label>`).join('')}
+              </div>
+            </div>
+            <button type="button" data-gf-remove="${i}" class="tpl-btn circle danger" aria-label="删除第 ${i+1} 条条件" title="删除条件">${tplIcon('delete',12)}</button>
+          </div>`;
+      }).join('');
+      conditions.forEach((_,i)=>updateChoices(i));
+      find('#gfAdd').disabled=conditions.length>=fields.length;
+    };
+    form.addEventListener('input',e=>{
+      showError();
+      const el=e.target;
+      if(el===ids)countIds();
+      if(el.hasAttribute('data-gf-search')){
+        const q=el.value.toLowerCase().trim();
+        el.parentElement.querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(q));
+      }
+    });
+    form.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&find('.gf-select[aria-expanded=true]')){
+        e.preventDefault();e.stopPropagation();
+        const btn=find('.gf-select[aria-expanded=true]');closeMenus();btn.focus();
+      }
+      if(e.key==='Enter'&&e.target.hasAttribute('data-gf-search'))e.preventDefault();
+    });
+    root.addEventListener('focusin',e=>{
+      const active=find('.gf-select[aria-expanded=true]');
+      if(active&&!active.parentElement.contains(e.target))closeMenus();
+    });
+    root.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(b?.hasAttribute('data-gf-open')){
+        const open=b.getAttribute('aria-expanded')==='true';
+        closeMenus();
+        if(open)return;
+        const menu=find('#'+b.getAttribute('aria-controls'));
+        menu.hidden=false;b.setAttribute('aria-expanded','true');
+        const bounds=root.querySelector('.modal-body').getBoundingClientRect(),rect=b.getBoundingClientRect();
+        menu.classList.toggle('gf-above',bounds.bottom-rect.bottom<menu.offsetHeight+8&&rect.top-bounds.top>bounds.bottom-rect.bottom);
+        return;
+      }
+      if(!e.target.closest('.gf-picker'))closeMenus();
+      if(!b||b.type==='submit')return;
+      if(b.hasAttribute('data-gf-type')){showError();setType(b.dataset.gfType);}
+      if(b.id==='gfAdd'){conditions.push(blank());renderRows();find('[data-gf-field="'+(conditions.length-1)+'"]').focus();showError();}
+      if(b.hasAttribute('data-gf-remove')){
+        conditions.splice(+b.dataset.gfRemove,1);
+        if(!conditions.length)conditions.push(blank());
+        renderRows();showError();
+      }
+      if(b.id==='gfClean'){ids.value=parseGroupIds(ids.value).ids.join('\n');countIds();showError();}
+      if(b.id==='gfImport')find('#gfFile').click();
+    });
+    form.addEventListener('change',async e=>{
+      const el=e.target;
+      if(el.id==='gfEnabled')updateStatus();
+      if(el.id==='gfFile'&&el.files?.length){
+        const file=el.files[0];el.value='';
+        const buttonHTML=find('#gfImport').innerHTML;
+        const lock=busy=>{
+          find('#gfSave').disabled=busy;find('#gfImport').disabled=busy;
+          find('#gfImport').innerHTML=busy?'导入中…':buttonHTML;
+          all('[data-gf-type]').forEach(btn=>btn.disabled=busy);
+        };
+        lock(true);
+        try{
+          const text=await groupFileText(file);
+          if(!form.isConnected)return;
+          if(!String(text).trim())throw new Error('文件中没有可导入的用户 ID');
+          ids.value=[ids.value,String(text)].filter(Boolean).join('\n');
+          countIds();showError();
+        }catch(err){if(form.isConnected)showError(err.message||'导入失败，请检查文件格式');}
+        finally{lock(false);}
+        return;
+      }
+      if(el.hasAttribute('data-gf-site')){
+        const id=el.dataset.gfSite;
+        draft.sites=id==='all'?[]:all('[data-gf-site]:checked').map(input=>input.dataset.gfSite).filter(v=>v!=='all');
+        updateSites();
+      }
+      if(el.hasAttribute('data-gf-field')){
+        conditions[+el.dataset.gfField]={field:el.value,op:'in',values:[]};renderRows();
+      }else if(el.hasAttribute('data-gf-op'))conditions[+el.dataset.gfOp].op=el.value;
+      else if(el.hasAttribute('data-gf-index')){
+        const i=+el.dataset.gfIndex;
+        conditions[i].values=all('[data-gf-index="'+i+'"]:checked').map(input=>input.value);
+        updateChoices(i);
+      }
+    });
+    form.addEventListener('submit',e=>{
+      e.preventDefault();closeMenus();
+      const name=find('#gfName').value.trim();
+      if(!name)return showError('请输入人群名称',find('#gfName'));
+      const next={id:draft.id||'',name,sites:[...draft.sites],type:draft.type,
+        enabled:find('#gfEnabled').checked,note:find('#gfNote').value.trim(),conditions:[],ids:[]};
+      if(draft.type==='specified'){
+        const {valid,invalid}=countIds();
+        if(invalid.length)return showError('请修改无效 ID，或点击「仅保留有效 ID」',ids);
+        if(!valid.length)return showError('请至少输入一个有效用户 ID',ids);
+        if(valid.length>10000)return showError('请将名单控制在 10,000 个有效用户 ID 以内',ids);
+        next.ids=[...valid];
+      }else{
+        const allowed={};
+        for(const [i,row] of conditions.entries()){
+          const def=GROUP_FIELDS[row.field];
+          if(!def)return showError('请选择第 '+(i+1)+' 条筛选维度',find('[data-gf-field="'+i+'"]'));
+          if(!row.values.length)return showError('请选择「'+def.label+'」的条件值',find('[data-gf-values="'+i+'"]'));
+          if(allowed[row.field])return showError('相同筛选维度请在同一行多选');
+          const choices=def.options.filter(v=>row.op==='in'?row.values.includes(v):!row.values.includes(v));
+          if(!choices.length)return showError('「'+def.label+'」已排除所有选项，请调整条件');
+          allowed[row.field]=choices;
+        }
+        if(allowed.media&&allowed.source&&!allowed.source.includes('投放用户'))return showError('自然用户没有投放渠道，请移除渠道条件或调整用户来源');
+        if(allowed.paid&&!allowed.paid.includes('已充值')&&allowed.subscription&&!allowed.subscription.includes('未订阅'))return showError('未充值用户无法匹配所选订阅状态，请调整条件');
+        next.conditions=M.copy(conditions);
+      }
+      const problem=commitGroupForm(next);
+      if(problem)showError(problem);
+    });
+    updateSites();updateStatus();setType(draft.type);renderRows();
+  }
+
+  // 人群策略先在二级弹窗内编辑，确认后才更新所属面板，保存模板后生效。
+  function closePanelStrategies(){
+    const dialog=$('#campaignCatalog');
+    if(!dialog?.classList.contains('tpl-strategy'))return;
+    if(dialog.open)dialog.close();
+    dialog.onclick=dialog.onchange=dialog.oncancel=null;
+    dialog.innerHTML='';
+    dialog.className='tpl-child';
+    dialog.setAttribute('aria-labelledby','tplChildTitle');
+  }
+
+  function openPanelStrategies(){
+    const dialog=$('#campaignCatalog'),panel=editableCampaignPanel(),audience=ui.templateAudience;
+    if(!dialog||dialog.open||!panel)return;
+    const panelName=audience==='paid'?'已充值用户面板':'未充值用户面板';
+    const defaults=M.renewalCopyFor(panel),rules=M.copy(panel.strategies||[]);
+    const groupById=id=>data.groups.find(g=>String(g.id)===String(id));
+    const copyNames={inherit:'跟随默认',show:'展示',hide:'隐藏'};
+    const defaultText=key=>defaults[key]?'展示':'隐藏';
+    const groupIssue=g=>!g?'人群不存在':!g.enabled?'人群已停用':groupPanelConflict(g,audience)?'面板条件不符':'';
+    const caption=g=>g?(g.sites?.length?g.sites.map(id=>groupAppName(id)).join('、'):'全部应用')+' · '+(g.type==='specified'?'指定用户 '+(g.ids?.length||0)+' 人':describeGroup(g)):'';
+    const available=(g,at)=>!groupIssue(g)&&!rules.some((r,i)=>i!==at&&String(r.groupId)===String(g.id));
+    const showCopy=(rule,key)=>rule[key]==='inherit'?`<span class="ps-inherit">跟随默认（${defaultText(key)}）</span>`:copyNames[rule[key]];
+    let editing=-1;
+    dialog.className='tpl-strategy';
+    dialog.setAttribute('aria-labelledby','strategyTitle');
+    dialog.innerHTML=`<header class="tpl-child-head">
+      <h2 id="strategyTitle">人群策略<span>${panelName}</span></h2>
+      <button type="button" class="tpl-child-x" data-strategy-action="cancel" aria-label="关闭此对话框">${tplIcon('close')}</button>
+      </header>
+      <div class="ps-toolbar">
+        <p>按优先级从上到下匹配，只执行首条命中的策略。跟随默认时使用当前面板的开关设置。</p>
+      </div>
+      <div class="ps-scroll">
+        <table class="tpl-products ps-rules" aria-label="人群策略列表">
+          <colgroup><col style="width:9%"><col style="width:25%"><col style="width:19%"><col style="width:20%"><col style="width:10%"><col style="width:17%"></colgroup>
+          <thead><tr><th>优先级</th><th>人群名称</th><th>周会员自动续费文案</th><th>整剧购买自动续费文案</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="strategyRows"></tbody>
+          <tfoot><tr><td>默认</td><td>未命中以上策略</td><td>${defaultText('weekly')}</td><td>${defaultText('series')}</td><td>—</td><td>—</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="tpl-add-row ps-add"><button type="button" class="tpl-btn text" data-strategy-action="add">${tplIcon('plus')}新增人群策略</button></div>
+      <div class="ps-error" role="alert" id="strategyError"></div>
+      <footer class="ps-footer">
+        <span>确认后，请保存充值模板使策略生效。</span>
+        <button class="tpl-btn" type="button" data-strategy-action="cancel">取消</button>
+        <button class="tpl-btn primary" type="button" data-strategy-action="confirm">确认</button>
+      </footer>`;
+    const find=s=>dialog.querySelector(s);
+    const error=find('#strategyError');
+    const switchView=(rule,index,edit=false)=>`<label class="tpl-switch">
+      <input type="checkbox" role="switch" ${edit?'id="strategyEnabled"':'data-strategy-toggle="'+index+'"'} aria-label="优先级 ${index+1} 的策略状态" ${rule.enabled?'checked':''} ${!edit&&editing!==-1?'disabled':''}>
+      <span class="tpl-track" aria-hidden="true"><span class="copy-state">${rule.enabled?'开启':'关闭'}</span></span></label>`;
+    const selectDisplay=(key,value)=>`<select class="tpl-input" id="${key==='weekly'?'strategyWeekly':'strategySeries'}" aria-label="${key==='weekly'?'周会员':'整剧购买'}自动续费文案">${Object.entries(copyNames).map(([k,v])=>opt(k,v,value)).join('')}</select>`;
+    function editRow(index){
+      const item=rules[index]||{groupId:'',weekly:'inherit',series:'inherit',enabled:true};
+      const choices=data.groups.map(g=>{
+        const reason=groupIssue(g)||(available(g,index)?'':'已添加');
+        return `<option value="${esc(g.id)}"${String(g.id)===String(item.groupId)?' selected':''}${reason?' disabled':''}>${esc(g.name)}${reason?'（'+reason+'）':''}</option>`;
+      }).join('');
+      return `<tr class="ps-editor">
+        <td>${index+1}</td>
+        <td><select class="tpl-input" aria-label="选择人群" id="strategyGroup">
+          <option value="" disabled${!groupById(item.groupId)?' selected':''}>请选择人群</option>${choices}</select>
+          <span id="strategyGroupBrief" class="ps-brief"></span></td>
+        <td>${selectDisplay('weekly',item.weekly)}</td>
+        <td>${selectDisplay('series',item.series)}</td>
+        <td>${switchView(item,index,true)}</td>
+        <td><div class="tpl-row-actions">
+          <button type="button" class="tpl-btn primary" data-strategy-action="apply">完成</button>
+          <button type="button" class="tpl-btn" data-strategy-action="discard">取消</button></div></td>
+      </tr>`;
+    }
+    function groupBrief(){
+      const g=groupById(find('#strategyGroup').value),target=find('#strategyGroupBrief');
+      target.textContent=g?(groupIssue(g)||caption(g)):'';
+      target.title=target.textContent;
+    }
+    function viewRow(rule,index){
+      const group=groupById(rule.groupId),why=groupIssue(group),name=group?.name||'已失效人群';
+      const desc=why?why+'，匹配时跳过':caption(group);
+      const actionButton=(action,txt,style='',off=false)=>`<button type="button" data-strategy-action="${action}" data-index="${index}" class="tpl-btn circle ${style}" title="${txt}" aria-label="${txt} ${esc(name)}"${(editing>=0||off)?' disabled':''}>${tplIcon(action,12)}</button>`;
+      return `<tr data-strategy-group="${esc(rule.groupId)}" class="${why||!rule.enabled?'ps-inactive':''}">
+        <td>${index+1}</td>
+        <td><span class="ps-name" title="${esc(name)}">${esc(name)}</span>
+          <span class="ps-brief${why?' ps-skipped':''}" title="${esc(desc)}">${esc(desc)}</span></td>
+        <td>${showCopy(rule,'weekly')}</td><td>${showCopy(rule,'series')}</td>
+        <td>${switchView(rule,index)}</td>
+        <td><div class="tpl-row-actions">
+          ${actionButton('edit','编辑','primary')}${actionButton('up','上移','',index===0)}${actionButton('down','下移','',index===rules.length-1)}${actionButton('delete','移除','danger')}
+        </div></td>
+      </tr>`;
+    }
+    function renderRows(focus=''){
+      error.textContent='';
+      let rows=rules.map((r,i)=>editing===i?editRow(i):viewRow(r,i)).join('');
+      if(editing===rules.length)rows+=editRow(editing);
+      find('#strategyRows').innerHTML=rows||'<tr><td class="tpl-empty" colspan="6">暂无人群策略，当前面板使用默认设置</td></tr>';
+      find('[data-strategy-action="add"]').disabled=editing>=0;
+      if(editing>=0){groupBrief();find('#strategyGroup').focus();}
+      else if(focus)find(focus)?.focus({preventScroll:true});
+    }
+    function applyRow(){
+      const selected=find('#strategyGroup'),g=groupById(selected.value);
+      if(!g||!available(g,editing)){
+        error.textContent=!g?'请选择人群。':groupIssue(g)?'请选择已启用且符合当前面板条件的人群。':'该人群已添加，请选择其他人群。';
+        selected.focus();return false;
+      }
+      const index=editing;
+      rules[index]={groupId:g.id,weekly:find('#strategyWeekly').value,series:find('#strategySeries').value,enabled:find('#strategyEnabled').checked};
+      editing=-1;
+      renderRows('[data-strategy-action="edit"][data-index="'+index+'"]');
+      return true;
+    }
+    dialog.onchange=event=>{
+      const el=event.target;
+      if(el.id==='strategyGroup'){error.textContent='';groupBrief();return;}
+      if(el.id==='strategyEnabled'||el.hasAttribute('data-strategy-toggle')){
+        el.nextElementSibling.querySelector('.copy-state').textContent=el.checked?'开启':'关闭';
+        if(el.id==='strategyEnabled')return;
+        const idx=Number(el.dataset.strategyToggle),r=rules[idx];
+        if(!r||editing>=0)return;
+        r.enabled=el.checked;
+        el.closest('tr').classList.toggle('ps-inactive',!r.enabled||!!groupIssue(groupById(r.groupId)));
+        error.textContent='';
+      }
+    };
+    dialog.oncancel=e=>{e.preventDefault();closePanelStrategies();};
+    dialog.onclick=event=>{
+      const el=event.target.closest('[data-strategy-action]');
+      if(!el||el.disabled||!dialog.contains(el))return;
+      const action=el.dataset.strategyAction,index=Number(el.dataset.index);
+      const addButton='[data-strategy-action="add"]';
+      if(action==='cancel'){closePanelStrategies();return;}
+      if(action==='confirm'){
+        if(editing>=0&&!applyRow())return;
+        if(panel!==editableCampaignPanel()||audience!==ui.templateAudience){closePanelStrategies();return;}
+        panel.strategies=M.copy(rules);
+        closePanelStrategies();syncStrategyButton();renderRuleSummary();return;
+      }
+      if(action==='apply'){applyRow();return;}
+      if(action==='discard'){editing=-1;renderRows(addButton);return;}
+      if(editing>=0)return;
+      if(action==='add'){
+        if(!data.groups.some(g=>available(g,-1))){
+          error.textContent=data.groups.some(g=>!groupIssue(g))?'当前面板可用的人群均已添加。':'暂无适用人群，请先在「用户分群」中创建或启用符合条件的人群。';return;
+        }
+        editing=rules.length;renderRows();return;
+      }
+      if(!rules[index])return;
+      if(action==='edit'){editing=index;renderRows();return;}
+      if(action==='delete'){rules.splice(index,1);renderRows(addButton);return;}
+      if(action==='up'||action==='down'){
+        const dest=index+(action==='up'?-1:1);
+        if(!rules[dest])return;
+        [rules[index],rules[dest]]=[rules[dest],rules[index]];
+        renderRows('[data-strategy-action="edit"][data-index="'+dest+'"]');
+        find('[data-strategy-action="edit"][data-index="'+dest+'"]').scrollIntoView?.({block:'nearest'});
+      }
+    };
+    renderRows();
+    dialog.showModal();
+  }
+
+  function openTemplateEditor(draft,title,selected='paid'){
+    for(const key of Object.keys(M.panelAudienceNames)){
+      const {panel}=M.templatePanel(draft,key);
+      panel.renewalCopy=M.renewalCopyFor(panel);
+      panel.strategies=Array.isArray(panel.strategies)?panel.strategies:[];
+  
+    }
+    ui.campaignDraft=draft;
+    ui.templateAudience=selected;
+    const help='两个开关是当前面板的默认设置。人群策略可以单独调整商品卡片的补充文案。支付确认仍展示续费条款，扣款规则不变。';
+    modal(title,`<form id="campaignForm">
+      <label class="tpl-label" for="campaignName">模板名称</label>
+      <input class="tpl-input" id="campaignName" maxlength="60" value="${esc(draft.name)}" placeholder="请输入模板名称">
+      <div class="tpl-panel-section">
+        <div class="tpl-label" id="templateAudienceLabel">面板配置</div>
+        <div class="tpl-panel-controls">
+          <div class="tpl-seg" role="group" aria-labelledby="templateAudienceLabel">
+            ${[['paid','已充值用户面板'],['unpaid','未充值用户面板']].map(([key,label])=>`<button type="button" data-action="template-audience" data-id="${key}" aria-pressed="${key===selected}">${label}</button>`).join('')}
+          </div>
+          <div class="tpl-copy-controls" role="group" aria-label="自动续费文案">
+            ${[['weekly','周会员自动续费文案'],['series','整剧购买自动续费文案']].map(([key,label])=>`
+              <label class="tpl-switch-label">${label}
+                <span class="tpl-switch">
+                  <input type="checkbox" role="switch" data-renewal-copy="${key}" aria-label="${label}" aria-describedby="copySettingsHint" autocomplete="off">
+                  <span aria-hidden="true" class="tpl-track"><span class="copy-state"></span></span>
+                </span>
+              </label>`).join('')}
+            <span class="tpl-help" tabindex="0" aria-label="开关说明" aria-describedby="copySettingsHint">${tplIcon('info',15)}<span role="tooltip" id="copySettingsHint">${help}</span></span>
+          </div>
+          <button type="button" class="tpl-btn" id="tplStrategies" data-action="panel-strategies">人群策略</button>
+        </div>
+      </div>
+
+      <div id="policySummary"></div>
+      <p class="gs-rule-hint">设置仅影响商品卡片上的补充文案。支付确认时始终展示扣款时间、金额、周期及取消方式。</p>
+      <div id="formErrors" role="alert"></div>
+    </form><dialog class="tpl-child" id="campaignCatalog" aria-labelledby="strategyTitle"></dialog>`,
+    `<button type="button" class="tpl-btn" data-action="close">取消</button><button type="submit" class="tpl-btn primary" form="campaignForm" id="saveCampaignTemplate">保存</button>`);
+    $('#modalRoot .modal').classList.add('campaign-modal','tpl-dialog');
+    $('#modalRoot .modal-backdrop').classList.add('tpl-overlay');
+    renderPanelSettings();
+  }
+  function editableCampaignPanel(){
+    return ui.templateAudience==='paid'?ui.campaignDraft?.audiences?.paid:ui.campaignDraft;
+  }
+  function syncRenewalCopyLabel(input){
+    input.nextElementSibling.querySelector('.copy-state').textContent=input.checked?'开启':'关闭';
+  }
+  function renderTemplateAudience(){
+    syncStrategyButton();
+    document.querySelectorAll('[data-action="template-audience"]').forEach(btn=>{
+      btn.setAttribute('aria-pressed',String(btn.dataset.id===ui.templateAudience));
+    });
+    const active=editableCampaignPanel().renewalCopy;
+    document.querySelectorAll('#campaignForm [data-renewal-copy]').forEach(input=>{
+      input.checked=active[input.dataset.renewalCopy];
+      syncRenewalCopyLabel(input);
+    });
+  }
+
+  function renderPanelSettings(){renderTemplateAudience();renderRuleSummary();}
+  function renderRuleSummary(){
+    const panel=editableCampaignPanel(),host=$('#policySummary');if(!host||!panel)return;
+    const rules=panel.strategies||[],names={show:'展示',hide:'隐藏'};
+    const display=(r,k)=>names[r[k]]||('跟随默认（'+(panel.renewalCopy[k]?'展示':'隐藏')+'）');
+    const rows=rules.map((r,i)=>{
+      const g=groupById(r.groupId);
+      const state=!g?.enabled?'人群已停用':!r.enabled?'策略已停用':groupPanelConflict(g,ui.templateAudience)?'条件冲突':'开启';
+      return `<tr><td><span class="gs-name" title="${esc(g?.name)}">${i+1}. ${esc(g?.name||'失效人群')}</span></td><td>${display(r,'weekly')}</td><td>${display(r,'series')}</td><td>${state}</td></tr>`;
+    }).join('');
+    host.innerHTML=`<div class="gs-scroll"><table class="tpl-products gs-preview"><thead><tr><th style="width:33%">人群名称（按优先级）</th><th>周会员自动续费文案</th><th>整剧购买自动续费文案</th><th style="width:16%">状态</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="tpl-empty">未配置人群策略，使用上方默认开关。</td></tr>'}</tbody></table></div>`;
+  }
+  function saveCampaignTemplate(){
+    if(!ui.campaignDraft)return;
+    const name=$('#campaignName').value.trim();
+    if(!name||data.templates.some(t=>t.id!==ui.campaignDraft.id&&t.name.toLowerCase()===name.toLowerCase())){
+      $('#formErrors').textContent=name?'模板名称已存在':'请填写模板名称';
+      $('#campaignName').focus();return;
+    }
+    const updated={...M.copy(ui.campaignDraft),name},next=M.copy(data);
+    const index=next.templates.findIndex(t=>t.id===updated.id);
+    if(index<0)next.templates.unshift(updated);else next.templates[index]=updated;
+    tplListSaved(updated.id,ui.templateAudience,index<0);
+    groupPersist(next,'已保存充值模板和人群策略');
+  }
+  function newStandardTemplate(){
+    const blank=()=>({renewalCopy:{weekly:true,series:true},strategies:[]});
+    openTemplateEditor({id:'template-'+Date.now(),name:'',...blank(),audiences:{paid:blank()}},'新建充值模板');
+  }
+  const tplListState={page:1,limit:10,query:'',typed:'',folded:false,byId:new Map(),numbers:new Map(),lastId:20};
+  function tplListAudience(id){
+    return tplListState.byId.get(id)||'paid';
+  }
+  function tplListSaved(id,audience,isNew=false){
+    tplListState.byId.set(id,audience==='unpaid'?'unpaid':'paid');
+    if(isNew)Object.assign(tplListState,{page:1,query:'',typed:'',folded:false});
+  }
+  function tplListRows(){
+
+    const st=tplListState;
+    if(!st.numbers.size){
+      const initial=data.templates.filter(t=>!t.sourceId&&!t.id.startsWith('template-'));
+      initial.forEach((t,i)=>st.numbers.set(t.id,Math.max(20,initial.length)-i));
+      st.lastId=Math.max(20,initial.length);
+    }
+    for(const t of data.templates)if(!st.numbers.has(t.id))st.numbers.set(t.id,++st.lastId);
+    return data.templates.filter(t=>t.name.toLowerCase().includes(st.query.toLowerCase()))
+      .sort((a,b)=>st.numbers.get(b.id)-st.numbers.get(a.id));
+  }
+  function tplListSummary(t){
+    const audience=tplListAudience(t.id);
+    const panel=M.templatePanel(t,audience).panel,settings=M.renewalCopyFor(panel);
+    const setting=(label,on)=>`<div class="tpl-l-line"><span>${label}</span><span title="面板默认设置，命中人群策略时按策略展示" class="tpl-l-setting${on?' is-on':''}">${on?'展示':'隐藏'}</span></div>`;
+    return `<div class="tpl-l-summary">
+      ${setting('周会员自动续费文案',settings.weekly)}
+      ${setting('整剧购买自动续费文案',settings.series)}
+      <div class="tpl-l-line gs-summary"><span>人群策略</span><button class="gs-link" type="button" data-action="gs-jump" data-id="${esc(t.id)}" data-who="${audience}" aria-label="配置${esc(t.name)}${groupAudience(audience)}面板人群策略">${panel.strategies?.length?panel.strategies.length+' 条':'配置'}</button></div>
+
+      <div class="tpl-l-sub">匹配顺序</div>
+      ${panel.strategies.map((r,i)=>{const g=groupById(r.groupId),disabled=!r.enabled||!g?.enabled||groupPanelConflict(g,audience);return `<div class="gs-matches${disabled?' off':''}"><small>${i+1}</small>${esc(g?.name||'已失效')}${disabled?'（跳过）':''}</div>`}).join('')||'<div class="gs-matches none">使用面板默认设置</div>'}
+    </div>`;
+  }
+  function tplListCard(t){
+    const st=tplListState,id=esc(t.id),aud=tplListAudience(t.id);
+    const title=esc(t.name+'(id: '+st.numbers.get(t.id)+')');
+    return `<article class="tpl-l-item" aria-label="${title}">
+      <header class="tpl-l-head"><div class="tpl-l-name" title="${title}">${title}</div>
+        <button type="button" class="tpl-btn primary circle" title="编辑" aria-label="编辑 ${esc(t.name)}" data-action="edit-template" data-id="${id}">${tplIcon('edit',12)}</button>
+        <button type="button" class="tpl-btn danger circle" title="删除" aria-label="删除 ${esc(t.name)}" data-action="delete-template" data-id="${id}">${tplIcon('delete',12)}</button>
+      </header>
+      <div class="tpl-l-selector"><div class="tpl-seg" role="group" aria-label="${esc(t.name)}面板">
+        ${[['paid','已充值用户'],['unpaid','未充值用户']].map(([key,label])=>`<button type="button" data-action="tpl-list-audience" data-id="${id}" data-audience="${key}" aria-pressed="${key===aud}">${label}</button>`).join('')}
+      </div></div>
+      <div class="tpl-l-content" aria-live="polite">${tplListSummary(t)}</div>
+    </article>`;
+  }
+  function tplListPager(total,pages){
+    const st=tplListState;
+    const pg=(n,label,icon,off=false)=>`<button type="button" data-action="tpl-list-page" data-id="${n}" aria-label="${label}"${off?' disabled':''}${!icon&&n===st.page?' aria-current="page"':''}>${icon?tplIcon(icon,13):n}</button>`;
+    return `<nav class="tpl-l-pager" aria-label="充值模板分页">
+      <select id="tplListLimit" aria-label="每页条数">${[10,20,50,100].map(n=>opt(n,n+'条/页',st.limit)).join('')}</select>
+      ${pg(st.page-1,'上一页','left',st.page===1)}
+      ${Array.from({length:pages},(_,i)=>pg(i+1,'第 '+(i+1)+' 页')).join('')}
+      ${pg(st.page+1,'下一页','right',st.page===pages)}
+      <span>共 ${total} 条</span>
+    </nav>`;
+  }
+  function renderTemplates(){
+    const st=tplListState,rows=tplListRows(),pages=Math.max(1,Math.ceil(rows.length/st.limit));
+    st.page=Math.max(1,Math.min(pages,st.page));
+    const start=(st.page-1)*st.limit,shown=rows.slice(start,start+st.limit);
+    return `<div class="dv-tpl-page">
+      <section class="tpl-l-block tpl-l-filter${st.folded?' is-folded':''}" aria-label="模板筛选">
+        <div class="tpl-l-input" id="tplListFilters"${st.folded?' hidden':''}>
+          <label for="tplListSearch" class="tpl-label">模板名称</label>
+          <input type="text" class="tpl-input" id="tplListSearch" placeholder="请输入模板名称" value="${esc(st.typed)}" maxlength="60" autocomplete="off">
+        </div>
+        ${st.folded?`<button type="button" class="tpl-l-folded-label" data-action="tpl-list-fold">模板名称${st.query?' · '+esc(st.query):''}</button>`:''}
+        <div class="tpl-l-actions">
+          <button type="button" class="tpl-btn" data-action="tpl-list-reset">${tplIcon('reset')}重置</button>
+          <button type="button" class="tpl-btn primary" data-action="tpl-list-search">${tplIcon('search')}搜索</button>
+        </div>
+        <button type="button" class="tpl-btn circle tpl-l-fold" data-action="tpl-list-fold" aria-controls="tplListFilters" aria-expanded="${!st.folded}" aria-label="${st.folded?'展开':'收起'}筛选条件">${tplIcon(st.folded?'arrowDown':'arrowUp',12)}</button>
+      </section>
+      <section class="tpl-l-block" aria-label="充值模板管理">
+        <div class="tpl-summary-intro"><h1>充值模板 · 人群策略</h1><button type="button" class="tpl-btn primary" data-action="new-standard-template">${tplIcon('plus')}新建模板</button></div>
+        ${shown.length?`<div class="tpl-l-grid">${shown.map(tplListCard).join('')}</div>`:'<p class="tpl-l-empty">暂无充值面板模板</p>'}
+        ${tplListPager(rows.length,pages)}
+      </section>
+    </div>`;
+  }
+  function templateListAction(name,id,target,event){
+    if(ui.page!=='templates'||!name.startsWith('tpl-list-'))return false;
+    const st=tplListState;
+    if(name==='tpl-list-audience'){
+      const t=template(id),item=target.closest('.tpl-l-item');
+      if(!t||!item)return true;
+      st.byId.set(id,target.dataset.audience);
+      item.querySelectorAll('[data-audience]').forEach(el=>el.setAttribute('aria-pressed',String(el===target)));
+      item.querySelector('.tpl-l-content').innerHTML=tplListSummary(t);
+      return true;
+    }
+    if(name==='tpl-list-fold')st.folded=!st.folded;
+    else if(name==='tpl-list-reset')Object.assign(st,{page:1,query:'',typed:'',folded:false});
+    else if(name==='tpl-list-search'){
+      st.typed=$('#tplListSearch').value;
+      st.query=st.typed.trim();st.page=1;
+    }else if(name==='tpl-list-page')st.page=Number(id);
+    else return false;
+    renderKeep();
+    if(name==='tpl-list-page')window.scrollTo(0,0);
+    return true;
+  }
+  document.addEventListener('input',e=>{
+    if(e.target.id==='tplListSearch')tplListState.typed=e.target.value;
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.target.id==='tplListSearch'&&e.key==='Enter'&&!e.isComposing){
+      e.preventDefault();templateListAction('tpl-list-search');
+    }
+  });
+  document.addEventListener('change',e=>{
+    if(e.target.id==='tplListLimit'){
+      tplListState.limit=Number(e.target.value);tplListState.page=1;
+      renderKeep();window.scrollTo(0,0);
+    }
+  });
+
+
+  function action(name,id,target,event){
+    if(name==='delete-template'){
+      const t=template(id); if(!t)return;
+      gsAsk('删除模板','确认删除「'+t.name+'」和该模板的人群策略？用户分群将保留。','确认删除',()=>{
+        const next=M.copy(data);next.templates=next.templates.filter(x=>x.id!==id);
+        groupPersist(next,'已删除模板');
+      },true);return;
+    }
+    if(gsAction(name,id,target))return;
+    if(name==='panel-strategies'){startStrategyEditor();return;}
+
+    if(templateListAction(name,id,target,event))return;
+    if(name==='new-standard-template'){newStandardTemplate();return;}
+    if(name==='edit-template'){editTemplate(id);return;}
+    if(name==='close'){closeModal();return;}
+    if(name==='backdrop'){if(event.target===target)closeModal();return;}
+    if(name==='template-audience'&&ui.campaignDraft){ui.templateAudience=id;renderPanelSettings();return;}
+
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('[data-action]');
+    if(button){
+      if(button.dataset.action==='backdrop'&&e.target!==button||button.disabled)return;
+      e.preventDefault();action(button.dataset.action,button.dataset.id,button,e);return;
+    }
+    const nav=e.target.closest('[data-page]');
+    if(nav){e.preventDefault();navigate(nav.dataset.page)}
+  });
+  document.addEventListener('change',e=>{
+    const el=e.target;
+    if(el.matches('#campaignForm [data-renewal-copy]')&&ui.campaignDraft){
+      editableCampaignPanel().renewalCopy[el.dataset.renewalCopy]=el.checked;
+      syncRenewalCopyLabel(el);renderRuleSummary();
+      return;
+    }
+
+  });
+  document.addEventListener('submit',e=>{if(e.target.id==='campaignForm'){e.preventDefault();saveCampaignTemplate();}});
+  document.addEventListener('keydown',e=>{
+    if($('#gsAsk')?.open)return;
+    const root=$('#modalRoot'),catalog=$('#campaignCatalog');
+    if(!root.firstElementChild)return;
+    if(e.key==='Escape'){
+      if(catalog?.open){e.preventDefault();closePanelStrategies();}
+      else closeModal();
+      return;
+    }
+    if(e.key!=='Tab')return;
+    const dialog=catalog?.open?catalog:root;
+    const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')]
+      .filter(el=>el.getClientRects().length);
+    if(!controls.length)return;
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  });
+  const headSearch=$('#dvMenuSearch');
+  headSearch.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing||!headSearch.value.trim())return;
+    const match=Array.from(document.querySelectorAll('.sidebar [data-page]')).find(el=>el.textContent.includes(headSearch.value.trim()));
+    if(match){navigate(match.dataset.page);headSearch.value='';headSearch.blur();}else toast('未找到匹配的管理页面',true);
+  });
+
+  $('#resetDemo').onclick=()=>gsAsk('重置示例','仅恢复当前浏览器中的演示分群和模板，手动添加的示例将清空。','确认重置',()=>{
+    Object.assign(gsPage,{page:1,draft:blankGroupFilters(),filters:blankGroupFilters(),fold:false});
+    Object.assign(tplListState,{page:1,query:'',typed:'',folded:false,byId:new Map(),numbers:new Map()});
+    groupPersist(sampleData(),'已恢复示例');
+  });
+  render();
+})();
+
+  </script>
+</body>
+</html>

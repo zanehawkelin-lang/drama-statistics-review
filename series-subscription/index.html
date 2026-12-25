@@ -375,7 +375,7 @@
 .sku-catalog.sku-kind-drama .data-table td:nth-child(3){min-width:138px;max-width:220px}
 .sku-catalog.sku-kind-drama .data-table td:nth-child(7){max-width:158px;overflow-wrap:anywhere}
 .sku-kind-drama .sku-product-code{font-size:12px}
-.sku-editor-modal .series-hint{margin:0;align-self:end;line-height:1.6;padding-bottom:1px}
+.sku-editor-modal .series-hint{grid-column:1/-1;margin:0;line-height:1.6}
 .series-campaign-price{max-width:188px;white-space:normal;text-align:right;line-height:1.55}
 .sku-details+.hint{overflow-wrap:anywhere}
 @media(max-width:720px){
@@ -1124,7 +1124,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     ].map(draft=>skuFields({skus:[]},{...draft,updated:'2026-12-08 10:00'}).sku);
     const wholeSeries = [
       {id:'series-weekly',name:'整剧购买订阅包 · 周会员',code:'SERIES-WEEK',type:'subscription',price:4.99,originalPrice:9.99,
-        benefit:{memberId:'vip-weekly',delay:24,delayUnit:'hour'}},
+        benefit:{memberId:'vip-weekly',delay:1,delayUnit:'day'}},
       {id:'series-monthly',name:'整剧购买订阅包 · 月会员',code:'SERIES-MONTH',type:'subscription',price:6.99,originalPrice:12.99,
         benefit:{memberId:'dv-vip',delay:2,delayUnit:'day'}},
       {id:'series-once',name:'整剧购买 · 一次性解锁',code:'SERIES-ONCE',type:'once',price:9.99,originalPrice:19.99}
@@ -1609,6 +1609,11 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }
     return {next,issues:routingIssues(next)};
   }
+  function validDelayDays(days){
+    const ms=days*86400000;
+    return Number.isSafeInteger(days) && days>0 && Number.isSafeInteger(ms) && Number.isFinite(new Date(Date.now()+ms).getTime());
+  }
+
   function skuFields(data, draft, {restoring=false}={}) {
     const issues = [];
     const name = typeof draft.name==='string'?draft.name.trim():'';
@@ -1631,11 +1636,11 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const input = draft.benefit || {};
     let benefit = {}, rights = '', requiresBonusValidity = false;
     const member = series ? get(data.skus,input.memberId) : null;
-    // 旧版商品取原首扣价合并为单价。已签单独保留原订单快照。
-    const renewalPrice = series
-      ? ((restoring ? input.firstPrice : null) ?? draft.renewalPrice ?? member?.price)
-      : draft.renewalPrice ?? draft.price;
-    if (recurring && !validMoney(renewalPrice)) issues.push((series?'会员扣款价':'续费价')+'须大于 0，最多保留两位小数');
+    // 整剧包只引用绑定会员的续费价，忽略旧版保存在包上的单独定价。
+    const renewalPrice = series ? member?.renewalPrice : draft.renewalPrice ?? draft.price;
+    if (recurring && (!series || member) && !validMoney(renewalPrice)) {
+      issues.push(series?'绑定会员的续费价无效，请重新选择会员商品':'续费价须大于 0，最多保留两位小数');
+    }
     if (kind==='coins') {
       const {base,bonus,bonusValidDays} = input;
       benefit = {base,bonus};
@@ -1677,24 +1682,23 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       benefit={mode:'current'};
       rights='解锁当前观看剧目的全部付费集';
       if(series){
-        // 恢复时先使用保存的条款，避免自建会员在订阅包之后加载导致丢失配置。
-        const {memberId,delay=24,delayUnit='hour'}=input;
-        const stored=restoring && input.memberName!=null;
-        const memberName=stored ? input.memberName : member?.name;
-        const {duration,unit}=stored ? input : member?.benefit||{};
+        const {memberId}=input;
+        const memberName=member?.name;
+        const {duration,unit}=member?.benefit||{};
+        // 仅恢复旧演示配置时换算小时，向上取整以免提前扣款。
+        const legacyHours=restoring && input.delayUnit==='hour';
+        const delay=legacyHours ? Math.ceil(input.delay/24) : input.delay??1;
         if(typeof memberId!=='string' || !/^[a-z0-9_-]{1,50}$/.test(memberId) ||
-            (!stored && (member?.kind!=='membership' || member.type!=='subscription' || !member.enabled || member.id===draft.id))){
+            member?.kind!=='membership' || member.type!=='subscription' || (!restoring && !member.enabled) || member.id===draft.id){
           issues.push('请选择已启用的会员订阅商品');
         }else if(typeof memberName!=='string' || !memberName.trim() || memberName.length>60 ||
             !Number.isSafeInteger(duration) || duration<1 || !Object.hasOwn(memberUnits,unit)){
           issues.push('绑定会员的名称或扣款周期无效');
         }
-        const delayMs=delay*(delayUnit==='hour'?3600000:86400000);
-        if(!Number.isSafeInteger(delay) || delay<1 || !['hour','day'].includes(delayUnit) ||
-            !Number.isSafeInteger(delayMs) || !Number.isFinite(new Date(Date.now()+delayMs).getTime())){
-          issues.push('首次扣款间隔须为有效的正整数，单位可选小时或天');
+        if(!validDelayDays(delay) || (!legacyHours && input.delayUnit!=null && input.delayUnit!=='day')){
+          issues.push('首次扣款间隔须填写大于 0 的整数天数');
         }
-        benefit={mode:'current',memberId,memberName,duration,unit,delay,delayUnit};
+        benefit={mode:'current',memberId,memberName,duration,unit,delay,delayUnit:'day'};
       }
     } else {
       issues.push('请选择商品类型');
@@ -1731,6 +1735,10 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if (draft.id && !old) issues.push('商品不存在');
     const termsChanged=old && (old.kind!==sku.kind||old.type!==sku.type||old.price!==sku.price||old.renewalPrice!==sku.renewalPrice||JSON.stringify(old.benefit)!==JSON.stringify(sku.benefit));
     if (termsChanged && skuTermsLocked(data,old)) issues.push('该商品已被订阅包、模板或历史订单使用，请复制 SKU 后调整价格或权益');
+    if (old?.kind==='membership' && (sku.kind!=='membership'||sku.type!=='subscription') &&
+        data.skus.some(s=>s.kind==='drama' && s.type==='subscription' && s.benefit.memberId===old.id)){
+      issues.push('该会员已绑定整剧订阅包，请先更换绑定会员商品');
+    }
     if (old?.enabled && !sku.enabled) issues.push(...skuDisableIssues(data,sku.id));
     if (!old && data.skus.length>=maxSkus) issues.push('已达到商品演示上限');
     if (issues.length) return {next,issues};
@@ -1738,9 +1746,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       const index=next.skus.findIndex(s=>s.id===old.id);
       next.skus[index]={...sku,code:old.code,updated:when};
       if(typeof old.note==='string'&&old.note)next.skus[index].note=old.note;
-      if(old.kind==='membership' && sku.kind==='membership' && old.name!==sku.name){
+      if(old.kind==='membership' && sku.kind==='membership' && sku.type==='subscription'){
         for(const pack of next.skus){
-          if(pack.kind==='drama' && pack.benefit.memberId===old.id) pack.benefit.memberName=sku.name;
+          if(pack.kind==='drama' && pack.type==='subscription' && pack.benefit.memberId===old.id){
+            pack.renewalPrice=sku.renewalPrice;
+            Object.assign(pack.benefit,{memberName:sku.name,duration:sku.benefit.duration,unit:sku.benefit.unit});
+          }
         }
       }
     } else {
@@ -1756,7 +1767,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 
   const api={
     seed,copy,get,providers,skuTypes,skuTradeTypes,memberUnits,maxSkus,maxTemplates,siteDramas,templateDramas,
-    skuFields,skuTermsLocked,checkSkuSave,
+    skuFields,validDelayDays,skuTermsLocked,checkSkuSave,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
     getSplitRule,normalizeSplitRule,splitGroupLabel,validateSplitRule,checkSplitSave,
     panelAudienceNames,renewalCopyFor,migrateTemplateAudiences,templatePanel,templateSkuIds,templateSkuIdsForSite,panelSkuIdsForDrama,templateDramaIssues,templateIssues,checkTemplateSave,
@@ -1787,15 +1798,18 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const skuPageSizes=[10,20,50];
   const skuMoney=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
   const isSeries=s=>s?.kind==='drama'&&s.type==='subscription';
-  const delayText=b=>b.delay+' '+(b.delayUnit==='day'?'天':'小时');
+  const delayText=b=>b.delay+' 天';
   const vipById=id=>data.skus.find(s=>s.kind==='membership'&&s.type==='subscription'&&s.id===id);
   const memberChoices=()=>data.skus.filter(s=>s.kind==='membership'&&s.type==='subscription'&&s.enabled);
   const vipName=b=>vipById(b.memberId)?.name||b.memberName||'会员';
-  function seriesTerms(sku){
-    const b=sku.benefit,usd=n=>skuMoney.format(n);
-    return '购买 '+delayText(b)+'后首次扣款并开通 '+vipName(b)+'，每 '+cycleLabel(sku)+'扣款 '+usd(sku.renewalPrice)+'，自动续费，可随时取消。';
+  function seriesSchedule(benefit,sku){
+    const rate=skuMoney.format(sku.renewalPrice);
+    return delayText(benefit)+'后按会员续费价首次扣款 '+rate+'，之后每 '+cycleLabel(sku)+' 自动续费 '+rate;
   }
-  function seriesPrice(sku){
+  function seriesTerms(sku){
+    return '整剧支付成功 '+seriesSchedule(sku.benefit,sku)+'，可随时取消。';
+  }
+  function seriesPriceSummary(sku){
     const b=sku.benefit;
     return '整剧 '+skuMoney.format(sku.price)+'，'+delayText(b)+'后开始，每 '+cycleLabel(sku)+' '+skuMoney.format(sku.renewalPrice);
   }
@@ -1804,7 +1818,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     return (sku.kind==='membership'||isSeries(sku))?duration+' '+M.memberUnits[unit]:cycleDays+' 天';
   }
   function price(sku){
-    if(isSeries(sku))return seriesPrice(sku);
+    if(isSeries(sku))return seriesPriceSummary(sku);
     const first=sku.currency+' '+sku.price.toFixed(2);
     if(sku.type==='subscription')return '首期 '+first+'，每 '+cycleLabel(sku)+'续费 '+sku.currency+' '+sku.renewalPrice.toFixed(2);
     return first;
@@ -1874,6 +1888,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       if(new Set(d.accounts.map(a=>a.channelId+'|'+a.environment+'|'+a.code.toLowerCase())).size!==d.accounts.length) return base;
       const storedSkus=d.version===6?base.skus:d.skus;
       if(!Array.isArray(storedSkus)||storedSkus.length>M.maxSkus||!unique(storedSkus)) return base;
+      // 先按会员商品自身的规则补齐旧版会员配置，再恢复引用该会员的整剧包。
+      for(const entry of storedSkus){
+        if(entry.kind==='membership' && entry.type==='subscription' && entry.renewalPrice==null){
+          entry.renewalPrice=M.skuFields(base,entry,{restoring:true}).sku.renewalPrice;
+        }
+      }
       const skus=[],legacyDramaIds=new Map();
       for(const raw of storedSkus){
         if(!idOK(raw.id)||!textOK(raw.code,40)||!raw.code||raw.currency!=='USD') return base;
@@ -2497,27 +2517,15 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       if(bound&&!bound.enabled)choices.unshift(bound);
       const vip=bound||choices.find(s=>s.id==='vip-weekly')||choices[0];
       const memberOptions=choices.map(s=>opt(s.id,s.name+' · '+s.code+(s.enabled?'':'（已停用）'),vip?.id)).join('');
-      const same=vip&&vip.id===b.memberId;
-      const amount=same?(draft.renewalPrice??vip?.price):vip?.price;
       return `<div class="field">
           <label class="required" for="seriesMember">绑定会员商品</label>
-          <select id="seriesMember"${disabled}>${memberOptions||opt('','请先启用会员订阅商品','')}</select>
-        </div>
-        <div class="sku-member-term">
-          <div class="field">
-            <label class="required" for="seriesDelay">首次扣款间隔</label>
-            <input type="number" id="seriesDelay" min="1" step="1" inputmode="numeric" value="${esc(b.delay??24)}"${readOnly}>
-          </div>
-          <div class="field">
-            <label for="seriesUnit">时间单位</label>
-            <select id="seriesUnit"${disabled}>${opt('hour','小时',b.delayUnit??'hour')}${opt('day','天',b.delayUnit)}</select>
-          </div>
+          <select id="seriesMember" aria-describedby="seriesRule"${disabled}>${memberOptions||opt('','请先启用会员订阅商品','')}</select>
         </div>
         <div class="field">
-          <label class="required" id="seriesPriceLabel" for="seriesPrice">会员扣款价（USD）</label>
-          <input type="number" id="seriesPrice" min=".01" step=".01" inputmode="decimal" aria-describedby="seriesRule" value="${esc(amount)}"${readOnly}>
+          <label class="required" for="seriesDelay">首次扣款间隔（天）</label>
+          <input type="number" id="seriesDelay" min="1" step="1" inputmode="numeric" required aria-describedby="seriesRule" value="${esc(b.delay??1)}"${readOnly}>
         </div>
-        <p id="seriesRule" class="hint series-hint">整剧支付成功后立即解锁。会员首扣和续费使用同一价格，仅对本订阅包生效。</p>`;
+        <p id="seriesRule" class="hint series-hint" aria-live="polite"></p>`;
     }
     return '<p class="hint full">解锁当前观看剧目的全部付费集。指定剧目的活动价可在充值模板中配置。</p>';
   }
@@ -2602,13 +2610,11 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       };
     }
     if(kind==='drama'&&type==='subscription'){
-      const vip=vipById($('#seriesMember')?.value);
-      benefit={mode:'current',memberId:vip?.id||'',memberName:vip?.name,duration:vip?.benefit.duration,unit:vip?.benefit.unit,
-        delay:$('#seriesDelay')?.valueAsNumber,delayUnit:$('#seriesUnit')?.value};
+      benefit={mode:'current',memberId:$('#seriesMember')?.value||'',delay:$('#seriesDelay')?.valueAsNumber,delayUnit:'day'};
     }
     return {id:ui.skuEditor.id,name:$('#skuName').value,kind,type,enabled:ui.skuEditor.enabled,benefit,
       price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value),
-      ...(type==='subscription'?{renewalPrice:kind==='drama'?$('#seriesPrice')?.valueAsNumber:renewal.validity.badInput?NaN:renewal.value===''?null:renewal.valueAsNumber}:{})};
+      ...(type==='subscription'&&kind!=='drama'?{renewalPrice:renewal.validity.badInput?NaN:renewal.value===''?null:renewal.valueAsNumber}:{})};
   }
 
   function syncSkuFields(){
@@ -2618,9 +2624,11 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const series=isSeries(draft);
     $('#skuRenewalPriceField').hidden=!recurring||series;
     $('#skuBenefitsHeading').textContent=series?'会员订阅设置':'发放权益';
-    if(series&&$('#seriesPriceLabel')){
+    if(series && $('#seriesRule')){
       const linked=vipById(draft.benefit.memberId);
-      $('#seriesPriceLabel').textContent=linked?'会员扣款价（USD / 每 '+cycleLabel(linked)+'）':'会员扣款价（USD）';
+      $('#seriesRule').textContent=!linked ? '请选择已启用的会员订阅商品。'
+        : !M.validDelayDays(draft.benefit.delay) ? '首次扣款间隔须填写大于 0 的整数天数。'
+        : '支付成功后立即解锁整剧。'+seriesSchedule(draft.benefit,linked)+'。';
     }
     $('#skuSalesPriceLabel').textContent=series?'整剧购买价（USD）':recurring?'首购价（USD）':'实际售价（USD）';
     $('#formErrors').innerHTML='';
@@ -2642,12 +2650,8 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     tradeType.disabled=!!ui.skuEditor.locked;
     if(isSeries(draft)&&ui.skuEditor.lastSeries){
       draft.benefit=ui.skuEditor.lastSeries.benefit;
-      draft.renewalPrice=ui.skuEditor.lastSeries.renewalPrice;
     }else if(!isSeries(draft)&&$('#seriesMember')){
-      ui.skuEditor.lastSeries={
-        benefit:{memberId:$('#seriesMember').value,delay:$('#seriesDelay').value,delayUnit:$('#seriesUnit').value},
-        renewalPrice:$('#seriesPrice').value
-      };
+      ui.skuEditor.lastSeries={benefit:{memberId:$('#seriesMember').value,delay:$('#seriesDelay').value}};
     }
     $('#skuBenefitsFields').innerHTML=skuBenefitsForm(draft,ui.skuEditor.locked);
     syncSkuFields();
@@ -2853,12 +2857,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if(el.id==='skuStatusFilter'){ui.skuStatus=el.value;ui.skuPage=1;renderKeep();return;}
     if(el.id==='skuPageSize'){ui.skuPageSize=Number(el.value);ui.skuPage=1;renderKeep();return;}
     if(['skuKind','skuTradeType'].includes(el.id)){updateSkuBenefits();return;}
-    if(el.id==='seriesMember'){
-      const vip=vipById(el.value);
-      $('#seriesPrice').value=vip?.price??'';
-      syncSkuFields();return;
-    }
-    if(el.id==='seriesUnit'){syncSkuFields();return;}
+    if(el.id==='seriesMember'||el.id==='seriesDelay'){syncSkuFields();return;}
     if(el.id==='skuRenewalPrice'&&el.dataset.followFirst==='true'&&!el.value){
       el.value=$('#skuSalesPrice').value;
       syncSkuFields();return;

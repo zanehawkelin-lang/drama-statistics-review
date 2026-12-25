@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="DramaVideo 整剧购买订阅包后台交互原型。配置充值模板、整剧解锁产品、绑定会员及自动续费文案，所有数据仅用于模拟。">
+  <meta name="description" content="DramaVideo 整剧购买订阅包后台交互原型。集中配置各应用及投放平台的自动续费文案，保留充值模板和整剧解锁产品管理。仅供交互演示。">
   <link rel="icon" href="data:,">
-  <title>DramaVideo Backend · 充值模板管理</title>
+  <title>付费面板配置 · DramaVideo Backend</title>
   <style>
 :root{--primary:#6154ff;--primary-hover:#756aff;--primary-soft:#eeeaff;--canvas:#f1f3fa;--header:#f5f9ff;--text:#303133;--muted:#909399;--secondary:#606266;--line:#ebeef5;--control-line:#dcdfe6;--success:#67b74d;--warning:#d5a24e;--danger:#f06868;--radius:22px;--sidebar:196px}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button{color:inherit}button:disabled,select:disabled{cursor:not-allowed}button:focus-visible,a:focus-visible{outline:3px solid #b8b1ff;outline-offset:3px}a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3,h4,p{margin:0}button{white-space:nowrap}.topbar{height:68px;position:fixed;top:0;left:0;right:0;z-index:30;background:var(--header);border-radius:0 0 20px 20px;box-shadow:0 2px 5px #1c2f4a0c;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:18px}.brand{color:#262930;display:flex;align-items:center;gap:13px;font-size:17px;font-weight:650;white-space:nowrap;letter-spacing:-.15px}.brand:hover{text-decoration:none}.brand-mark{font-weight:950;font-size:24px;font-style:italic;line-height:1;background:linear-gradient(140deg,#ff4abd 15%,#da07be 45%,#674fff 80%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 3px #e82fc730)}.brand-divider{width:1px;height:17px;background:#d9dfe8}.topnav{display:flex;align-items:center;gap:16px;position:absolute;left:50%;transform:translateX(-50%)}.topnav button{padding:6px 20px;background:transparent;border:0;border-radius:24px;font-size:16px}.topnav .selected{color:var(--primary);background:#e7efff;font-weight:600}.topnav button:hover{background:#e7efff}.top-tools{display:flex;align-items:center;gap:20px}.site-picker{display:flex;align-items:center;gap:9px;color:#777d89;font-size:12px}.site-picker select{min-width:160px;width:160px;background:#fff;border:1px solid #e6e8f1;border-radius:18px;height:32px;color:#606266;padding:3px 25px 3px 12px;font-size:12px}.avatar{width:32px;height:32px;background:#eceaf8;border:4px solid #e0e3ee;color:#9c27cf;display:grid;place-items:center;border-radius:50%;font-size:15px;font-weight:800;font-style:italic}.sidebar{position:fixed;z-index:20;top:86px;left:0;bottom:0;width:var(--sidebar);padding:0 14px 0 20px;display:flex;flex-direction:column;justify-content:space-between}.sidebar nav{display:flex;flex-direction:column;gap:6px}.nav-item,.nav-static{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;border-radius:25px;min-height:40px;padding:8px 15px;width:100%;font-size:13px}.nav-item:hover{background:#e9edfa}.nav-item.active{color:#5955ec;background:#e5edff;font-weight:600}.nav-static.secondary{color:#656a77}.nav-icon{font-family:inherit;font-size:17px;line-height:1;display:inline-flex;width:17px;justify-content:center;color:inherit}.nav-separator{height:1px;background:#e6e9f2;margin:7px 12px}.sidebar-foot{padding:12px 7px 20px;font-size:11px;color:#9298a6;display:flex;align-items:center;gap:6px;white-space:nowrap}.demo-dot{width:5px;height:5px;background:#9d96df;border-radius:50%}.main-content{margin-left:var(--sidebar);padding:88px 22px 24px 14px;min-height:100vh}.page-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 3px 15px;min-height:55px}.page-head h1{font-size:18px;line-height:1.45;font-weight:600;color:#373b45}.page-head .subtext{margin-top:2px}.breadcrumb{font-size:12px;color:#9197a3;margin-bottom:5px;display:flex;gap:8px;align-items:center}.breadcrumb a,.breadcrumb button{color:#8b92a0;border:0;background:none;padding:0;font:inherit}.breadcrumb a:hover,.breadcrumb button:hover{color:var(--primary)}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.panel{background:#fff;border-radius:var(--radius);padding:20px;margin-bottom:20px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}.panel-head h2,.panel-head h3{font-size:15px;font-weight:600}.panel>.toolbar{margin-bottom:18px}.filter-bar{display:flex;gap:15px;flex-wrap:wrap;align-items:flex-end}.filter-bar .field{flex:0 1 180px;min-width:135px;gap:6px}.filter-bar .field.grow{flex:1}.filter-bar .actions{margin-left:auto;align-self:flex-end;min-height:32px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field label,.field>label{font-size:13px;color:#606266;line-height:1.5}.required:before{content:"*";color:var(--danger);margin-right:5px}.field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,input.control,select.control,textarea.control{width:100%;border:1px solid var(--control-line);border-radius:17px;height:34px;padding:5px 13px;color:#606266;background:#fff;outline:0;transition:border-color .15s,box-shadow .15s;font-size:13px}.field select,select.control{padding-right:29px}.field textarea,textarea.control{height:76px;resize:vertical;border-radius:12px;line-height:1.65;padding-top:8px}.field input:hover,.field select:hover,.field textarea:hover{border-color:#b7bdc8}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 2px #6154ff0b}.field input:disabled,.field select:disabled,.field textarea:disabled{color:#a6aab4;background:#f6f7fa;border-color:#e6e8ed}.field input::placeholder,.field textarea::placeholder{color:#b0b3bc}.field.invalid input,.field.invalid select{border-color:var(--danger)}.field-error{font-size:12px;color:var(--danger)}.hint{font-size:12px;color:#9296a1;line-height:1.55}.hint strong{font-weight:500;color:#737887}.btn{border:1px solid var(--control-line);border-radius:18px;min-height:32px;padding:5px 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:#606266;font-size:13px;line-height:20px;transition:background .15s,border-color .15s;vertical-align:middle}.btn:hover{color:var(--primary);border-color:#c5bfff;background:#f7f6ff}.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff}.btn-plain{border-color:#c9c3ff;color:var(--primary);background:#f5f3ff}.btn-danger{color:var(--danger);border-color:#f2cece}.btn-link{color:var(--primary);border:0;padding:3px 5px;min-height:26px;background:transparent;border-radius:4px}.btn-link:hover{background:#f3f1ff;border-color:transparent}.btn-small{min-height:27px;padding:2px 11px;font-size:12px}.btn:disabled{opacity:.45;pointer-events:none}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.toolbar .actions{margin-left:auto}.table-wrap{width:100%;overflow-x:auto;border-radius:12px}.data-table{width:100%;border-collapse:collapse;font-size:13px;color:#606266;text-align:left;white-space:normal}.data-table thead{background:#f8f8fa;color:#8d8f98}.data-table th{font-weight:600;padding:13px 15px;font-size:12px;white-space:nowrap;text-align:left;border-bottom:1px solid transparent}.data-table td{border-bottom:1px solid #ebecef;padding:17px 15px;vertical-align:middle;line-height:1.65}.data-table tr:last-child td{border-bottom:0}.data-table tbody tr:hover{background:#fcfbff}.data-table .btn-link{font-size:12px;white-space:nowrap}.data-table .cell-main{font-weight:500;color:#4e515a}.data-table .actions{gap:4px;flex-wrap:nowrap}.table-text{max-width:280px;overflow-wrap:anywhere}.subtext{font-size:12px;color:#9398a4;font-weight:400;line-height:1.6}.muted{color:#a3a6af}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:12px;background:#f2f3f6;color:#8d929d;font-size:11px;line-height:20px;white-space:nowrap;font-weight:400}.tag-success{background:#eef7e9;color:#68a843}.tag-warning{background:#fcf4e6;color:#c69a44}.tag-info{background:#f0f2f7;color:#9299a8}.tag-danger{background:#fef0f0;color:#e27070}.tag-primary{background:#eeebff;color:var(--primary)}.tag+.tag{margin-left:3px}.pagination{display:flex;justify-content:flex-end;align-items:center;gap:9px;padding-top:24px;border-top:1px solid #f0f1f4;margin-top:34px;color:#909399;font-size:12px}.pagination select{border:1px solid #e3e5eb;border-radius:17px;height:31px;background:#fff;color:#7d818c;padding:0 12px}.page-number,.page-arrow{border:0;border-radius:50%;background:#f2f3f8;color:#999eaa;width:30px;height:30px;display:inline-grid;place-items:center}.page-number.active{background:var(--primary);color:#fff}.page-arrow:disabled{opacity:.45}.pagination .total{margin-left:8px}.empty{text-align:center;color:#a4a9b5;padding:70px 20px;min-height:180px}.empty strong{display:block;color:#7f8491;font-size:14px;font-weight:500;margin-bottom:8px}.mini-tabs{display:inline-flex;align-items:center;border:1px solid #dcdfe6;border-radius:18px;overflow:hidden;background:#fff;width:max-content;max-width:100%}.mini-tabs button{background:transparent;border:0;padding:6px 15px;color:#606266;font-size:13px;line-height:18px;min-width:58px}.mini-tabs button+button{border-left:1px solid #e3e5eb}.mini-tabs button.active{background:var(--primary);color:#fff}.mini-tabs button:not(.active):hover{background:#f3f1ff}.tab-panel{padding-top:18px}.form-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}.form-layout>.panel{min-width:0}.form-section{padding:0 0 23px;border-bottom:1px solid var(--line);margin-bottom:24px}.form-section:last-child{padding-bottom:0;border-bottom:0;margin-bottom:0}.section-title{font-size:14px;color:#444955;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:17px}.section-title:before{content:"";width:3px;height:13px;background:var(--primary);border-radius:2px}.section-title .tag{font-weight:400}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 26px}.form-grid .full,.form-grid .span-2{grid-column:1/-1}.form-grid.single{grid-template-columns:1fr}.radio-row{display:flex;gap:22px;align-items:center;min-height:34px;flex-wrap:wrap}.radio-option{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#606266;cursor:pointer}.radio-option input{accent-color:var(--primary);width:14px;height:14px;margin:0}.radio-option:has(input:checked){color:var(--primary)}input[type=checkbox]{accent-color:var(--primary)}.summary{position:sticky;top:88px;background:#fff;border-radius:var(--radius);padding:21px 20px;min-width:0}.summary h3{font-size:14px;font-weight:600;margin-bottom:19px}.summary-list{font-size:12px;margin:0}.summary-list>div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;align-items:flex-start}.summary-list dt{color:#9297a3;flex-shrink:0;min-width:57px}.summary-list dd{margin:0;text-align:right;color:#606572;overflow-wrap:anywhere;max-width:190px}.summary hr{height:1px;background:var(--line);border:0;margin:15px 0}.summary-note{font-size:12px;color:#9499a6;line-height:1.8}.summary .btn{width:100%;margin-top:10px}.summary .summary-state{display:flex;align-items:center;gap:6px;color:var(--primary);font-size:12px;padding-bottom:10px}.stepper{display:flex;align-items:center;margin:0 0 20px;padding:20px 23px;background:#fff;border-radius:var(--radius);gap:0}.step{flex:1;display:flex;align-items:center;gap:8px;color:#acb0ba;font-size:12px;position:relative}.step:not(:last-child):after{content:"";height:1px;background:#e8e9ef;margin:0 15px;flex:1;min-width:12px}.step .number,.step>span:first-child{width:22px;height:22px;border-radius:50%;background:#f3f4f8;display:inline-grid;place-items:center;flex-shrink:0;font-size:11px}.step.active{color:var(--primary);font-weight:500}.step.active .number,.step.active>span:first-child{color:#fff;background:var(--primary)}.step.done{color:var(--primary)}.step.done .number,.step.done>span:first-child{background:#edeaff;color:var(--primary)}.form-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding-top:23px;border-top:1px solid var(--line);margin-top:25px}.alert{padding:11px 14px;border-radius:10px;background:#f4f5f9;color:#858b99;font-size:12px;line-height:1.8;margin:14px 0;overflow-wrap:anywhere}.alert p+p{margin-top:4px}.alert strong{font-weight:600}.alert-info{background:#f2f0ff;color:#7268b1}.alert-warning{background:#fdf7ec;color:#b38c40}.alert-error{background:#fff2f1;color:#d96969}.alert-success{background:#f0f8eb;color:#669b47}.alert ul{margin:3px 0 0;padding-left:20px}.checks{display:flex;flex-direction:column;gap:7px;margin:15px 0}.check-item{font-size:12px;display:flex;gap:8px;align-items:flex-start;padding:6px 0;color:#9298a4}.check-item.ok{color:#70a457}.check-item.bad{color:#dd7773}.check-item .mark{width:17px;height:17px;display:grid;place-items:center;flex-shrink:0;border-radius:50%;font-size:11px;background:#f2f3f6}.check-item.ok .mark{background:#edf6e9}.check-item.bad .mark{background:#ffeded}.template-card{border:1px solid #ebeef5;border-radius:14px;padding:20px}.template-card+.template-card{margin-top:15px}.template-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.template-header h3{font-size:14px;font-weight:600}.template-branches{display:grid;grid-template-columns:1fr 1fr;gap:18px}.branch-label{font-size:12px;color:#9197a2;margin-bottom:8px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 25px;margin:14px 0}.detail-grid>div{min-width:0}.detail-grid dt,.detail-label{font-size:12px;color:#9398a4;margin-bottom:3px}.detail-grid dd{margin:0;font-size:13px;color:#5d6370;overflow-wrap:anywhere}.detail-grid .full{grid-column:1/-1}.detail-line{display:flex;gap:20px;padding:9px 0;font-size:13px}.detail-line .label{min-width:86px;color:#959aa6}.detail-line .value{color:#606672}.link-box{border:1px solid #dcdfe6;background:#f8f9fc;border-radius:10px;padding:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#666c7b;overflow-wrap:anywhere;line-height:1.9;user-select:all}.success-heading{text-align:center;padding:6px 0 20px}.success-heading h2{font-size:19px;font-weight:600;color:#4b5362;margin:8px 0}.success-icon{display:inline-grid;place-items:center;width:44px;height:44px;background:#edf7e6;color:#79ac57;border-radius:50%;font-size:24px}.modal-backdrop{position:fixed;inset:0;background:#20253366;z-index:80;display:flex;align-items:center;justify-content:center;padding:30px;backdrop-filter:blur(1px)}.modal{width:660px;max-width:100%;max-height:calc(100vh - 60px);display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 18px 60px #151f3f25;overflow:hidden;animation:modal-in .16s ease-out}.modal.modal-wide{width:890px}.modal-header{display:flex;justify-content:space-between;align-items:center;padding:19px 24px 14px;border-bottom:1px solid #f0f1f6;font-size:16px;font-weight:500;gap:15px}.modal-header h2,.modal-header h3{font-size:16px;font-weight:500}.close-btn{width:26px;height:26px;border:0;background:transparent;border-radius:50%;font-size:22px;line-height:1;color:#a3a8b2;flex-shrink:0}.close-btn:hover{color:var(--primary);background:#f3f1ff}.modal-body{padding:20px 24px;overflow-y:auto;min-height:0}.modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:15px 24px;border-top:1px solid var(--line);flex-shrink:0}.modal .panel{padding:0;border-radius:0;margin:0}.modal .section-title{margin:14px 0}.modal .data-table td,.modal .data-table th{padding:10px 12px}.toast{position:fixed;top:83px;left:50%;transform:translate(-50%,-12px);padding:10px 20px;border:1px solid #ddeccf;background:#f1f8eb;box-shadow:0 4px 16px #234b0c10;color:#71a14e;border-radius:6px;font-size:13px;z-index:150;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 40px);text-align:center}.toast.show,.toast.visible{opacity:1;transform:translate(-50%,0)}.toast.error{border-color:#f4caca;background:#fff0f0;color:#d87878}.switch{appearance:none;display:inline-flex;position:relative;width:36px;height:20px;border:0;border-radius:10px;background:#dcdfe6;vertical-align:middle;padding:0;flex-shrink:0}.switch:after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.switch.active,.switch[aria-checked=true]{background:var(--primary)}.switch.active:after,.switch[aria-checked=true]:after{left:18px}.mapping-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mapping-cell{border:1px solid #ebedf3;border-radius:10px;padding:13px}.mapping-cell h4{font-size:12px;font-weight:500;margin-bottom:6px}.small-title{font-size:13px;font-weight:500;color:#687080;margin:14px 0 8px}.notes{font-size:12px;color:#999eaa;line-height:1.8}.content-label{font-size:13px;font-weight:500;color:#616775}.footer-note{font-size:11px;color:#a5a9b3;margin-top:15px}.full{grid-column:1/-1}.divider{height:1px;background:var(--line);border:0;margin:20px 0}.nowrap{white-space:nowrap}.text-right{text-align:right}.text-primary{color:var(--primary)}.text-success{color:#70a557}.text-danger{color:#e07171}.inline-list{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.prototype-note{font-size:11px;color:#9fa3ad;line-height:1.7}.count{font-size:12px;color:#a2a7b0;font-weight:400;margin-left:7px}.mobile-menu-label{display:none}
@@ -376,6 +376,21 @@
 .sku-catalog.sku-kind-drama .data-table td:nth-child(7){max-width:158px;overflow-wrap:anywhere}
 .sku-kind-drama .sku-product-code{font-size:12px}
 .sku-editor-modal .series-hint{grid-column:1/-1;margin:0;line-height:1.6}
+.sku-editor-modal .series-member-prices{
+  grid-column:1/-1;display:grid;min-width:0;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 20px;
+}
+.series-member-prices .field input[readonly]{
+  background:#f5f7fa;border-color:#e4e7ed;color:#495465;
+  font-variant-numeric:tabular-nums;cursor:text;
+}
+.series-member-prices .field input[readonly]:focus{border-color:var(--primary)}
+.series-member-prices .field input[data-empty]{color:#737d8b}
+@media(max-width:600px){
+  .sku-editor-modal .series-member-prices{grid-template-columns:minmax(0,1fr);gap:10px}
+  .series-member-prices .field{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:6px}
+  .series-member-prices .field input[readonly]{min-width:0;text-align:right}
+}
 .series-campaign-price{max-width:188px;white-space:normal;text-align:right;line-height:1.55}
 .sku-details+.hint{overflow-wrap:anywhere}
 @media(max-width:720px){
@@ -423,7 +438,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   font:500 14px/1 Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;
   height:32px;padding:8px 15px;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s,background-color .15s
 }
-.tpl-btn svg,.tpl-help svg {display:block;flex-shrink:0}
+.tpl-btn svg {display:block;flex-shrink:0}
 .tpl-btn:not(:disabled):hover {background:#eaf2ff;border-color:#bfdaff;color:#2b75fb}
 .tpl-btn.text {border:0;color:#2b75fb;background:#f5f7fa}
 .tpl-btn.text:hover {background:#edf0f5}
@@ -434,7 +449,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .tpl-btn.circle {min-width:24px;width:24px;height:24px;border-radius:50%;padding:5px}
 .tpl-btn:disabled {cursor:not-allowed;color:#c0c4cc;border-color:#ebeef5}
 .tpl-btn.primary:disabled {background:#94bcfc;border-color:#94bcfc;color:white}
-.tpl-btn:focus-visible,.tpl-seg button:focus-visible,.tpl-switch input:focus-visible+.tpl-track,.tpl-help:focus-visible {outline:2px solid #2b75fb;outline-offset:2px;z-index:2}
+.tpl-btn:focus-visible,.tpl-seg button:focus-visible {outline:2px solid #2b75fb;outline-offset:2px;z-index:2}
 .tpl-input {display:block;width:100%;box-sizing:border-box;border-radius:17px;min-width:0;outline:none;
   height:32px;border:1px solid #dcdfe6;background:white;padding:1px 11px;color:#606266;font-size:14px;line-height:30px}
 .tpl-input:hover {border-color:#c0c4cc}
@@ -463,19 +478,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .tpl-panel-section {margin:22px 0 20px}
 .tpl-panel-controls {display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-top:4px}
 .tpl-panel-controls .tpl-seg button {width:128px}
-.tpl-copy-controls {display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
-.tpl-switch-label {display:inline-flex;align-items:center;cursor:pointer;gap:9px;line-height:32px;font-size:14px;color:#606266}
-.tpl-switch {position:relative;display:inline-flex;width:48px;height:20px;vertical-align:middle}
-.tpl-switch input {position:absolute;width:100%;height:32px;inset:-6px 0 auto;opacity:0;z-index:1;cursor:pointer;margin:0}
-.tpl-track {display:flex;align-items:center;width:48px;height:20px;border-radius:10px;padding:0 4px;line-height:20px;font-size:12px;position:relative;background:#b3b8c1;color:white;transition:background-color .16s}
-.tpl-track::after {content:'';position:absolute;width:16px;height:16px;top:2px;left:2px;background:white;border-radius:50%;transition:transform .16s}
-.tpl-switch input:checked+.tpl-track {background:#2b75fb}
-.tpl-switch input:checked+.tpl-track::after {transform:translateX(28px)}
-.tpl-switch input:not(:checked)+.tpl-track .copy-state {margin-left:auto}
-.tpl-help {position:relative;display:inline-flex;align-items:center;justify-content:center;color:#909399;cursor:help;margin-left:-16px;width:18px;height:24px}
-.tpl-help:hover,.tpl-help:focus {color:#2b75fb}
-.tpl-help [role=tooltip] {position:absolute;right:0;bottom:calc(100% + 7px);z-index:4;pointer-events:none;width:min(244px,76vw);border-radius:4px;color:white;background:#303133;font-size:12px;line-height:20px;padding:7px 11px;opacity:0;visibility:hidden}
-.tpl-help:hover [role=tooltip],.tpl-help:focus [role=tooltip] {opacity:1;visibility:visible}
+.tpl-scope-note {font-size:13px;color:#697386;line-height:20px}
 .tpl-table-scroll {width:100%;overflow:auto;scrollbar-width:thin}
 .tpl-products {width:100%;table-layout:fixed;border-spacing:0;border-collapse:separate;min-width:650px;text-align:center;font-size:14px}
 .tpl-products th,.tpl-products td {padding:11px 8px;text-align:center;vertical-align:middle;line-height:23px;overflow-wrap:anywhere}
@@ -492,17 +495,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .tpl-dialog #formErrors:not(:empty),.tpl-dialog #campaignCheck:not(:empty) {margin-top:8px}
 @media(max-width:810px){
   .tpl-panel-controls {align-items:flex-start;flex-direction:column}
-  .tpl-copy-controls {width:100%}
   .tpl-table-scroll {background:linear-gradient(to left,#f4f6fa,transparent 8px)}
 }
 @media(max-width:540px){
   .tpl-overlay {padding:8px}
   .tpl-dialog.modal {max-height:calc(100dvh - 16px);padding:14px}
   .tpl-panel-controls .tpl-seg button {max-width:calc(50vw - 22px);padding:0 8px;font-size:13px}
-  .tpl-copy-controls {display:grid;grid-template-columns:minmax(0,1fr) 18px;gap:4px 8px}
-  .tpl-switch-label {justify-content:space-between}
-  .tpl-switch-label:nth-child(2) {grid-row:2;grid-column:1}
-  .tpl-help {margin:0;grid-column:2;grid-row:2}
 }
 
 
@@ -531,9 +529,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .dv-tpl-page .tpl-l-content {min-width:0;background:#fff;border-radius:10px;border:1px solid #ebeef5}
 .dv-tpl-page .tpl-l-summary {padding:9px 13px 10px;font-size:13px;line-height:20px}
 .dv-tpl-page .tpl-l-line,.dv-tpl-page .tpl-l-sub {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px}
-.dv-tpl-page .tpl-l-setting {color:#909399;white-space:nowrap}
-.dv-tpl-page .tpl-l-setting.is-on {color:#2b75fb}
-.dv-tpl-page .tpl-l-sub {border-top:1px solid #ebeef5;padding-top:10px;margin:8px 0 4px;color:#909399;font-size:12px}
+.dv-tpl-page .tpl-l-sub {margin:0 0 4px;color:#909399;font-size:12px}
 .dv-tpl-page .tpl-l-products {min-height:60px;max-height:120px;overflow:auto;scrollbar-width:thin}
 .dv-tpl-page .tpl-l-product {color:#303133;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 .dv-tpl-page .tpl-l-price {white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -596,11 +592,302 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 
 
 .tpl-dialog .modal-header .close-btn {display:flex;align-items:center;justify-content:center}
-.tpl-dialog #campaignForm .tpl-panel-controls .tpl-copy-controls {min-width:0}
-.tpl-dialog #campaignForm .tpl-switch-label {white-space:nowrap}
 .tpl-dialog .tpl-row-actions button {flex-shrink:0}
 @media(max-width:860px) {.tpl-panel-controls{justify-content:flex-start;column-gap:24px}}
 @media(max-width:720px){.sidebar .nav-item.active {background:#e2f1ff;color:var(--primary)}}
+
+
+/* 投放中心 / 付费面板配置 */
+.rp-page .rp-title{margin:0 0 14px 3px;font-weight:600;font-size:18px;line-height:26px;color:#30343b}
+@media(max-width:420px){
+  .sidebar nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+  .sidebar .nav-item{justify-content:center;min-width:0;width:100%;padding-inline:2px;font-size:12px}
+  .rp-page .rp-title{font-size:16px;line-height:23px;margin-bottom:10px}
+}
+.rp-heading,.rp-flex,.rp-filters,.rp-flag,.rp-foot,.rp-row-actions,.rp-filters label,.rp-effective{display:flex;align-items:center}
+.rp-heading{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.rp-page,.rp-content{font:14px/1.55 Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;color:#454b55;min-width:0}
+.rp-row-actions button,.rp-pagination button{background:transparent;border:0;color:var(--primary);padding:0;font:inherit}
+.rp-row-actions button:hover:not(:disabled){color:#1758c7}
+.rp-flex{flex-wrap:wrap;gap:10px}
+.rp-select{height:33px;line-height:1.35;border-radius:17px;padding:0 30px 0 12px;min-width:0;max-width:100%;border:1px solid #d9dee7;color:#424a58;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23788391' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 12px center no-repeat}
+.rp-select:hover:not(:disabled){border-color:#aab5c5}
+.rp-page :is(button,select):focus-visible,.rp-dialog :is(button,select):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.rp-card{background:#fff;border-radius:20px;margin:0 0 16px;padding:18px 22px}
+.rp-heading h2{font-size:16px;font-weight:600;line-height:26px;color:#30343b;margin:0}
+.rp-heading{min-height:32px}
+.rp-switch:disabled{cursor:not-allowed}
+.rp-flag{gap:10px;color:#535966;white-space:nowrap;font-size:13px}
+.rp-switch{width:38px;height:21px;display:inline-flex;align-items:center;flex:none;padding:0 2px;border:0;border-radius:15px;background:#b8c0cc;transition:background .15s ease-out}
+.rp-switch span{display:block;width:17px;height:17px;flex-shrink:0;background:white;border-radius:50%;box-shadow:0 1px 2px #0b1b3821;transition:transform .14s ease-out}
+.rp-switch[aria-checked=true]{background:#2b75fb}
+.rp-switch[aria-checked=true] span{transform:translateX(17px)}
+.rp-alert{color:#955611;background:#fff6e8;border:1px solid #fbe6c7;border-radius:8px;margin-top:13px;padding:9px 13px;font-size:13px}
+.rp-filters{flex-wrap:wrap;gap:12px 20px;margin:17px 0 16px}
+.rp-filters,.rp-filters label{font-size:13px;color:#555f6d}
+.rp-filters .rp-select{width:147px}
+.rp-filters label{gap:10px}
+.rp-priority{margin-left:auto;font-size:12px;color:#657184}
+.rp-scroll{max-width:100%;overflow:auto;border-radius:10px 10px 0 0;scrollbar-width:thin}
+.rp-table{border-spacing:0;border-collapse:separate;table-layout:fixed;width:100%;min-width:536px;color:#414957;font-size:14px;line-height:20px}
+.rp-table th,.rp-table td{border-bottom:1px solid #e9edf3;text-align:center;vertical-align:middle;white-space:nowrap;padding:12px 6px}
+.rp-table th{background:#f5f7fb;font-weight:500;color:#495568;font-size:13px;padding-block:12px}
+.rp-table th:first-child{width:24%}
+.rp-table th:nth-child(2){width:22%}
+.rp-table th:last-child{width:18%}
+.rp-table :is(th,td):nth-child(-n+2):not([colspan]){text-align:left;padding-left:18px}
+.rp-table tbody tr:hover{background:#f8faff}
+.rp-status{display:inline-flex;gap:6px;align-items:center;font-size:13px;vertical-align:middle}
+.rp-status i{width:7px;height:7px;background:#9aa5b3;border-radius:50%;display:inline-block}
+.rp-status.rp-on{color:#148052}
+.rp-status.rp-on i{background:#22b877}
+.rp-status.rp-off{color:#657284}
+.rp-row-actions{justify-content:center;gap:15px;font-size:13px;color:#808c9d}
+.rp-row-actions button.rp-delete{color:#e34e4e}
+.rp-row-actions button.rp-delete:hover:not(:disabled){color:#c92c2c}
+.rp-row-actions button:disabled{color:#8992a0;cursor:not-allowed}
+.rp-foot{justify-content:flex-end;margin-top:16px;color:#6d788a;font-size:12px}
+.rp-pagination{font-size:13px}
+.rp-pagination button{border-radius:50%;display:grid;place-items:center;width:26px;height:26px;background:#f2f6fc}
+.rp-pagination button:disabled{color:#b0b9c7;cursor:not-allowed}
+.rp-pagination strong{font-weight:500;color:#454f5c}
+.rp-table td.rp-none{text-align:center;padding:52px 12px;color:#6f7886}
+.modal.rp-dialog{width:540px}
+.modal.rp-confirm{width:485px}
+.modal.rp-editor,.modal.rp-check{width:600px}
+.rp-dialog .modal-header h2{font-size:16px;font-weight:600}
+.rp-content{line-height:1.7}
+.rp-content b{font-weight:600;color:var(--primary)}
+.rp-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-bottom:11px}
+.rp-pickers label{display:grid;gap:6px;min-width:0;color:#404856}
+.rp-pickers .rp-select{width:100%;height:35px;border-radius:18px}
+.rp-hint{font-size:13px;color:#687487}
+.rp-matrix{display:grid;grid-template-columns:minmax(96px,35%) minmax(0,1fr);grid-auto-rows:auto;border:1px solid #e9edf4;border-radius:12px;margin:16px 0;overflow:hidden;min-width:0}
+.rp-cell{display:flex;align-items:center;justify-content:center;border-bottom:1px solid #e9edf4;min-height:62px;min-width:0;padding:12px 6px;text-align:center}
+.rp-cell:nth-last-child(-n+2){border:0}
+.rp-cell.rp-label{font-size:13px;font-weight:500;color:#556070;background:#f5f8fc;min-height:38px;padding:8px}
+.rp-cell.rp-aud{font-size:13px;color:#343e4e;font-weight:500}
+.rp-cell .tpl-seg button{font-size:13px;height:30px;padding:6px 13px}
+.rp-cell .rp-flag{font-size:13px}
+.rp-result small{display:block;color:#626f81;font-size:12px;overflow-wrap:anywhere;line-height:18px;margin-top:3px}
+.rp-result .rp-status{font-size:14px;font-weight:500}
+#rpError:not(:empty){font-size:13px;line-height:20px;color:#c03939;margin-top:12px}
+.rp-effective{margin-top:12px;gap:6px 18px;flex-wrap:wrap;background:#f1f6ff;border-radius:9px;font-size:12px;padding:10px 12px;color:#395884}
+.rp-effective span{color:#205ebc;font-weight:600}
+@media(max-width:1230px){
+  .rp-priority{margin:0;flex-basis:100%}
+}
+@media(max-width:1060px){
+  .rp-table th,.rp-table td{font-size:13px}
+}
+@media(max-width:825px){
+  .rp-card{padding:16px}
+  .rp-filters{column-gap:12px}
+  .rp-filters .rp-select{width:130px}
+}
+@media(max-width:640px){
+  .rp-card{border-radius:15px;margin-bottom:12px}
+  .rp-actions .tpl-btn,.rp-filters .tpl-btn{font-size:13px;padding-inline:11px}
+  .rp-filters{gap:9px;display:grid;grid-template-columns:1fr 1fr auto}
+  .rp-filters label{flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+  .rp-filters .rp-select{width:100%;padding-left:8px;font-size:12px}
+  .rp-filters .tpl-btn{align-self:end}
+  .rp-priority{grid-column:1/-1}
+  .rp-pickers{grid-template-columns:1fr;gap:9px}
+  .rp-matrix{grid-template-columns:minmax(80px,30%) minmax(0,1fr)}
+  .rp-cell{padding:9px 3px;min-height:52px}
+  .rp-cell .tpl-seg button{padding:6px 9px;font-size:12px}
+  .rp-result small{font-size:11px}
+  .rp-foot{font-size:12px}
+}
+@media(max-width:360px){
+  .rp-card{padding-inline:12px}
+  .rp-filters{grid-template-columns:1fr 1fr}
+  .rp-filters .tpl-btn{grid-column:2;grid-row:3;justify-self:end}
+  .rp-cell .tpl-seg button{padding-inline:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rp-switch,.rp-switch span{transition:none}
+}
+
+
+
+/* 付费面板配置 · 东八区定时开启 */
+.rp-title-row,.rp-clock,.rp-clock-btn,.rp-time-help,.rp-trial,.rp-schedule-cell,.rp-time-editor{display:flex;align-items:center}
+.rp-title-row{flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:0 4px 0 0;margin-bottom:14px}
+.rp-title-row .rp-title{margin-bottom:0}
+.rp-clock,.rp-clock-btn,.rp-time-help{gap:6px;font-size:13px}
+.rp-clock{color:#647084;white-space:nowrap}
+.rp-clock time{color:#374a67;font-weight:500;font-variant-numeric:tabular-nums}
+.rp-clock-btn{background:transparent;font:inherit;font-size:13px;color:var(--primary);padding:4px 0;border:0;white-space:nowrap;line-height:22px}
+.rp-clock-btn:hover:not(:disabled){color:#1758c7}
+.rp-clock-btn:disabled{color:#818da1;cursor:not-allowed}
+.rp-period-summary{display:grid;justify-items:center;gap:3px;white-space:normal;line-height:1.5}
+.rp-period-summary small{display:block;color:#546379;font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.modal.rp-editor{width:684px}
+.modal.rp-check{width:635px}
+.rp-editor .rp-matrix{grid-template-columns:minmax(98px,25%) minmax(0,1fr)}
+.rp-schedule-cell,.rp-time-editor{max-width:100%;flex-direction:column;gap:9px;width:100%;min-width:0}
+.rp-time-editor[hidden],.rp-span[hidden],.rp-interval:empty,.rp-span:empty{display:none!important}
+.rp-time-editor .rp-select{min-width:135px;height:31px;font-size:13px}
+.rp-editor .rp-value{padding:14px 12px}
+.rp-interval{width:100%;min-width:0}
+.rp-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;text-align:left;max-width:100%;width:100%;margin:auto}
+.rp-days{width:312px}
+.rp-times label{display:flex;flex-direction:column;min-width:0;gap:4px;color:#616e82;font-size:12px}
+.rp-times input,.rp-trial input{height:34px;min-width:0;border:1px solid #d9dee7;color:#33415a;background:#fff;border-radius:9px;padding:0 8px;outline:none;font:13px/1.35 Avenir,Helvetica,Arial,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+.rp-times input{width:100%;max-width:100%}
+.rp-times input:focus,.rp-trial input:focus{border-color:var(--primary);box-shadow:0 0 0 2px #2b75fb16}
+.rp-times input::-webkit-calendar-picker-indicator,.rp-trial input::-webkit-calendar-picker-indicator{cursor:pointer}
+.rp-span{color:#3567b1;font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.rp-span.invalid{color:#b74235}
+.rp-time-help{align-items:flex-start;font-size:13px;color:#525f73;line-height:21px;margin:4px 0 8px}
+.rp-time-help[hidden]{display:none!important}
+.rp-time-help svg{flex:none;margin-top:3px;color:#527fbd}
+.rp-trial{flex-wrap:wrap;gap:8px 14px;margin:16px 0}
+.rp-trial label{color:#404856;font-size:13px}
+.rp-trial input{flex:1 1 190px;max-width:255px}
+.rp-trial .rp-clock-btn{font-size:13px}
+.rp-check .rp-result{min-width:0}
+.rp-check #rpResults .rp-matrix{margin-bottom:0}
+.rp-check .rp-result .rp-span{margin-top:4px}
+@media(max-width:940px){
+}
+@media(max-width:660px){
+ .rp-editor .rp-matrix{grid-template-columns:1fr}
+ .rp-editor .rp-label{display:none}
+ .rp-editor .rp-aud{min-height:34px;background:#f5f8fc;justify-content:flex-start;padding:6px 12px;font-weight:600}
+ .rp-value .rp-choices button{padding:6px 10px}
+ .rp-editor .rp-value{padding:12px}
+ .rp-dates{grid-template-columns:1fr;max-width:295px}
+ .rp-trial label{width:100%}
+ .rp-trial input{max-width:100%}
+}
+@media(max-width:395px){
+ .rp-clock{font-size:12px}
+ .rp-value .rp-choices button{font-size:12px;padding-inline:7px}
+ .rp-trial{gap:6px}
+ .rp-times{gap:7px}
+ .rp-days input{padding-inline:3px;font-size:12px}
+}
+
+
+
+.rp-page .gp-hint{color:#667286;font-size:13px;line-height:21px;margin:10px 0 0}
+.rp-page .gp-grid{margin-top:14px;color:#454f5c}
+.rp-page .gp-grid .rp-defaults{display:block;margin:0;padding:0;border:0}
+.gp-thead,.gp-row{display:grid;align-items:center;grid-template-columns:minmax(96px,14%) minmax(120px,15%) minmax(0,1fr) minmax(104px,15%);column-gap:14px;padding:0 16px}
+.gp-thead{min-height:38px;background:#f5f7fb;color:#515e70;font-size:13px;border-radius:9px 9px 0 0}
+.gp-thead span:last-child{text-align:center;line-height:17px}
+.gp-row{min-height:58px;border-bottom:1px solid #e9edf3;padding-block:12px}
+.gp-row h3{margin:0;color:#394453;font-size:14px;line-height:24px;font-weight:500}
+.gp-switch-wrap,.gp-status,.gp-savebar,.gp-line,.gp-range{display:flex;align-items:center;gap:10px}
+.gp-line,.gp-savebar,.gp-status{flex-wrap:wrap}
+.gp-switch-wrap{white-space:nowrap;font-size:13px}
+.gp-status{justify-content:center;gap:4px 8px}
+.gp-status small{color:#6d788a;font-size:12px}
+.gp-setting,.gp-line,.gp-range{min-width:0}
+.gp-line .rp-select{font-size:13px;min-width:140px}
+.gp-range{max-width:100%;gap:8px;font-size:13px;color:#7a8593}
+.gp-range input{min-width:0;width:131px;border:1px solid #d9dee7;color:#364557;background:#fff;height:33px;border-radius:8px;outline:none;padding:0 7px;font:13px Avenir,Arial,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+.gp-range input:focus{border-color:var(--primary);box-shadow:0 0 0 2px #2b75fb14}
+.gp-range input::-webkit-calendar-picker-indicator{cursor:pointer}
+.gp-once input{width:214px}
+.gp-caption{font-size:12px;color:#6d788a;margin-top:6px;line-height:18px}
+.gp-caption:empty,.gp-savebar[hidden]{display:none!important}
+.gp-savebar{padding:12px 0;border-bottom:1px solid #e9edf3;justify-content:space-between;gap:10px 22px;font-size:13px;color:#3869ae}
+.gp-savebar .rp-flex{margin-left:auto}
+.gp-caption.gp-unsaved,.gp-unsaved{color:#3068b5;font-size:13px}
+.gp-caption.invalid,.gp-savebar .invalid{color:#be3e3a}
+.gp-pause{display:inline-flex;margin-left:8px;padding:2px 8px;border-radius:6px;color:#8a5712;background:#fff4e0;line-height:18px;font-size:12px;font-weight:400}
+@media(max-width:960px){
+  .gp-thead,.gp-row{grid-template-columns:86px 106px minmax(0,1fr) 88px;gap:10px;padding-inline:10px}
+  .gp-range{flex-wrap:wrap}
+  .gp-status{flex-direction:column}
+}
+@media(max-width:720px){
+  .gp-thead{display:none}
+  .gp-row{grid-template-columns:minmax(76px,1fr) auto;gap:10px 8px;padding-inline:0;border-top:1px solid #e9edf3;border-bottom:0}
+  .gp-switch-wrap{justify-self:end}
+  .gp-setting{grid-column:1/-1}
+  .gp-status{grid-column:1/-1;flex-direction:row;justify-content:flex-start}
+  .gp-status:before{content:"当前默认效果";font-size:12px;color:#687589}
+  .gp-line .rp-select{width:100%}
+  .gp-range{width:100%}
+  .gp-daily{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .gp-daily input{width:100%}
+  .gp-once{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+  .gp-once input{width:100%}
+  .gp-once span{text-align:center;font-size:12px}
+  .rp-page .gp-grid .rp-defaults{border-bottom:1px solid #e9edf3}
+}
+
+
+
+.gp-toggle-confirm[hidden]{display:none!important}
+.gp-toggle-confirm{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;background:#f3f7ff;border:1px solid #deebfc;padding:9px 14px;margin-top:10px;border-radius:9px;font-size:13px;line-height:21px;color:#344661}
+.gp-toggle-confirm strong{font-weight:500}
+.gp-toggle-confirm span{color:#65768e;margin-inline-start:6px}
+.gp-toggle-confirm .rp-flex{margin-left:auto;flex-shrink:0}
+.gp-toggle-confirm .tpl-btn{height:30px;min-height:30px;font-size:13px}
+@media(max-width:960px){.gp-toggle-confirm{margin-top:0}}
+@media(max-width:720px){.gp-toggle-confirm span{display:block;margin:2px 0 0}}
+
+/* 全局生效模式 */
+.rp-page .rp-title-row{gap:10px 18px;padding-right:0}
+.rp-title-group,.rp-page-tools,.rp-mode-badge,.rp-override{display:flex;align-items:center}
+.rp-title-group{gap:12px;flex-wrap:wrap}
+.rp-page .rp-title-group .rp-title{margin:0 0 0 3px}
+.rp-mode-badge{display:inline-flex;gap:6px;border-radius:6px;background:#e5f7ef;color:#10734c;white-space:nowrap;padding:3px 9px;font-size:12px;font-weight:500;line-height:18px}
+.rp-mode-badge i{display:block;width:6px;height:6px;border-radius:50%;background:#21b579}
+.rp-mode-badge[data-mode=on]{background:#fff1d9;color:#945300}
+.rp-mode-badge[data-mode=off]{background:#ffe9e8;color:#b53437}
+.rp-mode-badge[data-mode=on] i{background:#eb9208}
+.rp-mode-badge[data-mode=off] i{background:#e24c50}
+.rp-page-tools{gap:16px;flex-wrap:wrap;margin-left:auto}
+#rpModeButton{font-size:13px;gap:7px;color:#2668da;border-color:#ccddfa;padding-inline:14px}
+#rpModeButton:hover{border-color:#9ebbfc;background:#f3f7ff}
+.rp-override{align-items:flex-start;gap:8px;padding:11px 16px;border:1px solid #f6dfb3;border-radius:12px;margin-bottom:14px;background:#fff9ee;color:#795719;font-size:13px;line-height:21px}
+.rp-override svg{flex:none;margin-top:2px}
+.rp-override strong{font-weight:500;margin-right:4px}
+.rp-override[data-mode=off]{background:#fff4f3;border-color:#f8d5d4;color:#9b3434}
+.rp-paused{color:#747f90}
+.rp-paused :is(.rp-status,.rp-period-summary small,.gp-switch-label,h3,.gp-caption,.rp-row-actions button:disabled){color:#717b8b}
+.rp-paused .rp-status i{background:#adb6c3}
+.rp-paused .rp-switch[aria-checked=true]{background:#95a3b8}
+.rp-paused .rp-switch[aria-checked=false]{background:#d1d7df}
+.rp-paused .gp-line :is(input,select):disabled{background-color:#f6f7fa;border-color:#e1e5eb;opacity:1;color:#727e91;-webkit-text-fill-color:#727e91;cursor:not-allowed}
+.rp-page[data-mode]:not([data-mode=auto]) .rp-heading .tpl-btn.primary:disabled{background:#eef1f5;border-color:#e3e7ee;color:#929cac}
+@media(max-width:720px){.rp-paused.gp-grid .gp-status:before{content:"配置状态"}}
+.modal.rp-mode-dialog{width:536px}
+.rp-mode-choices{display:grid;gap:10px}
+.rp-mode-choice{display:flex;align-items:flex-start;gap:10px;cursor:pointer;border:1px solid #e1e5ec;border-radius:10px;padding:11px 14px;line-height:21px;background:#fff}
+.rp-mode-choice:hover{border-color:#bdd3ff}
+.rp-mode-choice:has(:checked){border-color:#568df3;background:#f5f9ff}
+.rp-mode-choice:has(:focus-visible){outline:2px solid #b9d2fc;outline-offset:2px}
+.rp-mode-choice input[type=radio]{accent-color:#2b75fb;width:15px;height:15px;flex:none;margin:3px 0 0;cursor:pointer}
+.rp-mode-choice strong{font-size:14px;font-weight:500;color:#2f3947}
+.rp-mode-choice input:checked+span strong{color:#205eca}
+.rp-mode-choice small{line-height:18px;font-size:12px;margin-left:9px;padding:2px 6px;border-radius:5px;color:#556780;background:#e8edf5}
+.rp-mode-desc{display:block;margin-top:3px;font-size:13px;color:#647185}
+#rpModeImpact{font-size:13px;line-height:20px;margin:14px 0 0;color:#637187}
+#rpModeImpact[data-mode=on]{color:#945300}
+#rpModeImpact[data-mode=off]{color:#ae3737}
+#rpModeImpact[data-mode=auto]{color:#2d60a1}
+@media(max-width:850px){
+  .rp-title-group{gap:8px}
+  .rp-page-tools{gap:10px}
+}
+@media(max-width:635px){
+  .rp-title-row .rp-page-tools{width:100%;justify-content:space-between;gap:6px}
+  .rp-title-row .rp-clock{gap:4px}
+  .rp-title-group{row-gap:4px}
+  .rp-title-row .rp-mode-badge{padding:2px 7px}
+  #rpModeButton{font-size:12px;height:30px;padding-inline:10px;gap:5px}
+  .rp-mode-choice{padding:10px;gap:8px}
+  .rp-heading .rp-actions{gap:8px;flex-wrap:wrap}
+}
+
 
 </style>
 </head>
@@ -621,6 +908,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     <nav aria-label="投放中心菜单">
       <button type="button" class="nav-item" data-page="templates"><span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="11" rx="1"/><circle cx="8.5" cy="8.5" r="3"/><path d="M4 14v3h15V6h-3"/></svg></span>充值模板管理</button>
       <button type="button" class="nav-item" data-page="products"><span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="10" cy="5" rx="7" ry="3"/><path d="M3 5v10c0 4 14 4 14 0V5M3 8c0 4 14 4 14 0M3 11.5c0 4 14 4 14 0"/></svg></span>充值产品管理</button>
+      <button type="button" class="nav-item" data-page="renewal"><span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2" width="17" height="16" rx="2.5"/><path d="M5 7h1.5M10.5 7H15M5 13h5M14 13h1"/><circle cx="8.5" cy="7" r="2"/><circle cx="12" cy="13" r="2"/></svg></span>付费面板配置</button>
     </nav>
     <div class="sidebar-foot"><span class="demo-dot"></span>交互原型 · 未接入实际支付</div>
   </aside>
@@ -1020,16 +1308,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const panelAudienceNames = {unpaid:'未付费用户',paid:'已付费用户'};
   const templatePanels = template => [template,template.audiences?.paid].filter(Boolean);
 
-  // 缺少配置的旧面板默认展示。每个面板、每个模板均持有独立的设置。
-  function renewalCopyFor(panel) {
-    const prefs=panel?.renewalCopy;
-    return {weekly:prefs?.weekly!==false,series:prefs?.series!==false};
-  }
-
-  function copyPanel({skus,recommendedSku='',dramaScopes={},renewalCopy,productLabels}) {
+  function copyPanel({skus,recommendedSku='',dramaScopes={},productLabels}) {
     const panel={skus:[...skus],recommendedSku,dramaScopes:copy(dramaScopes)};
     if(productLabels)panel.productLabels={...productLabels};
-    if(renewalCopy)panel.renewalCopy=renewalCopyFor({renewalCopy});
     return panel;
   }
 
@@ -1115,9 +1396,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
         benefit:{name:'全站 VIP 权益',duration:1,unit:'month'}},
       {id:'lumi-vip',name:'VIP 月度订阅 · 优惠价',code:'VIP-MONTH-1799',kind:'membership',type:'subscription',price:17.99,
         benefit:{name:'全站 VIP 权益',duration:1,unit:'month'}},
-      {id:'vip-weekly',name:'VIP 周会员',code:'VIP-WEEK',kind:'membership',type:'subscription',price:14.99,renewalPrice:20,
+      {id:'vip-weekly',name:'VIP 周会员',code:'VIP-WEEK',kind:'membership',type:'subscription',price:14.99,renewalPrice:20,originalPrice:20,
         benefit:{name:'全站 VIP 权益',duration:7,unit:'day'}},
-      {id:'vip-3d',name:'VIP 3 天会员',code:'VIP-3D',kind:'membership',type:'subscription',price:7.99,renewalPrice:9.99,
+      {id:'vip-3d',name:'VIP 3 天会员',code:'VIP-3D',kind:'membership',type:'subscription',price:7.99,renewalPrice:9.99,originalPrice:9.99,
         benefit:{name:'全站 VIP 权益',duration:3,unit:'day'}},
       {id:'vip-annual',name:'VIP 年会员',code:'VIP-YEAR',kind:'membership',type:'subscription',price:99.99,
         benefit:{name:'全站 VIP 权益',duration:365,unit:'day'}}
@@ -1609,6 +1890,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }
     return {next,issues:routingIssues(next)};
   }
+  function validMoney(n){
+    return typeof n==='number' && n>0 && Number.isSafeInteger(Math.round(n*100)) && Math.round(n*100)/100===n;
+  }
   function validDelayDays(days){
     const ms=days*86400000;
     return Number.isSafeInteger(days) && days>0 && Number.isSafeInteger(ms) && Number.isFinite(new Date(Date.now()+ms).getTime());
@@ -1617,8 +1901,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   function skuFields(data, draft, {restoring=false}={}) {
     const issues = [];
     const name = typeof draft.name==='string'?draft.name.trim():'';
-    const validMoney = n => typeof n==='number' && n>0 &&
-      Number.isSafeInteger(Math.round(n*100)) && Math.round(n*100)/100===n;
     const legacyCoinSubscription = restoring && draft.kind==='coinSubscription';
     const kind = legacyCoinSubscription?'coins':draft.kind;
     const type = legacyCoinSubscription?'subscription':draft.type??'once';
@@ -1767,10 +2049,10 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 
   const api={
     seed,copy,get,providers,skuTypes,skuTradeTypes,memberUnits,maxSkus,maxTemplates,siteDramas,templateDramas,
-    skuFields,validDelayDays,skuTermsLocked,checkSkuSave,
+    skuFields,validMoney,validDelayDays,skuTermsLocked,checkSkuSave,
     linkChoice,pairIssues,effective,compatible,routingIssues,checkGlobal,checkRule,dependencies,checkChannel,checkAccount,
     getSplitRule,normalizeSplitRule,splitGroupLabel,validateSplitRule,checkSplitSave,
-    panelAudienceNames,renewalCopyFor,migrateTemplateAudiences,templatePanel,templateSkuIds,templateSkuIdsForSite,panelSkuIdsForDrama,templateDramaIssues,templateIssues,checkTemplateSave,
+    panelAudienceNames,migrateTemplateAudiences,templatePanel,templateSkuIds,templateSkuIdsForSite,panelSkuIdsForDrama,templateDramaIssues,templateIssues,checkTemplateSave,
     demoUsers,paymentAudience,checkLink,snapshot,methodsFor,checkSiteMethods,checkSiteDefault
   };
   if(typeof module==='object'&&module.exports) module.exports=api;
@@ -1786,7 +2068,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const opt=(v,t,s)=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`;
   const tag=(text,type='info')=>`<span class="tag tag-${type}">${esc(text)}</span>`;
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16);
-  const KEY='dramavideo-series-subscription-demo-v1';
+  const KEY='dramavideo-series-subscription-review-v24';
   const SPLIT_KEY=KEY+'-split-rules', BOOK_KEY=KEY+'-method-plans-v2', LEGACY_BOOK_KEY=KEY+'-method-plans-v1', Plans=window.PaymentPlans;
   const skuCategoryLabels={coins:'金币产品',membership:'会员产品',drama:'整剧解锁产品'};
   const skuBenefitColumns={coins:['金币数','赠币数','赠币有效期'],membership:['会员权益','会员时长'],drama:['绑定会员','首次扣款时间','会员扣款价']};
@@ -1800,7 +2082,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const isSeries=s=>s?.kind==='drama'&&s.type==='subscription';
   const delayText=b=>b.delay+' 天';
   const vipById=id=>data.skus.find(s=>s.kind==='membership'&&s.type==='subscription'&&s.id===id);
-  const memberChoices=()=>data.skus.filter(s=>s.kind==='membership'&&s.type==='subscription'&&s.enabled);
+  // 仅调整整剧绑定候选项，保留已有充值模板对该会员的引用。
+  const excludedSeriesMember=s=>s?.code==='VIP-MONTH-1799';
+  const memberChoices=()=>data.skus.filter(s=>s.kind==='membership'&&s.type==='subscription'&&s.enabled&&!excludedSeriesMember(s));
   const vipName=b=>vipById(b.memberId)?.name||b.memberName||'会员';
   function seriesSchedule(benefit,sku){
     const rate=skuMoney.format(sku.renewalPrice);
@@ -1920,11 +2204,11 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
         let audiences=t.audiences;
         if(audiences&&typeof audiences==='object'&&!Array.isArray(audiences)){
           audiences=Object.fromEntries(Object.entries(audiences)
-            .map(([key,panel])=>[key,restorePanel(panel,legacyDramaIds,d.version)]));
+            .map(([key,panel])=>[key,restorePanel({skus:panel?.skus,recommendedSku:panel?.recommendedSku,dramaScopes:panel?.dramaScopes,productLabels:panel?.productLabels},legacyDramaIds,d.version)]));
         }
         const restored=restorePanel({
           id:t.id,name:t.name.trim(),skus:t.skus,sourceId:t.sourceId||'',
-          recommendedSku:t.recommendedSku??'',version:t.version,dramaScopes:t.dramaScopes,productLabels:t.productLabels,renewalCopy:t.renewalCopy,audiences
+          recommendedSku:t.recommendedSku??'',version:t.version,dramaScopes:t.dramaScopes,productLabels:t.productLabels,audiences
         },legacyDramaIds,d.version);
         return d.version===base.version?restored:M.migrateTemplateAudiences(restored);
       });
@@ -1991,12 +2275,672 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   }
   function modalError(items){const el=$('#formErrors');if(el){el.innerHTML=problems(items);el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
   function table(headers,rows){return `<div class="table-wrap"><table class="data-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}"><div class="empty">暂无符合条件的记录</div></td></tr>`}</tbody></table></div>`;}
-  const pages={templates:{label:'充值模板管理',render:renderTemplates},products:{label:'充值产品管理',render:renderProducts}};
+
+  // 本地演示数据。应用和媒体标识彼此独立，不在充值模板上保存开关。
+  const rpApps=['DramaVideo','Dramuzi','Prutora','PlotNests','Dramazas','DramaVeyra','ReelViora','Plotmira','Clipnovela','QuikDrama'];
+  const rpMedia=['Meta','AppLovin','Snapchat','TikTok','Google Ads','Pinterest','NewsBreak'];
+  const rpFields=['未支付用户','已支付用户'];
+  const rpStates={on:'开启',off:'关闭',timed:'定时开启'};
+  const rpModes={auto:'按规则生效',on:'强制全部展示',off:'强制全部隐藏'};
+  const rpKey='dv-series-renewal-policy-v28';
+  const rpPair=(a,b)=>[a,b].join('|');
+  function rpSample(){
+    return {rev:0,force:'auto',defaults:['on','on'],rules:[
+      {app:'DramaVideo',media:'Snapchat',v:['off','on']},
+      {app:'Dramuzi',media:'AppLovin',v:['on','on']},
+      {app:'',media:'Meta',v:['on','off']},
+      {app:'',media:'TikTok',v:['on','on']},
+      {app:'DramaVideo',media:'',v:['off','on']},
+      {app:'DramaVideo',media:'TikTok',v:['off','on']}
+    ]};
+  }
+
+  // 以东八区墙上时间为准。用户输入的日期时间已经是东八区，不能再用设备时区转换。
+  const rpIsPeriod=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const rpClock=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,16);
+  const rpTimeOK=s=>typeof s==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
+  function rpDateOK(s){
+    if(typeof s!=='string'||!/^[1-9]\d{3}-\d\d-\d\dT\d\d:\d\d$/.test(s)||!rpTimeOK(s.slice(11)))return false;
+    const d=new Date(s+':00Z');
+    return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,16)===s;
+  }
+  function rpTimeIssue(p){
+    if(!rpIsPeriod(p))return '';
+    const {period,start,end}=p;
+    if(period==='daily'){
+      if(!rpTimeOK(start)||!rpTimeOK(end))return '请填写开始和结束时间。';
+      if(start===end)return '开始和结束时间不能相同。';
+    }else if(period==='once'){
+      if(!rpDateOK(start)||!rpDateOK(end))return '请填写完整的开始和结束日期时间。';
+      if(start>=end)return '结束时间必须晚于开始时间。';
+    }else return '请选择开启时段。';
+    return '';
+  }
+  function rpEvaluate(v,at){
+    if(!rpIsPeriod(v))return v;
+    const {period,start,end}=v;
+    const t=period==='daily'?at.slice(11):at;
+    return (start<end?t>=start&&t<end:t>=start||t<end)?'on':'off';
+  }
+  function rpRangeText(p){
+    if(p.period==='daily')return '每天 '+p.start+' – '+(p.end<p.start?'次日 ':'')+p.end;
+    return p.start.replace('T',' ')+' 至 '+(p.start.slice(0,10)===p.end.slice(0,10)?p.end.slice(11):p.end.replace('T',' '));
+  }
+  const rpTimeHelp='定时按东八区（UTC+8）计算，开始时展示，结束时隐藏。';
+  const rpTimeIcon='<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5.4v5l3.3 1.9"/></svg>';
+  const rpNowLabel=()=>rpClock().slice(11);
+  function rpTimeTag(v,at){
+    if(rpState.force!=='auto')return '<span class="rp-status rp-off">定时已暂停</span>';
+    const state=rpEvaluate(v,at);
+    return `<span class="rp-status rp-${state}"><i></i>当前${rpStates[state]}</span>`;
+  }
+  function rpSlotSummary(v){
+    if(!rpIsPeriod(v))return rpStatus(v);
+    return `<div class="rp-period-summary"><span data-rp-live data-period="${v.period}" data-start="${v.start}" data-end="${v.end}">${rpTimeTag(v,rpClock())}</span><small>${rpRangeText(v)}</small></div>`;
+  }
+  function rpPeriodEditor(i,value){
+    const p=rpIsPeriod(value)?value.period:'daily';
+    const hidden=!rpIsPeriod(value);
+    const sel=`<select id="rpPeriod${i}" data-rp-period="${i}" class="rp-select" aria-label="${rpFields[i]}开启方式">${opt('daily','每天定时',p)}${opt('once','指定起止时间',p)}</select>`;
+    return `<div class="rp-time-editor" data-editor="${i}"${hidden?' hidden':''}>
+      ${sel}<div id="rpSlot${i}" class="rp-interval">${rpInterval(i,p,value)}</div>
+      <div id="rpSpan${i}" class="rp-span" aria-live="polite"></div></div>`;
+  }
+  function rpInterval(i,period,v){
+    if(period==='all')return '';
+    const daily=period==='daily',date=rpClock().slice(0,10);
+    const defaultDate=rpClock().slice(11)>='18:00'?new Date(Date.now()+32*3600000).toISOString().slice(0,10):date;
+    const start=v?.period===period?v.start:daily?'09:00':defaultDate+'T09:00';
+    const end=v?.period===period?v.end:daily?'18:00':defaultDate+'T18:00';
+    const field=(which,label,t)=>`<label><span>${label}</span><input id="rp${which}${i}" data-rp-time="${i}" aria-label="${rpFields[i]}${label}（东八区）" type="${daily?'time':'datetime-local'}" step="60" value="${t}" required></label>`;
+    return `<div class="rp-times ${daily?'rp-days':'rp-dates'}">${field('Start','开始时间',start)}${field('End','结束时间',end)}</div>`;
+  }
+  function rpReadSlot(i){
+    return {period:$('#rpPeriod'+i).value,start:$('#rpStart'+i)?.value||'',end:$('#rpEnd'+i)?.value||''};
+  }
+  function rpGetRule(i){
+    const mode=$('#modalRoot [data-slot="'+i+'"] [aria-pressed=true]')?.dataset.id||null;
+    return mode==='timed'?rpReadSlot(i):mode;
+  }
+  function rpShowTime(i){
+    const el=$('#rpSpan'+i);
+    if(!el)return;
+    const value=rpGetRule(i);
+    const issue=rpTimeIssue(value);
+    el.classList.toggle('invalid',!!issue);
+    el.textContent=issue||(rpIsPeriod(value)?rpRangeText(value)+' 开启':'');
+  }
+  function rpCheckFields(list){
+    const missing=list.findIndex(v=>v==null);
+    if(missing>=0){
+      $('#rpError').textContent=list.every(v=>v==null)?'请分别为未支付用户和已支付用户选择文案状态。':'请为'+rpFields[missing]+'选择文案状态。';
+      $('[data-slot="'+missing+'"] button').focus();
+      return false;
+    }
+    const bad=list.findIndex(p=>rpTimeIssue(p));
+    if(bad<0)return true;
+    $('#rpError').textContent=rpFields[bad]+'，'+rpTimeIssue(list[bad]);
+    const target=$('#rpStart'+bad).value?$('#rpEnd'+bad):$('#rpStart'+bad);
+    target.focus();
+    return false;
+  }
+  function rpTimeChange(el){
+    const i=el.dataset.rpPeriod??el.dataset.rpTime;
+    if(i==null||!$('#rpSpan'+i))return;
+    if(el.dataset.rpPeriod!=null){
+      const slot=$('#rpSlot'+i);
+      const old=slot.querySelector('input');
+      if(old){
+        const prior=old.type==='time'?'daily':'once';
+        slot[prior]={...rpReadSlot(i),period:prior};
+      }
+      slot.innerHTML=rpInterval(i,el.value,slot[el.value]);
+    }
+    $('#rpError').textContent='';
+    rpShowTime(i);
+    if($('#rpRange'))rpExplainEdit();
+  }
+  function rpRefreshClock(){
+    if(ui.page!=='renewal')return;
+    const at=rpClock(),clock=$('#rpClock');
+    gpFeedback();
+    if(clock)clock.textContent=at.slice(11);
+    document.querySelectorAll('[data-rp-live]').forEach(el=>{el.innerHTML=rpTimeTag(el.dataset,at)});
+    const picker=$('#rpAt');
+    if(picker&&picker.dataset.follow==='yes'&&document.activeElement!==picker){
+      picker.value=at;rpResult();
+    }
+    if($('#rpInlineResult')&&!$('#rpError')?.textContent)rpExplainEdit();
+  }
+  function rpTick(){
+    rpRefreshClock();
+    setTimeout(rpTick,60030-Date.now()%60000);
+  }
+  setTimeout(rpTick,60030-Date.now()%60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)rpRefreshClock()});
+  window.addEventListener('pageshow',rpRefreshClock);
+  document.addEventListener('input',e=>{
+    if(ui.page!=='renewal')return;
+    if(e.target.dataset.gpTime!=null){gpChange(Number(e.target.dataset.gpTime),e.target.dataset.part,e.target.value);return}
+    if(e.target.id==='rpAt'){e.target.dataset.follow='no';rpResult()}
+    else if(e.target.dataset.rpTime!=null)rpTimeChange(e.target);
+  });
+
+
+  const rpValidValue=v=>v==='on'||v==='off'||(rpIsPeriod(v)&&!rpTimeIssue(v));
+  const rpValid=v=>Array.isArray(v)&&v.length===rpFields.length&&v.every(rpValidValue);
+  // 只在读取旧版存档时展开旧值，保留完整时段。下次主动保存后只存明确的状态。
+  function rpUpgradeRules(s){
+    const legacy='inherit';
+    if(!s.rules.some(r=>r.v.includes(legacy)))return;
+    const byScope=new Map(s.rules.map(r=>[rpPair(r.app,r.media),r.v]));
+    function snapshot(app,media){
+      const rows=[byScope.get(rpPair(app,media)),byScope.get(rpPair('',media)),byScope.get(rpPair(app,'')),s.defaults];
+      return rpFields.map((_,i)=>rows.find(v=>v&&v[i]!==legacy)[i]);
+    }
+    const fixed=s.rules.map(r=>({...r,v:snapshot(r.app,r.media)}));
+    // 旧平台规则在不同应用下可能曾有不同结果，仅对有差异的交叉范围补一条组合规则。
+    for(const platform of fixed.filter(r=>!r.app)){
+      const media=platform.media;
+      if(!byScope.get(rpPair('',media)).includes(legacy))continue;
+      for(const {app} of s.rules.filter(r=>!r.media)){
+        if(byScope.has(rpPair(app,media)))continue;
+        const v=snapshot(app,media);
+        if(JSON.stringify(v)!==JSON.stringify(platform.v))fixed.push({app,media,v});
+      }
+    }
+    s.rules=fixed;
+  }
+  function rpRead(){
+    try {
+      const s=JSON.parse(localStorage.getItem(rpKey)||'null');
+      if(!s||!Number.isSafeInteger(s.rev)||!Object.hasOwn(rpModes,s.force)||!rpValid(s.defaults)||!Array.isArray(s.rules))return rpSample();
+      if(!s.rules.every(r=>r&&(r.app||r.media)&&[...rpApps,''].includes(r.app)&&[...rpMedia,''].includes(r.media)&&Array.isArray(r.v)&&r.v.length===rpFields.length)||
+         new Set(s.rules.map(r=>rpPair(r.app,r.media))).size!==s.rules.length)return rpSample();
+      rpUpgradeRules(s);
+      if(!s.rules.every(r=>rpValid(r.v)))return rpSample();
+      return s;
+    }catch{return rpSample()}
+  }
+  let rpState=rpRead();
+  const rpView={app:'*',media:'*',page:1,limit:10,trialApp:'DramaVideo',trialMedia:'Snapchat',modalRev:-1};
+  const rpWritable=()=>rpState.force==='auto';
+  const rpScope=r=>(r.app||'全部应用')+' × '+(r.media||'全部平台');
+  const rpKind=r=>r.app&&r.media?0:r.media?1:2;
+  // 每次命中一条完整规则，两类用户读取同一条规则的各自状态。自然流量仅匹配应用和全局。
+  function rpResolve(app,media,state=rpState,at=rpClock()){
+    if(state.force!=='auto')return rpFields.map(()=>({value:state.force,source:'全局强制控制 · '+rpModes[state.force]}));
+    const find=(a,m)=>state.rules.find(r=>r.app===a&&r.media===m);
+    const rule=(app&&media&&find(app,media))||(media&&find('',media))||(app&&find(app,''));
+    const source=!rule?'全局默认配置':rule.app&&rule.media?'应用 + 平台 · '+rpScope(rule):rule.media?'平台 · '+rule.media:'应用 · '+rule.app;
+    return (rule?rule.v:state.defaults).map(setting=>({value:rpEvaluate(setting,at),setting,source}));
+  }
+  function rpCommit(next,title,clearGlobal=false,toggleIndex=null){
+    if(ui.page!=='renewal')return;
+    if(rpView.modalRev!==rpState.rev||rpRead().rev!==rpState.rev){
+      gpView.draft=null;rpState=rpRead();closeModal();renderKeep();toast('配置已更新，请核对后重新操作。',true);return;
+    }
+    next.rev=rpState.rev+1;
+    try{localStorage.setItem(rpKey,JSON.stringify(next))}catch{toast('保存失败，请检查浏览器存储空间。',true);return}
+    if(clearGlobal)gpView.draft=null;
+    rpState=next;
+    if(toggleIndex!==null&&gpView.draft){
+      gpView.draft[toggleIndex]=gpOriginal(toggleIndex);
+      if(!gpDirty())gpView.draft=null;
+    }
+    closeModal();renderKeep();
+    if(toggleIndex!==null)$('#gpToggle'+toggleIndex)?.focus({preventScroll:true});
+    if(title==='切换模式')$('#rpModeButton')?.focus({preventScroll:true});
+    toast(title+'成功');
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key!==rpKey)return;
+    if(gpDirty())toast('其他窗口修改了配置，已重新载入最新版本。',true);
+    gpView.draft=null;rpState=rpRead();
+    if(ui.page==='renewal'){
+      if($('#modalRoot .modal')){closeModal();toast('配置已在其他窗口更新，请重新核对。',true)}
+      renderKeep();
+    }
+  });
+  function rpOptions(items,value,all='',filter=false){
+    return (filter?opt('*','不限',value):'')+(all?opt('',all,value):'')+items.map(item=>opt(item,item,value)).join('');
+  }
+  function rpButton(key,text,style='',id='',disabled=false){
+    return `<button type="button" class="tpl-btn ${style}" data-action="rp-${key}" data-id="${esc(id)}"${disabled?' disabled':''}>${text}</button>`;
+  }
+  const rpCancel='<button type="button" class="tpl-btn" data-action="close">取消</button>';
+  const rpClose='<button type="button" class="tpl-btn" data-action="close">关闭</button>';
+  function rpStatus(v,result=false){
+    return `<span class="rp-status rp-${v}"><i></i>${result?(v==='on'?'展示':'隐藏'):rpStates[v]}</span>`;
+  }
+
+  // 编辑内容与已生效配置分开，筛选、查询以及切换菜单时均不丢失未保存的时段。
+  const gpView={draft:null};
+  function gpOriginal(i){
+    const value=rpState.defaults[i],remembered=rpState.savedTimes?.[i];
+    const time=rpIsPeriod(value)?value:(rpIsPeriod(remembered)&&!rpTimeIssue(remembered)?remembered:null);
+    return {enabled:value!=='off',period:value==='on'||!time?'all':time.period,
+      daily:time?.period==='daily'?M.copy(time):null,
+      once:time?.period==='once'?M.copy(time):null};
+  }
+  function gpRows(){return gpView.draft||rpFields.map((_,i)=>gpOriginal(i))}
+  function gpTime(row){return row.period==='all'?null:row[row.period]}
+  function gpValue(row){return !row.enabled?'off':gpTime(row)||'on'}
+  function gpDiff(row,i){
+    const original=gpOriginal(i);
+    const eq=(a,b)=>a?.period===b?.period&&a?.start===b?.start&&a?.end===b?.end;
+    return row.enabled!==original.enabled||!eq(gpTime(row),gpTime(original));
+  }
+  function gpDirty(){return !!gpView.draft&&gpView.draft.some(gpDiff)}
+  function gpOutcome(value,at=rpClock()){
+    if(!rpWritable())return '<span class="rp-status rp-off"><i></i>已暂停</span>';
+    const current=rpEvaluate(value,at);
+    let why='';
+    if(rpIsPeriod(value)){
+      if(value.period==='once'&&at>=value.end)why='已结束';
+      else if(value.period==='once'&&at<value.start)why='未开始';
+      else if(current==='off')why='时段外';
+      else why='时段内';
+    }
+    return `<span class="rp-status rp-${current}" data-outcome="${current}"><i></i>${current==='on'?'展示':'隐藏'}</span>${why?`<small>${why}</small>`:''}`;
+  }
+  function gpNextTime(period){
+    const now=rpClock(),date=now.slice(11)>='18:00'?new Date(Date.now()+32*3600000).toISOString().slice(0,10):now.slice(0,10);
+    return period==='once'?{period,start:date+'T09:00',end:date+'T18:00'}:{period:'daily',start:'09:00',end:'18:00'};
+  }
+  function gpTimeInputs(i,row){
+    const p=gpTime(row);
+    if(!p)return '';
+    const input=(key,label)=>`<input id="gp${key}${i}" aria-label="${rpFields[i]}${label}（东八区）" data-gp-time="${i}"${rpWritable()?'':' disabled'} data-part="${key.toLowerCase()}" type="${p.period==='daily'?'time':'datetime-local'}" step="60" value="${esc(p[key.toLowerCase()])}" required>`;
+    return `<div class="gp-range gp-${p.period}">${input('Start','开始时间')}<span>至</span>${input('End','结束时间')}</div>`;
+  }
+  function gpRow(i,row){
+    const label=rpFields[i],now=rpState.defaults[i],timed=row.period!=='all';
+    return `<div class="gp-row" data-gp-row="${i}">
+      <h3>${label}</h3>
+      <div class="gp-switch-wrap">
+        <button type="button" id="gpToggle${i}" class="rp-switch" role="switch" aria-checked="${row.enabled}" aria-controls="gpConfirm${i}" aria-label="${label}自动续费文案" data-action="rp-defaults" data-id="${i}"${rpWritable()?'':' disabled'}><span></span></button>
+        <span class="gp-switch-label">${row.enabled?(timed?'启用定时':'启用'):'停用'}</span>
+      </div>
+      <div class="gp-setting">
+        <div class="gp-line">
+          <select id="gpPeriod${i}" data-gp-period="${i}"${rpWritable()?'':' disabled'} class="rp-select" aria-label="${label}展示时段">
+            ${opt('all','全天',row.period)}${opt('daily','每天定时',row.period)}${opt('once','指定起止时间',row.period)}
+          </select>
+          ${gpTimeInputs(i,row)}
+        </div>
+        <div class="gp-caption" id="gpCaption${i}" aria-live="polite"></div>
+      </div>
+      <div class="gp-status" id="gpStatus${i}">${gpOutcome(now)}</div>
+      <div id="gpConfirm${i}" class="gp-toggle-confirm" hidden role="group" aria-labelledby="gpPrompt${i}" data-gp-confirm="${i}"></div>
+    </div>`;
+  }
+  function gpGlobal(){
+    const forced=!rpWritable();
+    return `<div class="rp-heading">${rpSectionTitle('rpGlobalHeading','全局默认配置')}</div>
+      ${forced?'':'<p class="gp-hint">未命中差异化规则时，使用以下默认配置。展示时段按东八区计算。</p>'}
+      <div class="gp-grid${forced?' rp-paused':''}">
+        <div class="gp-thead"><span>用户类型</span><span>文案开关</span><span>展示时段（UTC+8）</span><span id="gpOutcomeLabel">当前默认效果</span></div>
+        <div class="rp-defaults">${gpRows().map((row,i)=>gpRow(i,row)).join('')}</div>
+      </div>
+      <div class="gp-savebar" id="gpSaveBar" hidden>
+        <span id="gpPending" role="status"></span>
+        <div class="rp-flex">${rpButton('discard-default','取消修改')}${rpButton('save-default','保存展示时段','primary')}</div>
+      </div>`;
+  }
+  function gpFeedback(){
+    if(!$('#gpSaveBar'))return;
+    const label=$('#gpOutcomeLabel');
+    label.textContent=!rpWritable()?'配置状态':gpDirty()?'当前效果（已保存）':'当前默认效果';
+    const rows=gpRows(),at=rpClock();
+    let invalid=false;
+    rows.forEach((row,i)=>{
+      const timed=gpTime(row),dirty=gpDiff(row,i),issue=rpTimeIssue(timed);
+      const caption=$('#gpCaption'+i);
+      const preview=gpValue(row);
+      const messages=[];
+      if(issue){invalid=true;messages.push(issue)}
+      else{
+        if(timed&&timed.period==='daily'&&timed.start>timed.end)messages.push('跨天，次日 '+timed.end+' 结束');
+        if(timed&&!row.enabled)messages.push('已停用，保留时段');
+        if(dirty)messages.push('保存后此刻'+(rpEvaluate(preview,at)==='on'?'展示':'隐藏'));
+      }
+      caption.textContent=messages.join(' · ');
+      caption.classList.toggle('invalid',!!issue);
+      caption.classList.toggle('gp-unsaved',dirty);
+      $('#gpStatus'+i).innerHTML=gpOutcome(rpState.defaults[i],at);
+    });
+    $('#gpSaveBar').hidden=!gpDirty()||!!gpPendingToggle();
+    $('#gpPending').textContent=invalid?'请检查时段设置。':'修改尚未生效，查询结果仍按已保存的配置计算。';
+    $('#gpPending').classList.toggle('invalid',invalid);
+    $('[data-action="rp-save-default"]').disabled=invalid||!rpWritable();
+  }
+  // 开关只请求确认，不预改开关或时段。确认时只提交当前行，另一行的时段草稿继续保留。
+  function gpPendingToggle(){return $('.gp-toggle-confirm:not([hidden])')}
+  function gpCancelToggle(focus=false){
+    const box=gpPendingToggle();
+    if(!box)return;
+    box.hidden=true;
+    box.replaceChildren();
+    gpFeedback();
+    if(focus)$('#gpToggle'+box.dataset.gpConfirm)?.focus({preventScroll:true});
+  }
+  function gpAskToggle(i){
+    const box=$('#gpConfirm'+i);
+    if(!box||!rpWritable())return;
+    if(!box.hidden)return gpCancelToggle(true);
+    gpCancelToggle();
+    const row=gpRows()[i],time=gpTime(row),issue=rpTimeIssue(time);
+    if(issue){gpFeedback();toast(issue,true);return}
+    const name=rpFields[i],action=row.enabled?'停用':'启用',dirty=gpDiff(row,i);
+    const schedule=time?rpRangeText(time)+'（东八区）':'全天';
+    let detail=row.enabled?(time?'保留原时段，重新启用时恢复。':''):schedule+'展示。';
+    if(dirty)detail='同时保存本行时段「'+schedule+'」。';
+    box.innerHTML=`<div id="gpPrompt${i}" aria-live="polite"><strong>确认${action}${name}的自动续费文案？</strong>${detail?`<span>${esc(detail)}</span>`:''}</div>
+      <div class="rp-flex">${rpButton('cancel-toggle','取消','',i)}${rpButton('confirm-toggle','确认'+action,'primary',i)}</div>`;
+    box.hidden=false;
+    gpFeedback();
+    box.querySelector('button').focus({preventScroll:true});
+  }
+  function gpConfirmToggle(i){
+    const box=gpPendingToggle();
+    if(!box||box.dataset.gpConfirm!==String(i)||!rpWritable())return;
+    const row=M.copy(gpRows()[i]);
+    if(rpTimeIssue(gpTime(row)))return gpCancelToggle(true);
+    const next=M.copy(rpState);
+    row.enabled=!row.enabled;
+    next.defaults[i]=gpValue(row);
+    next.savedTimes=rpFields.map((_,k)=>gpTime(k===i?row:gpOriginal(k)));
+    rpView.modalRev=rpState.rev;
+    rpCommit(next,(row.enabled?'启用':'停用')+rpFields[i]+'文案',false,i);
+  }
+  document.addEventListener('click',e=>{
+    if(ui.page==='renewal'&&!e.target.closest('.gp-toggle-confirm,[data-action="rp-defaults"]'))gpCancelToggle();
+  },true);
+  function gpChange(i,action,value){
+    if(!rpWritable()||!rpFields[i])return;
+    gpCancelToggle();
+    if(!gpView.draft)gpView.draft=gpRows();
+    const row=gpView.draft[i];
+    if(action==='period'){
+      if(!['all','once','daily'].includes(value))return;
+      row.period=value;
+      if(value!=='all'&&!row[value])row[value]=gpNextTime(value);
+    }else{
+      if(!['start','end'].includes(action)||!gpTime(row))return;
+      gpTime(row)[action]=value;
+      gpFeedback();return;
+    }
+    const id='#gpPeriod'+i;
+    $('[data-gp-row="'+i+'"]').outerHTML=gpRow(i,row);
+    $(id).focus({preventScroll:true});
+    gpFeedback();
+  }
+  function gpSave(){
+    if(!gpDirty()||!rpWritable())return;
+    const next=M.copy(rpState),rows=gpRows();
+    if(rows.some(row=>rpTimeIssue(gpTime(row))))return gpFeedback();
+    next.defaults=rows.map(gpValue);
+    next.savedTimes=rows.map(gpTime);
+    if(!rpValid(next.defaults))return;
+    rpView.modalRev=rpState.rev;
+    rpCommit(next,'保存展示时段',true);
+  }
+  function gpDiscard(){
+    gpView.draft=null;
+    renderKeep();
+  }
+
+
+  const rpPriority='应用 + 平台 ＞ 指定平台 ＞ 指定应用 ＞ 全局默认';
+  function rpPageHeader(){
+    const mode=rpState.force,forced=mode!=='auto';
+    return `<div class="rp-title-row">
+      <div class="rp-title-group"><h1 class="rp-title">自动续费文案配置</h1>
+        <span id="rpCurrentMode" class="rp-mode-badge" data-mode="${mode}" role="status"><i aria-hidden="true"></i>${rpModes[mode]}</span>
+      </div>
+      <div class="rp-page-tools">
+        <div class="rp-clock">${rpTimeIcon} 东八区（UTC+8）<time id="rpClock">${rpNowLabel()}</time></div>
+        <button id="rpModeButton" type="button" class="tpl-btn" data-action="rp-mode" aria-haspopup="dialog">${tplIcon('swap',16)}切换模式</button>
+      </div>
+    </div>
+    ${forced?`<div class="rp-override" data-mode="${mode}" role="status">${tplIcon('info',17)}
+      <div><strong>所有应用、所有投放平台均对未支付和已支付用户${mode==='on'?'展示':'隐藏'}自动续费文案。</strong>切回「按规则生效」后，原有规则和时段将按东八区时间恢复生效。</div></div>`:''}`;
+  }
+  function rpSectionTitle(id,title){
+    return `<h2 id="${id}">${title}${rpWritable()?'':'<span class="gp-pause">已暂停</span>'}</h2>`;
+  }
+  function renderRenewal(){
+    const forced=!rpWritable();
+    return `<div class="rp-page" data-mode="${rpState.force}">
+      ${rpPageHeader()}
+      <section class="rp-card" aria-labelledby="rpGlobalHeading">
+        ${gpGlobal()}
+      </section>
+      <section class="rp-card" aria-labelledby="rpRulesHeading">
+        <div class="rp-heading">
+          ${rpSectionTitle('rpRulesHeading','差异化配置')}
+          <div class="rp-flex rp-actions">${rpButton('check',tplIcon('search',15)+'查询生效结果')}${rpButton('new',tplIcon('plus',16)+'新增规则','primary','',forced)}</div>
+        </div>
+        <div class="rp-filters">
+          <label>应用<select id="rpFilterApp" class="rp-select">${rpOptions(rpApps,rpView.app,'仅全应用规则',true)}</select></label>
+          <label>投放平台<select id="rpFilterMedia" class="rp-select">${rpOptions(rpMedia,rpView.media,'仅全平台规则',true)}</select></label>
+          ${rpButton('reset',tplIcon('reset')+'重置')}
+          <span class="rp-priority">匹配顺序　${rpPriority}</span>
+        </div>
+        ${rpTable()}
+      </section>
+    </div>`;
+  }
+  function rpTable(){
+    const visible=rpState.rules.map((r,index)=>({...r,index})).filter(r=>(rpView.app==='*'||rpView.app===r.app)&&(rpView.media==='*'||rpView.media===r.media)).sort((a,b)=>rpKind(a)-rpKind(b));
+    const pages=Math.max(1,Math.ceil(visible.length/rpView.limit));rpView.page=Math.min(rpView.page,pages);
+    const rows=visible.slice((rpView.page-1)*rpView.limit,rpView.page*rpView.limit);
+    return `<div class="rp-scroll" tabindex="0" aria-label="差异化规则列表">
+      <table class="rp-table rp-rules${rpState.force==='auto'?'':' rp-paused'}">
+        <thead><tr><th scope="col">应用</th><th scope="col">投放平台</th>${rpFields.map(group=>`<th scope="col">${group}</th>`).join('')}<th scope="col">操作</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr>
+          <td>${r.app||'全部应用'}</td><td>${r.media||'全部平台'}</td>
+          ${r.v.map(v=>`<td>${rpSlotSummary(v)}</td>`).join('')}
+          <td><div class="rp-row-actions"><button type="button" data-action="rp-edit" data-id="${r.index}"${rpWritable()?'':' disabled'}>编辑</button><button type="button" class="rp-delete" data-action="rp-delete" data-id="${r.index}"${rpWritable()?'':' disabled'}>删除</button></div></td>
+        </tr>`).join('')||`<tr><td colspan="5" class="rp-none">${rpState.rules.length?'没有符合筛选条件的规则':'尚未配置差异化规则'}</td></tr>`}</tbody>
+      </table></div>
+      <div class="rp-foot">
+        <div class="rp-flex rp-pagination">
+          <span>共 ${visible.length} 条</span>
+          <button type="button" aria-label="上一页" data-action="rp-page" data-id="${rpView.page-1}" ${rpView.page===1?'disabled':''}>${tplIcon('left')}</button>
+          <strong>${rpView.page} / ${pages}</strong>
+          <button type="button" aria-label="下一页" data-action="rp-page" data-id="${rpView.page+1}" ${rpView.page===pages?'disabled':''}>${tplIcon('right')}</button>
+        </div>
+      </div>`;
+  }
+
+
+  function rpDialog(title,content,footer,style=''){
+    rpView.modalRev=rpState.rev;
+    modal(title,`<div class="rp-content">${content}<div id="rpError" role="alert"></div></div>`,footer);
+    $('#modalRoot .modal').classList.add('rp-dialog',style||'rp-normal');
+  }
+  function rpMatrix(cell){
+    return `<div class="rp-matrix">
+      <div class="rp-cell rp-label">用户类型</div><div class="rp-cell rp-label">自动续费文案</div>
+      ${rpFields.map((group,i)=>`<div class="rp-cell rp-aud">${group}</div><div class="rp-cell rp-value">${cell(i)}</div>`).join('')}
+    </div>`;
+  }
+  function rpModeDialog(){
+    const descriptions={
+      auto:'优先匹配差异化规则，未命中时使用全局默认配置。',
+      on:'所有应用和投放平台对两类用户始终展示自动续费文案。',
+      off:'所有应用和投放平台对两类用户始终隐藏自动续费文案。'
+    };
+    const choices=Object.entries(rpModes).map(([mode,name])=>{
+      const current=mode===rpState.force;
+      return `<label class="rp-mode-choice" data-option="${mode}">
+        <input type="radio" name="rpMode" value="${mode}" ${current?'checked autofocus':''}>
+        <span><strong>${name}</strong>${current?'<small>当前模式</small>':''}
+          <span class="rp-mode-desc">${descriptions[mode]}</span></span></label>`;
+    }).join('');
+    rpDialog('切换全局生效模式',
+      `<div class="rp-mode-choices" role="radiogroup" aria-labelledby="modalTitle">${choices}</div>
+       <p id="rpModeImpact" aria-live="polite"></p>`,
+      rpCancel+rpButton('confirm-mode','确认切换','primary','',true),'rp-mode-dialog');
+    rpPreviewMode();
+  }
+  function rpChosenMode(){return $('.rp-mode-dialog input[name="rpMode"]:checked')?.value}
+  function rpPreviewMode(){
+    const mode=rpChosenMode();
+    if(!Object.hasOwn(rpModes,mode))return;
+    const change=mode!==rpState.force,restore=mode==='auto';
+    const button=$('.rp-mode-dialog [data-action="rp-confirm-mode"]'),impact=$('#rpModeImpact');
+    button.disabled=!change;
+    button.textContent=change?(restore?'确认恢复按规则生效':mode==='on'?'确认全部展示':'确认全部隐藏'):'确认切换';
+    impact.dataset.mode=change?mode:'current';
+    impact.textContent=!change?'仅影响商品卡片上的文案展示，不改变扣款规则。':
+      restore?'确认后，系统将按东八区当前时间重新执行已保存的默认配置、展示时段和差异化规则。':
+      '确认后立即对未支付和已支付用户生效。原有配置和时段将暂停并保留。';
+  }
+  function rpPicker(app,media,trial){
+    return `<div class="rp-pickers">
+      <label>应用<select id="rpApp" class="rp-select">${rpOptions(rpApps,app,trial?'':'全部应用')}</select></label>
+      <label>投放平台<select id="rpMedia" class="rp-select">${rpOptions(rpMedia,media,trial?'自然流量 / 未识别':'全部平台')}</select></label>
+    </div>`;
+  }
+  function rpEdit(index=-1){
+    const r=rpState.rules[index]||{app:rpView.app==='*'?'':rpView.app,media:rpView.media==='*'?'':rpView.media,v:rpFields.map(()=>null)};
+    const buttons=i=>`<div class="rp-schedule-cell">
+      <div class="tpl-seg rp-choices" role="group" data-slot="${i}" aria-label="${rpFields[i]}">
+        ${['on','off','timed'].map(v=>`<button type="button" data-action="rp-set" data-id="${v}" aria-pressed="${v===(rpIsPeriod(r.v[i])?'timed':r.v[i])}">${rpStates[v]}</button>`).join('')}
+      </div>${rpPeriodEditor(i,r.v[i])}</div>`;
+    rpDialog(index<0?'新增差异化规则':'编辑差异化规则',
+      `${rpPicker(r.app,r.media,false)}
+        <p class="rp-hint" id="rpRange"></p>
+        ${rpMatrix(buttons)}
+        <p class="rp-time-help">${rpTimeIcon}<span>${rpTimeHelp}</span></p>
+        <div id="rpInlineResult" aria-live="polite"></div>`,
+      rpCancel+rpButton('save-rule','保存规则','primary',index),'rp-editor');
+    rpFields.forEach((_,i)=>rpShowTime(i));
+    rpExplainEdit();
+  }
+  function rpDraft(){
+    return {app:$('#rpApp').value,media:$('#rpMedia').value,v:rpFields.map((_,i)=>rpGetRule(i))};
+  }
+  function rpExplainEdit(){
+    const r=rpDraft(),idx=Number($('[data-action="rp-save-rule"]').dataset.id);
+    $('#rpError').textContent='';
+    const all=!r.app&&!r.media;
+    const duplicate=rpState.rules.some((item,i)=>i!==idx&&item.app===r.app&&item.media===r.media);
+    $('#rpRange').textContent=all?'请至少指定一个应用或投放平台。':r.app&&r.media?'只适用于 '+rpScope(r)+' 的流量。':r.media?'适用于所有应用的 '+r.media+' 流量，优先于单独指定应用的规则。':'适用于 '+r.app+' 的所有平台，含自然流量。指定平台的规则优先。';
+    $('.rp-editor .rp-time-help').hidden=!r.v.some(rpIsPeriod);
+    if(duplicate)$('#rpError').textContent='该范围已有规则，请返回列表编辑原规则。';
+    const result=$('#rpInlineResult');
+    result.innerHTML='';
+    if(r.app&&r.media&&!duplicate&&rpValid(r.v)){
+      const draft=M.copy(rpState);
+      if(idx>=0)draft.rules.splice(idx,1);
+      draft.rules.push(r);
+      const effective=rpResolve(r.app,r.media,draft);
+      result.innerHTML=`<div class="rp-effective"><span>保存后生效（东八区 ${rpNowLabel()}）</span>${rpFields.map((group,i)=>`<div>${group}　${rpStates[effective[i].value]}</div>`).join('')}</div>`;
+    }
+  }
+  function rpSaveRule(idx){
+    const r=rpDraft(),original=rpState.rules[idx];
+    const fail=msg=>{$('#rpError').textContent=msg;};
+    if(!r.app&&!r.media)return fail('如需修改全部应用和投放平台的默认值，请使用上方「全局默认配置」。');
+    if(rpState.rules.some((x,i)=>i!==idx&&x.app===r.app&&x.media===r.media))return fail('该范围已有规则，请返回列表编辑原规则。');
+    if(!rpCheckFields(r.v))return;
+    if(![...rpApps,''].includes(r.app)||![...rpMedia,''].includes(r.media)||!rpValid(r.v))return fail('请选择有效的应用、平台和状态。');
+    if(original&&original.app===r.app&&original.media===r.media&&JSON.stringify(original.v)===JSON.stringify(r.v)){closeModal();return}
+    const next=M.copy(rpState);
+    if(original)next.rules[idx]=r;else next.rules.unshift(r);
+    if((rpView.app!=='*'&&rpView.app!==r.app)||(rpView.media!=='*'&&rpView.media!==r.media)){
+      rpView.app=rpView.media='*';
+    }
+    const sorted=next.rules.filter(x=>(rpView.app==='*'||rpView.app===x.app)&&(rpView.media==='*'||rpView.media===x.media)).sort((a,b)=>rpKind(a)-rpKind(b));
+    rpView.page=1+Math.floor(sorted.indexOf(r)/rpView.limit);
+    rpCommit(next,original?'修改差异化规则':'新增差异化规则');
+  }
+  function rpCheck(){
+    const a=rpView.app&&rpView.app!=='*'?rpView.app:rpView.trialApp;
+    const m=rpView.media&&rpView.media!=='*'?rpView.media:rpView.trialMedia;
+    rpDialog('查询生效结果',`${rpPicker(a,m,true)}
+      <div class="rp-trial"><label for="rpAt">查询时间（东八区）</label><input id="rpAt" type="datetime-local" step="60" data-follow="yes" value="${rpClock()}"><button class="rp-clock-btn" type="button" data-action="rp-now">${rpTimeIcon}当前时间</button></div>
+      ${gpDirty()?'<p class="gp-unsaved">全局修改尚未保存，以下是当前已生效的结果。</p>':''}
+      <div id="rpResults" aria-live="polite"></div>`,rpClose,'rp-check');
+    rpResult();
+  }
+  function rpResult(){
+    const app=$('#rpApp').value,media=$('#rpMedia').value;
+    rpView.trialApp=app;rpView.trialMedia=media;
+    const at=$('#rpAt').value;
+    if(!rpDateOK(at)){$('#rpResults').innerHTML='<p class="rp-span invalid">请选择完整的查询时间。</p>';return}
+    const resolved=rpResolve(app,media,rpState,at);
+    $('#rpResults').innerHTML=rpMatrix(i=>`<div class="rp-result" data-result="${i}" data-state="${resolved[i].value}">${rpStatus(resolved[i].value,true)}<small>${esc(resolved[i].source)}</small>${rpIsPeriod(resolved[i].setting)?`<div class="rp-span">${rpRangeText(resolved[i].setting)} · ${resolved[i].value==='on'?'时段内':'时段外'}</div>`:''}</div>`);
+  }
+  function policyAction(key,id,target){
+    if(ui.page!=='renewal')return;
+    const idx=Number(id),r=rpState.rules[idx];
+    if(key==='check')return rpCheck();
+    if(key==='now'){$('#rpAt').value=rpClock();$('#rpAt').dataset.follow='yes';rpResult();return}
+    if(key==='reset'){Object.assign(rpView,{app:'*',media:'*',page:1});renderKeep();return}
+    if(key==='page'){rpView.page=Math.max(1,idx);renderKeep();return}
+    if(key==='mode'){
+      if(gpDirty()){$('#gpSaveBar').scrollIntoView({block:'nearest'});toast('请先保存或取消展示时段的修改。',true);return}
+      return rpModeDialog();
+    }
+    if(key==='confirm-mode'){
+      const mode=rpChosenMode();
+      if(!Object.hasOwn(rpModes,mode)||mode===rpState.force||gpDirty())return;
+      const next=M.copy(rpState);next.force=mode;
+      return rpCommit(next,'切换模式');
+    }
+    if(!rpWritable())return;
+    if(key==='defaults')return gpAskToggle(idx);
+    if(key==='cancel-toggle')return gpCancelToggle(true);
+    if(key==='confirm-toggle')return gpConfirmToggle(idx);
+    if(key==='save-default')return gpSave();
+    if(key==='discard-default')return gpDiscard();
+    if(key==='new'||key==='edit')return rpEdit(key==='new'?-1:idx);
+    if(key==='set'){
+      if(!Object.hasOwn(rpStates,id))return;
+      target.parentElement.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===target)));
+      const i=Number(target.parentElement.dataset.slot);
+      $('[data-editor="'+i+'"]').hidden=id!=='timed';
+      rpShowTime(i);rpExplainEdit();return;
+    }
+    if(key==='save-rule')return rpSaveRule(idx);
+    if(key==='delete'&&r)return rpDialog('确认删除差异化规则？',
+      `<p>删除「${esc(rpScope(r))}」后，相关流量将按下一条匹配规则或全局默认配置展示文案。</p>`,
+      rpCancel+rpButton('remove','确认删除','danger',idx),'rp-confirm');
+    if(key==='remove'&&r){
+      const next=M.copy(rpState);next.rules.splice(idx,1);
+      return rpCommit(next,'删除差异化规则');
+    }
+  }
+  document.addEventListener('change',e=>{
+    const id=e.target.id,value=e.target.value;
+    if(ui.page!=='renewal')return;
+    if(e.target.name==='rpMode')return rpPreviewMode();
+    if(e.target.dataset.gpTime!=null){gpChange(Number(e.target.dataset.gpTime),e.target.dataset.part,value);return}
+    if(e.target.dataset.gpPeriod!=null){gpChange(Number(e.target.dataset.gpPeriod),'period',value);return}
+    if(id==='rpAt'){e.target.dataset.follow='no';rpResult();return}
+    if(e.target.dataset.rpPeriod!=null||e.target.dataset.rpTime!=null){rpTimeChange(e.target);return}
+    if(id==='rpFilterApp'||id==='rpFilterMedia'){
+      rpView[id==='rpFilterApp'?'app':'media']=value;rpView.page=1;renderKeep();return;
+    }
+    if(id==='rpApp'||id==='rpMedia'){
+      if($('#rpResults'))rpResult();
+      else if($('#rpRange'))rpExplainEdit();
+    }
+  });
+
+
+  const pages={renewal:{label:'付费面板配置',render:renderRenewal},templates:{label:'充值模板管理',render:renderTemplates},products:{label:'充值产品管理',render:renderProducts}};
   function render(){
     document.body.classList.toggle('recharge-products',ui.page==='products');
     document.title=pages[ui.page].label+' · DramaVideo Backend';
     document.querySelectorAll('.sidebar [data-page]').forEach(b=>{const active=b.dataset.page===ui.page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     $('#view').innerHTML=pages[ui.page].render();
+    if(ui.page==='renewal')gpFeedback();
   }
   function renderKeep(){const active=document.activeElement,id=active?.id,start=active?.selectionStart,end=active?.selectionEnd,x=window.scrollX,y=window.scrollY;render();if(id){const next=document.getElementById(id);next?.focus({preventScroll:true});if(next?.setSelectionRange&&typeof start==='number')try{next.setSelectionRange(start,end);}catch(_){}}window.scrollTo(x,y);}
   function navigate(requested,{fromLocation=false}={}){
@@ -2028,6 +2972,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     openTemplateEditor({...M.copy(existing),recommendedSku:existing.recommendedSku||''},'编辑充值模板',tplListAudience(id));
   }
   const tplPaths={
+    swap:'M3 7h17l-4-4 M21 17H4l4 4',
     edit:'M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 4l4 4 m-10 6-1 4 4-1L22 8l-4-4z',
     delete:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
     up:'M12 21V3M4 11l8-8 8 8', down:'M12 3v18M4 13l8 8 8-8',
@@ -2043,14 +2988,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   function openTemplateEditor(draft,title,selected='paid'){
     for(const key of Object.keys(M.panelAudienceNames)){
       const {panel}=M.templatePanel(draft,key);
-      panel.renewalCopy=M.renewalCopyFor(panel);
       panel.productLabels={...panel.productLabels};
       panel.dramaScopes={...panel.dramaScopes};
     }
     ui.campaignDraft=draft;
     ui.templateAudience=selected;
     const source=template(draft.sourceId);
-    const help='只影响当前面板的商品卡片文案，支付确认时仍展示续费条款，扣款规则不变。';
     modal(title,`<form id="campaignForm">
       ${source?`<p class="tpl-source">复制自 ${esc(source.name)}</p>`:''}
       <label class="tpl-label" for="campaignName">模板名称</label>
@@ -2061,16 +3004,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
           <div class="tpl-seg" role="group" aria-labelledby="templateAudienceLabel">
             ${[['paid','已充值用户面板'],['unpaid','未充值用户面板']].map(([key,label])=>`<button type="button" data-action="template-audience" data-id="${key}" aria-pressed="${key===selected}">${label}</button>`).join('')}
           </div>
-          <div class="tpl-copy-controls" role="group" aria-label="自动续费文案">
-            ${[['weekly','周会员自动续费文案'],['series','整剧购买自动续费文案']].map(([key,label])=>`
-              <label class="tpl-switch-label">${label}
-                <span class="tpl-switch">
-                  <input type="checkbox" role="switch" data-renewal-copy="${key}" aria-label="${label}" aria-describedby="copySettingsHint" autocomplete="off">
-                  <span aria-hidden="true" class="tpl-track"><span class="copy-state"></span></span>
-                </span>
-              </label>`).join('')}
-            <span class="tpl-help" tabindex="0" aria-label="开关说明" aria-describedby="copySettingsHint">${tplIcon('info',15)}<span role="tooltip" id="copySettingsHint">${help}</span></span>
-          </div>
+          <span class="tpl-scope-note">自动续费文案请到「付费面板配置」中设置</span>
         </div>
       </div>
       <div id="campaignSkuList"></div>
@@ -2085,17 +3019,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   function editableCampaignPanel(){
     return ui.templateAudience==='paid'?ui.campaignDraft?.audiences?.paid:ui.campaignDraft;
   }
-  function syncRenewalCopyLabel(input){
-    input.nextElementSibling.querySelector('.copy-state').textContent=input.checked?'开启':'关闭';
-  }
   function renderTemplateAudience(){
     document.querySelectorAll('[data-action="template-audience"]').forEach(btn=>{
       btn.setAttribute('aria-pressed',String(btn.dataset.id===ui.templateAudience));
-    });
-    const active=editableCampaignPanel().renewalCopy;
-    document.querySelectorAll('#campaignForm [data-renewal-copy]').forEach(input=>{
-      input.checked=active[input.dataset.renewalCopy];
-      syncRenewalCopyLabel(input);
     });
   }
   function tplRowProductText(s){
@@ -2514,16 +3440,32 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if(isSeries(draft)){
       const choices=memberChoices();
       const bound=vipById(b.memberId);
-      if(bound&&!bound.enabled)choices.unshift(bound);
+      if(bound&&!bound.enabled&&!excludedSeriesMember(bound))choices.unshift(bound);
       const vip=bound||choices.find(s=>s.id==='vip-weekly')||choices[0];
-      const memberOptions=choices.map(s=>opt(s.id,s.name+' · '+s.code+(s.enabled?'':'（已停用）'),vip?.id)).join('');
+      const previous=excludedSeriesMember(bound)
+        ? '<option value="" hidden disabled selected>'+(locked?'原绑定商品已移除，请复制后重新选择':'请重新选择会员商品')+'</option>' : '';
+      const memberOptions=previous+choices.map(s=>opt(s.id,s.name+' · '+s.code+(s.enabled?'':'（已停用）'),vip?.id)).join('');
       return `<div class="field">
           <label class="required" for="seriesMember">绑定会员商品</label>
-          <select id="seriesMember" aria-describedby="seriesRule"${disabled}>${memberOptions||opt('','请先启用会员订阅商品','')}</select>
+          <select id="seriesMember" required aria-controls="seriesMemberPrices seriesRule" aria-describedby="seriesRule"${disabled}>${memberOptions||opt('','请先启用会员订阅商品','')}</select>
         </div>
         <div class="field">
           <label class="required" for="seriesDelay">首次扣款间隔（天）</label>
           <input type="number" id="seriesDelay" min="1" step="1" inputmode="numeric" required aria-describedby="seriesRule" value="${esc(b.delay??1)}"${readOnly}>
+        </div>
+        <div id="seriesMemberPrices" class="series-member-prices" role="group" aria-label="所选会员商品价格，只读">
+          <div class="field">
+            <label for="memberFirstPrice">会员首购价（USD）</label>
+            <input id="memberFirstPrice" data-member-price="price" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="memberRenewalPrice">每期续费价（USD）</label>
+            <input id="memberRenewalPrice" data-member-price="renewalPrice" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="memberOriginalPrice">会员划线原价（USD）</label>
+            <input id="memberOriginalPrice" data-member-price="originalPrice" type="text" readonly>
+          </div>
         </div>
         <p id="seriesRule" class="hint series-hint" aria-live="polite"></p>`;
     }
@@ -2626,9 +3568,21 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     $('#skuBenefitsHeading').textContent=series?'会员订阅设置':'发放权益';
     if(series && $('#seriesRule')){
       const linked=vipById(draft.benefit.memberId);
-      $('#seriesRule').textContent=!linked ? '请选择已启用的会员订阅商品。'
-        : !M.validDelayDays(draft.benefit.delay) ? '首次扣款间隔须填写大于 0 的整数天数。'
-        : '支付成功后立即解锁整剧。'+seriesSchedule(draft.benefit,linked)+'。';
+      // 只读价格来自所选会员。保存整剧商品时不提交这三个展示字段。
+      for(const field of $('#seriesMemberPrices').querySelectorAll('[data-member-price]')){
+        const amount=linked?.[field.dataset.memberPrice];
+        const valid=M.validMoney(amount);
+        field.value=valid?amount.toFixed(2):'—';
+        field.toggleAttribute('data-empty',!valid);
+      }
+      const issue=!linked?.enabled ? '请选择已启用的会员订阅商品。'
+        : !M.validMoney(linked.renewalPrice) ? '绑定会员的续费价无效，请重新选择会员商品。' : '';
+      $('button[form="skuForm"]').disabled=Boolean(issue);
+      $('#seriesRule').textContent=issue || (!M.validDelayDays(draft.benefit.delay)
+        ? '首次扣款间隔须填写大于 0 的整数天数。'
+        : '支付成功后立即解锁整剧。'+seriesSchedule(draft.benefit,linked)+'。');
+    }else{
+      $('button[form="skuForm"]').disabled=false;
     }
     $('#skuSalesPriceLabel').textContent=series?'整剧购买价（USD）':recurring?'首购价（USD）':'实际售价（USD）';
     $('#formErrors').innerHTML='';
@@ -2726,12 +3680,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   }
   function tplListSummary(t){
     const audience=tplListAudience(t.id);
-    const panel=M.templatePanel(t,audience).panel,settings=M.renewalCopyFor(panel);
+    const panel=M.templatePanel(t,audience).panel;
     const products=panel.skus.map(id=>M.get(data.skus,id)).filter(Boolean);
-    const setting=(label,on)=>`<div class="tpl-l-line"><span>${label}</span><span class="tpl-l-setting${on?' is-on':''}">${on?'展示':'隐藏'}</span></div>`;
     return `<div class="tpl-l-summary">
-      ${setting('周会员自动续费文案',settings.weekly)}
-      ${setting('整剧购买自动续费文案',settings.series)}
       <div class="tpl-l-sub"><span>充值产品</span><span>共 ${products.length} 个</span></div>
       <div class="tpl-l-products">${products.map(s=>`
         <div class="tpl-l-line"><span class="tpl-l-product" title="${esc(s.name+' · '+s.code)}">${esc(s.name)}</span>
@@ -2827,6 +3778,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 
   function apply(next,message){data=next;persist();closeModal();renderKeep();toast(message);}
   function action(name,id,target,event){
+    if(name.startsWith('rp-')){policyAction(name.slice(3),id,target);return;}
     if(templateListAction(name,id,target,event)||tplChildAction(name,id,target,event))return;
     if(name==='show-sku'){showSku(id);return;}
     if(name==='use-series'){
@@ -2862,12 +3814,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       el.value=$('#skuSalesPrice').value;
       syncSkuFields();return;
     }
-    if(el.matches('#campaignForm [data-renewal-copy]')&&ui.campaignDraft){
-      editableCampaignPanel().renewalCopy[el.dataset.renewalCopy]=el.checked;
-      syncRenewalCopyLabel(el);
-      return;
-    }
-
   });
   document.addEventListener('input',e=>{
     const el=e.target;
@@ -2893,7 +3839,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       return;
     }
     const root=$('#modalRoot'),catalog=$('#campaignCatalog');
-    if(!root.firstElementChild)return;
+    if(!root.firstElementChild){
+      if(e.key==='Escape'&&ui.page==='renewal'&&gpPendingToggle()){
+        e.preventDefault();gpCancelToggle(true);
+      }
+      return;
+    }
     if(e.key==='Escape'){
       if(catalog?.open){e.preventDefault();closeCampaignCatalog();}
       else closeModal();
@@ -2912,10 +3863,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const headSearch=$('#dvMenuSearch');
   headSearch.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||event.isComposing||!headSearch.value.trim())return;
+    if(/续费|文案|全局|差异化/.test(headSearch.value)){navigate('renewal');headSearch.value='';headSearch.blur();return;}
     const match=Array.from(document.querySelectorAll('.sidebar [data-page]')).find(el=>el.textContent.includes(headSearch.value.trim()));
     if(match){navigate(match.dataset.page);headSearch.value='';headSearch.blur();}else toast('未找到匹配的管理页面',true);
   });
-  routeFromLocation();
+  if(!location.hash)navigate('renewal',{fromLocation:true});
+  else routeFromLocation();
 })();
 
 </script>

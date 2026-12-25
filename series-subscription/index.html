@@ -1301,9 +1301,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
         benefit:{name:'全站 VIP 权益',duration:365,unit:'day'}}
     ].map(draft=>skuFields({skus:[]},{...draft,updated:'2026-12-08 10:00'}).sku);
     const wholeSeries = [
-      {id:'series-weekly',name:'整剧购买订阅包 · 周会员',code:'SERIES-WEEK',type:'subscription',price:4.99,originalPrice:9.99,
+      {id:'series-weekly',name:'整剧购买订阅包 · 周会员',code:'SERIES-WEEK',type:'subscription',
         benefit:{memberId:'vip-weekly',delay:1,delayUnit:'day'}},
-      {id:'series-monthly',name:'整剧购买订阅包 · 月会员',code:'SERIES-MONTH',type:'subscription',price:6.99,originalPrice:12.99,
+      {id:'series-monthly',name:'整剧购买订阅包 · 月会员',code:'SERIES-MONTH',type:'subscription',
         benefit:{memberId:'dv-vip',delay:2,delayUnit:'day'}},
       {id:'series-once',name:'整剧购买 · 一次性解锁',code:'SERIES-ONCE',type:'once',price:9.99,originalPrice:19.99}
     ];
@@ -1807,16 +1807,18 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if (!name || name.length>60) issues.push('请填写 1–60 个字符的商品名称');
     if (!Object.hasOwn(skuTradeTypes,type)) issues.push('请选择交易类型');
     if (typeof enabled!=='boolean') issues.push('请选择启用状态');
-    if (!validMoney(draft.price)) issues.push((series?'整剧购买价':recurring?'首购价':'销售价')+'须大于 0，最多保留两位小数');
-    if (draft.originalPrice!=null && (!validMoney(draft.originalPrice)||draft.originalPrice<draft.price)) {
-      issues.push('展示原价须大于或等于销售价，最多保留两位小数');
-    }
-
     const input = draft.benefit || {};
     let benefit = {}, rights = '', requiresBonusValidity = false;
     const member = series ? get(data.skus,input.memberId) : null;
-    // 整剧包只引用绑定会员的续费价，忽略旧版保存在包上的单独定价。
-    const renewalPrice = series ? member?.renewalPrice : draft.renewalPrice ?? draft.price;
+    // 整剧订阅包从会员 SKU 读取三项价格，手工填写的价格仅用于其他商品。
+    const price = series ? member?.price : draft.price;
+    const originalPrice = (series ? member?.originalPrice : draft.originalPrice) ?? null;
+    const renewalPrice = series ? member?.renewalPrice : draft.renewalPrice ?? price;
+    if (!series && !validMoney(price)) issues.push((recurring?'首购价':'销售价')+'须大于 0，最多保留两位小数');
+    if (series && member && !validMoney(price)) issues.push('绑定会员的首购价无效，请重新选择会员商品');
+    if (originalPrice!=null && (!validMoney(originalPrice)||originalPrice<price)) {
+      issues.push(series?'绑定会员的划线原价无效，请重新选择会员商品':'展示原价须大于或等于销售价，最多保留两位小数');
+    }
     if (recurring && (!series || member) && !validMoney(renewalPrice)) {
       issues.push(series?'绑定会员的续费价无效，请重新选择会员商品':'续费价须大于 0，最多保留两位小数');
     }
@@ -1883,7 +1885,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       issues.push('请选择商品类型');
     }
     return {issues,requiresBonusValidity,sku:{
-      id:draft.id,name,code:draft.code,price:draft.price,originalPrice:draft.originalPrice??null,
+      id:draft.id,name,code:draft.code,price,originalPrice,
       currency:'USD',kind,type,enabled,benefit,rights,
       ...(recurring?{renewalPrice}:{}),
       updated:draft.updated||''
@@ -1928,6 +1930,8 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       if(old.kind==='membership' && sku.kind==='membership' && sku.type==='subscription'){
         for(const pack of next.skus){
           if(pack.kind==='drama' && pack.type==='subscription' && pack.benefit.memberId===old.id){
+            pack.price=sku.price;
+            pack.originalPrice=sku.originalPrice;
             pack.renewalPrice=sku.renewalPrice;
             Object.assign(pack.benefit,{memberName:sku.name,duration:sku.benefit.duration,unit:sku.benefit.unit});
           }
@@ -1985,7 +1989,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const vipName=b=>vipById(b.memberId)?.name||b.memberName||'会员';
   function seriesSchedule(benefit,sku){
     const rate=skuMoney.format(sku.renewalPrice);
-    return delayText(benefit)+'后按会员续费价首次扣款 '+rate+'，之后每 '+cycleLabel(sku)+' 自动续费 '+rate;
+    return delayText(benefit)+'后首次扣取会员费 '+rate+'，之后每 '+cycleLabel(sku)+'自动续费 '+rate;
   }
   function seriesTerms(sku){
     return '整剧支付成功 '+seriesSchedule(sku.benefit,sku)+'，可随时取消。';
@@ -3214,9 +3218,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
           <label class="required" for="seriesDelay">首次扣款间隔（天）</label>
           <input type="number" id="seriesDelay" min="1" step="1" inputmode="numeric" required aria-describedby="seriesRule" value="${esc(b.delay??1)}"${readOnly}>
         </div>
-        <div id="seriesMemberPrices" class="series-member-prices" role="group" aria-label="所选会员商品价格，只读">
+        <div id="seriesMemberPrices" class="series-member-prices" role="group" aria-label="整剧购买及续费价格，只读">
           <div class="field">
-            <label for="memberFirstPrice">会员首购价（USD）</label>
+            <label for="memberFirstPrice">整剧购买价（USD）</label>
             <input id="memberFirstPrice" data-member-price="price" type="text" readonly>
           </div>
           <div class="field">
@@ -3224,13 +3228,52 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
             <input id="memberRenewalPrice" data-member-price="renewalPrice" type="text" readonly>
           </div>
           <div class="field">
-            <label for="memberOriginalPrice">会员划线原价（USD）</label>
+            <label for="memberOriginalPrice">划线原价（USD）</label>
             <input id="memberOriginalPrice" data-member-price="originalPrice" type="text" readonly>
           </div>
         </div>
         <p id="seriesRule" class="hint series-hint" aria-live="polite"></p>`;
     }
     return '<p class="hint full">解锁当前观看剧目的全部付费集。指定剧目的活动价可在充值模板中配置。</p>';
+  }
+
+  function syncSkuPriceSection(){
+    const editor=ui.skuEditor;
+    const kind=$('#skuKind')?.value??editor.kind;
+    // 订阅整剧只展示会员联动价。移出手填区并保留节点，切回时恢复本次输入。
+    if(isSeries({kind,type:$('#skuTradeType').value})){
+      editor.priceSection?.remove();
+      return;
+    }
+    if(editor.priceSection?.isConnected)return;
+    if(!editor.priceSection){
+      const {manualDraft:draft,locked}=editor;
+      const template=document.createElement('template');
+      template.innerHTML=`
+        <section class="sku-form-section" aria-labelledby="skuPriceHeading">
+          <h3 id="skuPriceHeading">商品价格</h3>
+          ${locked?`<p class="hint sku-lock-note">商品已被订阅包、模板或历史订单使用。调整价格、交易类型或权益请复制为新 SKU。</p>`:''}
+          <div class="form-grid sku-input-grid sku-price-fields">
+            <div class="field">
+              <label class="required" id="skuSalesPriceLabel" for="skuSalesPrice">实际售价（USD）</label>
+              <input id="skuSalesPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="9.99" value="${esc(draft.price)}"${locked?' readonly':''}>
+            </div>
+            <div class="field" id="skuRenewalPriceField" hidden>
+              <label for="skuRenewalPrice">每期续费价（USD）</label>
+              <input id="skuRenewalPrice" type="number" step=".01" min=".01" inputmode="decimal"
+                aria-describedby="skuRenewalPriceHint" data-follow-first="${draft.renewalPrice==null||draft.renewalPrice===draft.price}"
+                value="${esc(draft.renewalPrice??draft.price)}"${locked?' readonly':''}>
+              <span id="skuRenewalPriceHint" class="hint">默认与首购价相同。</span>
+            </div>
+            <div class="field">
+              <label id="skuOriginalPriceLabel" for="skuOriginalPrice">划线原价（USD，选填）</label>
+              <input id="skuOriginalPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="例如 12.99" value="${esc(draft.originalPrice)}">
+            </div>
+          </div>
+        </section>`;
+      editor.priceSection=template.content.firstElementChild;
+    }
+    $('#skuBenefitsHeading').closest('section').before(editor.priceSection);
   }
 
   function openSkuEditor(id='',copy=false){
@@ -3243,7 +3286,8 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const locked=isEdit&&M.skuTermsLocked(data,original);
     const draft=original?{...M.copy(original),id:isEdit?id:'',name:copy?original.name.slice(0,55)+' · 副本':original.name}:
       {id:'',kind:ui.skuCategory,type:ui.skuCategory==='drama'?'subscription':'once',enabled:true,name:'',price:'',originalPrice:null,benefit:{}};
-    ui.skuEditor={id:draft.id,kind:draft.kind,locked,enabled:draft.enabled};
+    ui.skuEditor={id:draft.id,kind:draft.kind,locked,enabled:draft.enabled,
+      manualDraft:isSeries(draft)?{price:'',originalPrice:null}:draft};
     const title=fromCategory?'新增'+skuCategoryLabels[draft.kind]:copy?'复制为新 SKU':'编辑商品信息';
     modal(title,`
       <form id="skuForm" novalidate>
@@ -3258,29 +3302,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
           </div>`}
           <div class="field"><label class="required" for="skuTradeType">交易类型</label><select id="skuTradeType"${locked?' disabled':''}>${Object.entries(M.skuTradeTypes).map(([key,label])=>opt(key,label,draft.type)).join('')}</select></div>
         </div>
-        <section class="sku-form-section" aria-labelledby="skuPriceHeading">
-          <h3 id="skuPriceHeading">商品价格</h3>
-          ${locked?'<p class="hint sku-lock-note">商品已被订阅包、模板或历史订单使用。调整价格、交易类型或权益请复制为新 SKU。</p>':''}
-          <div class="form-grid sku-input-grid sku-price-fields">
-            <div class="field">
-              <label class="required" id="skuSalesPriceLabel" for="skuSalesPrice">实际售价（USD）</label>
-              <input id="skuSalesPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="9.99" value="${esc(draft.price)}"${locked?' readonly':''}>
-            </div>
-            <div class="field" id="skuRenewalPriceField" hidden>
-              <label for="skuRenewalPrice">每期续费价（USD）</label>
-              <input id="skuRenewalPrice" type="number" step=".01" min=".01" inputmode="decimal"
-                aria-describedby="skuRenewalPriceHint" data-follow-first="${draft.renewalPrice==null||draft.renewalPrice===draft.price}"
-                value="${esc(draft.renewalPrice??draft.price)}"${locked?' readonly':''}>
-              <span id="skuRenewalPriceHint" class="hint">默认与首购价相同。</span>
-            </div>
-            <div class="field">
-              <label for="skuOriginalPrice">划线原价（USD，选填）</label>
-              <input id="skuOriginalPrice" type="number" step=".01" min=".01" inputmode="decimal" placeholder="例如 12.99" value="${esc(draft.originalPrice)}">
-            </div>
-          </div>
-        </section>
         <section class="sku-form-section" aria-labelledby="skuBenefitsHeading">
           <h3 id="skuBenefitsHeading">发放权益</h3>
+          ${locked&&isSeries(draft)?'<p class="hint sku-lock-note">商品已被使用。更换会员或调整首次扣款间隔请复制为新 SKU。</p>':''}
           <div class="form-grid sku-input-grid" id="skuBenefitsFields">${skuBenefitsForm(draft,locked)}</div>
         </section>
         <div id="formErrors"></div>
@@ -3288,6 +3312,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
         ${locked?`<button class="btn btn-plain" data-action="copy-sku" data-id="${esc(draft.id)}">复制为新 SKU</button>`:''}
         <button type="submit" class="btn btn-primary" form="skuForm">${isEdit?'保存修改':'保存商品'}</button>`,true);
     $('#modalRoot .modal').classList.add('sku-editor-modal');
+    syncSkuPriceSection();
     syncSkuFields();
   }
 
@@ -3316,36 +3341,43 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       benefit={mode:'current',memberId:$('#seriesMember')?.value||'',delay:$('#seriesDelay')?.valueAsNumber,delayUnit:'day'};
     }
     return {id:ui.skuEditor.id,name:$('#skuName').value,kind,type,enabled:ui.skuEditor.enabled,benefit,
-      price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value),
+      ...(kind==='drama'&&type==='subscription'?{}:{
+        price:Number($('#skuSalesPrice').value),originalPrice:$('#skuOriginalPrice').value===''?null:Number($('#skuOriginalPrice').value)
+      }),
       ...(type==='subscription'&&kind!=='drama'?{renewalPrice:renewal.validity.badInput?NaN:renewal.value===''?null:renewal.valueAsNumber}:{})};
   }
 
+  function displayLinkedPrice(field,amount){
+    const valid=M.validMoney(amount);
+    field.value=valid?amount.toFixed(2):'—';
+    field.toggleAttribute('data-empty',!valid);
+  }
   function syncSkuFields(){
     const draft=readSkuForm();
     const recurring=draft.type==='subscription';
     $('#skuName').placeholder=skuNameExamples[draft.kind][draft.type];
     const series=isSeries(draft);
-    $('#skuRenewalPriceField').hidden=!recurring||series;
+    if(!series){
+      $('#skuRenewalPriceField').hidden=!recurring;
+      $('#skuSalesPriceLabel').textContent=recurring?'首购价（USD）':'实际售价（USD）';
+    }
     $('#skuBenefitsHeading').textContent=series?'会员订阅设置':'发放权益';
+    const linked=series?vipById(draft.benefit.memberId):null;
     if(series && $('#seriesRule')){
-      const linked=vipById(draft.benefit.memberId);
-      // 只读价格来自所选会员。保存整剧商品时不提交这三个展示字段。
       for(const field of $('#seriesMemberPrices').querySelectorAll('[data-member-price]')){
-        const amount=linked?.[field.dataset.memberPrice];
-        const valid=M.validMoney(amount);
-        field.value=valid?amount.toFixed(2):'—';
-        field.toggleAttribute('data-empty',!valid);
+        displayLinkedPrice(field,linked?.[field.dataset.memberPrice]);
       }
       const issue=!linked?.enabled ? '请选择已启用的会员订阅商品。'
+        : !M.validMoney(linked.price) ? '绑定会员的首购价无效，请重新选择会员商品。'
+        : linked.originalPrice!=null&&(!M.validMoney(linked.originalPrice)||linked.originalPrice<linked.price) ? '绑定会员的划线原价无效，请重新选择会员商品。'
         : !M.validMoney(linked.renewalPrice) ? '绑定会员的续费价无效，请重新选择会员商品。' : '';
       $('button[form="skuForm"]').disabled=Boolean(issue);
       $('#seriesRule').textContent=issue || (!M.validDelayDays(draft.benefit.delay)
         ? '首次扣款间隔须填写大于 0 的整数天数。'
-        : '支付成功后立即解锁整剧。'+seriesSchedule(draft.benefit,linked)+'。');
+        : '支付成功后立即解锁整剧，'+seriesSchedule(draft.benefit,linked)+'。');
     }else{
       $('button[form="skuForm"]').disabled=false;
     }
-    $('#skuSalesPriceLabel').textContent=series?'整剧购买价（USD）':recurring?'首购价（USD）':'实际售价（USD）';
     $('#formErrors').innerHTML='';
     const validityField=$('#skuBonusValidityField');
     if(validityField){
@@ -3359,6 +3391,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   }
 
   function updateSkuBenefits(){
+    syncSkuPriceSection();
     const draft=readSkuForm();
     const tradeType=$('#skuTradeType');
     tradeType.value=draft.type;
@@ -3581,6 +3614,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if(el.id==='skuSearch'){ui.search=el.value;ui.skuPage=1;renderKeep();return;}
 
     if(el.closest('#skuForm')){
+      if(el.id==='skuKind'||el.id==='skuTradeType')return; // change 统一切换价格区与权益区
       const renewal=$('#skuRenewalPrice');
       if(el===renewal)renewal.dataset.followFirst=String(!el.value&&!el.validity.badInput);
       if(el.id==='skuSalesPrice'&&renewal.dataset.followFirst==='true')renewal.value=el.value;

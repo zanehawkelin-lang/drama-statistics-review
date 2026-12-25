@@ -620,22 +620,53 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .rp-filters,.rp-filters label{font-size:13px;color:#555f6d}
 .rp-filters .rp-select{width:147px}
 .rp-filters label{gap:10px}
-.rp-priority{margin-left:auto;font-size:12px;color:#657184}
+.rp-priority{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:19px;color:#657184}
+.rp-priority span{white-space:nowrap}
+.rp-priority [title]{cursor:help}
 .rp-scroll{max-width:100%;overflow:auto;border-radius:10px 10px 0 0;scrollbar-width:thin}
 .rp-table{border-spacing:0;border-collapse:separate;table-layout:fixed;width:100%;min-width:918px;color:#414957;font-size:14px;line-height:20px}
 .rp-table th,.rp-table td{border-bottom:1px solid #e9edf3;text-align:center;vertical-align:middle;white-space:nowrap;padding:12px 6px}
 .rp-table th{background:#f5f7fb;font-weight:500;color:#495568;font-size:13px;padding-block:12px}
-.rp-table th:first-child{width:14%}
-.rp-table th:nth-child(2){width:13%}
-.rp-table th:nth-child(3),.rp-table th:nth-child(5){width:11%}
-.rp-table th:last-child{width:11%}
-.rp-table :is(th,td):is(:nth-child(3),:nth-child(5)){border-inline-start:1px solid #edf0f5}
+.rp-table th.rp-app{width:14%}
+.rp-table th.rp-media{width:13%}
+.rp-table th.rp-audience,.rp-table th.rp-operate,.rp-table th.rp-pick{width:11%}
+.rp-table .rp-audience{border-inline-start:1px solid #edf0f5}
+.rp-table :is(.rp-app,.rp-media){text-align:left;padding-left:18px}
 .rp-table .rp-window{font-size:13px;line-height:19px;font-variant-numeric:tabular-nums}
 .rp-window .rp-empty{color:#8490a0}
 .rp-window .rp-bounds{display:inline-grid;justify-items:end;text-align:right}
 .rp-editor .rp-matrix{margin-bottom:0}
-.rp-table :is(th,td):nth-child(-n+2):not([colspan]){text-align:left;padding-left:18px}
 .rp-table tbody tr:hover{background:#f8faff}
+.rp-table .rp-pick{padding:0 3px}
+.rp-pick label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;cursor:pointer;font-size:12px;white-space:nowrap}
+.rp-pick input{width:16px;height:16px;margin:0;accent-color:#2b75fb;cursor:pointer;flex:none}
+.rp-pick input:disabled{cursor:not-allowed}
+.rp-pick input:focus-visible{outline:2px solid #2b75fb;outline-offset:3px}
+.rp-table tbody tr.rp-picked{background:#eff6ff}
+.rp-table tbody tr.rp-picked:hover{background:#e8f2ff}
+.rp-batch-summary{gap:8px;white-space:nowrap;color:#505b6f;font-size:13px}
+.rp-batch-summary strong{font-weight:600;color:#2567d9;font-variant-numeric:tabular-nums}
+.rp-batch-summary button{border:none;background:transparent;color:#286bdc;padding:4px;font-size:13px;cursor:pointer}
+.rp-batch-summary button:disabled{color:#a6afbd;cursor:not-allowed}
+.rp-actions .tpl-btn.rp-danger{border-color:#f5c5c3;color:#d64545;background:#fff}
+.rp-actions .tpl-btn.rp-danger:hover:not(:disabled){background:#fff2f1;border-color:#efaaaa;color:#c83232}
+.rp-actions .tpl-btn.rp-danger:disabled{color:#acb4c2;border-color:#e2e6ec}
+.rp-targets{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:10px 0 0;max-height:166px;overflow:auto;overscroll-behavior:contain}
+.rp-targets li{font-size:13px;line-height:20px;white-space:normal;overflow-wrap:anywhere;color:#42516a;background:#f3f6fa;border-radius:6px;padding:4px 9px}
+.rp-batch-scope summary{font-size:14px;color:#44536d;cursor:pointer}
+.rp-batch-scope summary::marker{color:#7d8aa0}
+.rp-batch-scope .rp-targets{max-height:102px}
+.rp-batch-scope+ .rp-matrix{margin-top:14px}
+@media(max-width:720px){
+  .rp-actions.rp-managing{width:100%;gap:8px}
+  .rp-managing .rp-batch-summary{flex-basis:100%}
+  .rp-actions.rp-managing .tpl-btn{padding-inline:10px;font-size:12px}
+  .rp-bulk-editor .rp-choices button{padding-inline:7px;font-size:12px}
+}
+@media(max-width:380px){
+  .rp-actions.rp-managing .tpl-btn svg{display:none}
+  .rp-bulk-editor .rp-choices button{padding-inline:4px}
+}
 .rp-status{display:inline-flex;gap:6px;align-items:center;font-size:13px;vertical-align:middle}
 .rp-status i{width:7px;height:7px;background:#9aa5b3;border-radius:50%;display:inline-block}
 .rp-status.rp-on{color:#148052}
@@ -2200,7 +2231,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   function rpRuleCells(v){
     if(!rpIsPeriod(v)){
       const text=v==='on'?'全天':'<span class="rp-empty">—</span>';
-      return `<td>${rpStatus(v)}</td><td class="rp-window">${text}</td>`;
+      return `<td class="rp-audience">${rpStatus(v)}</td><td class="rp-window">${text}</td>`;
     }
     const {period,start,end}=v;
     const live=`<span data-rp-live data-period="${period}" data-start="${start}" data-end="${end}">${rpTimeTag(v,rpClock())}</span>`;
@@ -2212,7 +2243,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }else{
       windowText=`<span class="rp-bounds"><span>${start.replace('T',' ')}</span><span>至 ${end.replace('T',' ')}</span></span>`;
     }
-    return `<td>${live}</td><td class="rp-window">${windowText}</td>`;
+    return `<td class="rp-audience">${live}</td><td class="rp-window">${windowText}</td>`;
   }
   function rpPeriodEditor(i,value){
     const p=rpIsPeriod(value)?value.period:'daily';
@@ -2301,21 +2332,35 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 
   const rpValidValue=v=>v==='on'||v==='off'||(rpIsPeriod(v)&&!rpTimeIssue(v));
   const rpValid=v=>Array.isArray(v)&&v.length===rpFields.length&&v.every(rpValidValue);
+  // 列表、匹配、批量确认使用同一顺序。空字符串表示该维度全部匹配。
+  const rpLevels=[
+    {app:true,media:true,label:'应用 + 平台',scope:'指定应用 + 指定平台'},
+    {app:false,media:true,label:'指定平台',scope:'全部应用 + 指定平台'},
+    {app:true,media:false,label:'指定应用',scope:'指定应用 + 全部平台'},
+    {app:false,media:false,label:'全局配置',scope:'全部应用 + 全部平台'}
+  ];
+  // 默认兜底只说明未命中规则时的结果，不作为可编辑的规则参与匹配。
+  const rpFallback={label:'默认兜底',scope:'未命中任何规则时，默认展示自动续费文案。'};
+  const rpKind=r=>rpLevels.findIndex(level=>level.app===!!r.app&&level.media===!!r.media);
+  function rpCandidateKeys(app,media){
+    return rpLevels.filter(level=>(!level.app||app)&&(!level.media||media))
+      .map(level=>rpPair(level.app?app:'',level.media?media:''));
+  }
   // 只在读取旧版存档时展开旧值，保留完整时段。下次主动保存后只存明确的状态。
   function rpUpgradeRules(s){
     const legacy='inherit';
     if(!s.rules.some(r=>r.v.includes(legacy)))return;
     const byScope=new Map(s.rules.map(r=>[rpPair(r.app,r.media),r.v]));
     function snapshot(app,media){
-      const rows=[byScope.get(rpPair(app,media)),byScope.get(rpPair('',media)),byScope.get(rpPair(app,'')),['on','on']];
+      const rows=[...rpCandidateKeys(app,media).map(k=>byScope.get(k)),['on','on']];
       return rpFields.map((_,i)=>rows.find(v=>v&&v[i]!==legacy)[i]);
     }
     const fixed=s.rules.map(r=>({...r,v:snapshot(r.app,r.media)}));
     // 旧平台规则在不同应用下可能曾有不同结果，仅对有差异的交叉范围补一条组合规则。
-    for(const platform of fixed.filter(r=>!r.app)){
+    for(const platform of fixed.filter(r=>!r.app&&r.media)){
       const media=platform.media;
       if(!byScope.get(rpPair('',media)).includes(legacy))continue;
-      for(const {app} of s.rules.filter(r=>!r.media)){
+      for(const {app} of s.rules.filter(r=>r.app&&!r.media)){
         if(byScope.has(rpPair(app,media)))continue;
         const v=snapshot(app,media);
         if(JSON.stringify(v)!==JSON.stringify(platform.v))fixed.push({app,media,v});
@@ -2327,7 +2372,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     try {
       const s=JSON.parse(localStorage.getItem(rpKey)||'null');
       if(!s||!Number.isSafeInteger(s.rev)||!Array.isArray(s.rules))return rpSample();
-      if(!s.rules.every(r=>r&&(r.app||r.media)&&[...rpApps,''].includes(r.app)&&[...rpMedia,''].includes(r.media)&&Array.isArray(r.v)&&r.v.length===rpFields.length)||
+      if(!s.rules.every(r=>r&&[...rpApps,''].includes(r.app)&&[...rpMedia,''].includes(r.media)&&Array.isArray(r.v)&&r.v.length===rpFields.length)||
          new Set(s.rules.map(r=>rpPair(r.app,r.media))).size!==s.rules.length)return rpSample();
       rpUpgradeRules(s);
       if(!s.rules.every(r=>rpValid(r.v)))return rpSample();
@@ -2336,31 +2381,42 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   }
   let rpState=rpRead();
   const rpView={app:'*',media:'*',page:1,limit:10,trialApp:'DramaVideo',trialMedia:'Snapchat',modalRev:-1};
+  const rpBatch={active:false,picked:new Set()};
+  const rpBatches=new WeakMap();
+  const rpRuleKey=r=>rpPair(r.app,r.media);
+  function rpBatchReset(){
+    rpBatch.picked.clear();
+    rpBatch.active=false;
+  }
   const rpScope=r=>(r.app||'全部应用')+' × '+(r.media||'全部平台');
-  const rpKind=r=>r.app&&r.media?0:r.media?1:2;
-  // 每次命中一条完整规则，两类用户读取同一条规则的各自状态。自然流量仅匹配应用，未命中时展示文案。
+  // 先命中一条规则，再分别判断两类用户的开关和时段。关闭或时段外均不继续匹配。
   function rpResolve(app,media,state=rpState,at=rpClock()){
-    const find=(a,m)=>state.rules.find(r=>r.app===a&&r.media===m);
-    const rule=(app&&media&&find(app,media))||(media&&find('',media))||(app&&find(app,''));
-    const source=!rule?'未命中规则，默认展示':rule.app&&rule.media?'应用 + 平台 · '+rpScope(rule):rule.media?'平台 · '+rule.media:'应用 · '+rule.app;
+    const byScope=new Map(state.rules.map(r=>[rpRuleKey(r),r]));
+    const key=rpCandidateKeys(app,media).find(k=>byScope.has(k));
+    const rule=byScope.get(key);
+    const source=rule?rpLevels[rpKind(rule)].label+' · '+rpScope(rule):rpFallback.label+' · 未命中规则，默认展示';
     return (rule?rule.v:['on','on']).map(setting=>({value:rpEvaluate(setting,at),setting,source}));
   }
   function rpCommit(next,title){
     if(ui.page!=='renewal')return;
     if(rpView.modalRev!==rpState.rev||rpRead().rev!==rpState.rev){
-      rpState=rpRead();closeModal();renderKeep();toast('配置已更新，请核对后重新操作。',true);return;
+      rpBatchReset();rpState=rpRead();closeModal();renderKeep();toast('配置已更新，请核对后重新操作。',true);return;
     }
     next.rev=rpState.rev+1;
     try{localStorage.setItem(rpKey,JSON.stringify(next))}catch{toast('保存失败，请检查浏览器存储空间。',true);return}
     rpState=next;
+    const wasBatch=rpBatch.active;
+    rpBatchReset();
     closeModal();renderKeep();
+    if(wasBatch)rpFocusToolbar();
     toast(title+'成功');
   }
   window.addEventListener('storage',e=>{
-    if(e.key!==rpKey)return;
-    rpState=rpRead();
+    if(e.key!==rpKey&&e.key!==null)return;
+    const hadSelection=rpBatch.picked.size>0;
+    rpBatchReset();rpState=rpRead();
     if(ui.page==='renewal'){
-      if($('#modalRoot .modal')){closeModal();toast('配置已在其他窗口更新，请重新核对。',true)}
+      if($('#modalRoot .modal')||hadSelection){closeModal();toast('配置已在其他窗口更新，请重新核对。',true)}
       renderKeep();
     }
   });
@@ -2376,20 +2432,69 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     return `<span class="rp-status rp-${v}"><i></i>${result?(v==='on'?'展示':'隐藏'):rpStates[v]}</span>`;
   }
 
-  const rpPriority='应用 + 平台 ＞ 指定平台 ＞ 指定应用';
+  const rpPriority=[...rpLevels,rpFallback].map((level,i)=>
+    `<span>${i?'&gt; ':''}<span title="${esc(level.scope)}" aria-label="${esc(level.label+'，'+level.scope)}">${esc(level.label)}</span></span>`
+  ).join(' ');
+  function rpToolbar(){
+    if(!rpBatch.active)return `<div class="rp-flex rp-actions">
+      ${rpButton('check',tplIcon('search',15)+'查询生效结果')}
+      ${rpButton('batch',tplIcon('batch',16)+'批量管理','','',!rpState.rules.length)}
+      ${rpButton('new',tplIcon('plus',16)+'新增规则','primary')}
+    </div>`;
+    const empty=!rpBatch.picked.size;
+    return `<div class="rp-flex rp-actions rp-managing">
+      <span class="rp-flex rp-batch-summary"><span aria-live="polite" aria-atomic="true">已选 <strong id="rpPickedCount">${rpBatch.picked.size}</strong> 条</span>
+        <button type="button" data-action="rp-batch-clear"${empty?' disabled':''}>清空选择</button></span>
+      ${rpButton('batch-edit',tplIcon('edit',15)+'批量设置','primary','',empty)}
+      ${rpButton('batch-delete',tplIcon('delete',15)+'批量删除','rp-danger','',empty)}
+      ${rpButton('batch-exit','退出管理')}
+    </div>`;
+  }
+  function rpFocusToolbar(){
+    const target=rpBatch.active?$('#rpSelectPage'):$('[data-action="rp-batch"]');
+    (target&&!target.disabled?target:$('[data-action="rp-batch-exit"],[data-action="rp-new"]'))?.focus({preventScroll:true});
+  }
+  function rpBatchSync(){
+    const header=$('#rpSelectPage');
+    if(!rpBatch.active||!header)return;
+    const boxes=[...document.querySelectorAll('.rp-rules [data-rp-pick]')];
+    let selected=0;
+    boxes.forEach(box=>{
+      box.checked=rpBatch.picked.has(box.dataset.rpPick);
+      box.closest('tr').classList.toggle('rp-picked',box.checked);
+      if(box.checked)selected++;
+    });
+    header.checked=selected>0&&selected===boxes.length;
+    header.indeterminate=selected>0&&selected<boxes.length;
+    header.disabled=!boxes.length;
+    $('#rpPickedCount').textContent=String(rpBatch.picked.size);
+    for(const key of ['clear','edit','delete']){
+      $('[data-action="rp-batch-'+key+'"]').disabled=rpBatch.picked.size===0;
+    }
+  }
+  function rpBatchPick(input){
+    if(!rpBatch.active||$('#modalRoot .modal')||!input.closest('.rp-rules'))return;
+    const rows=input.id==='rpSelectPage'?document.querySelectorAll('.rp-rules [data-rp-pick]'):[input];
+    for(const row of rows){
+      const key=row.dataset.rpPick;
+      if(input.checked)rpBatch.picked.add(key);
+      else rpBatch.picked.delete(key);
+    }
+    rpBatchSync();
+  }
   function renderRenewal(){
     return `<div class="rp-page">
       <h1 class="rp-title">自动续费文案配置</h1>
       <section class="rp-card" aria-labelledby="rpRulesHeading">
         <div class="rp-heading">
           <h2 id="rpRulesHeading">文案展示规则</h2>
-          <div class="rp-flex rp-actions">${rpButton('check',tplIcon('search',15)+'查询生效结果')}${rpButton('new',tplIcon('plus',16)+'新增规则','primary')}</div>
+          ${rpToolbar()}
         </div>
         <div class="rp-filters">
           <label>应用<select id="rpFilterApp" class="rp-select">${rpOptions(rpApps,rpView.app,'仅全应用规则',true)}</select></label>
           <label>投放平台<select id="rpFilterMedia" class="rp-select">${rpOptions(rpMedia,rpView.media,'仅全平台规则',true)}</select></label>
           ${rpButton('reset',tplIcon('reset')+'重置')}
-          <span class="rp-priority">匹配顺序　${rpPriority}</span>
+          <span class="rp-priority" role="group" aria-label="匹配顺序从高到低"><span>匹配顺序</span> ${rpPriority}</span>
         </div>
         ${rpTable()}
       </section>
@@ -2399,13 +2504,17 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const visible=rpState.rules.map((r,index)=>({...r,index})).filter(r=>(rpView.app==='*'||rpView.app===r.app)&&(rpView.media==='*'||rpView.media===r.media)).sort((a,b)=>rpKind(a)-rpKind(b));
     const pages=Math.max(1,Math.ceil(visible.length/rpView.limit));rpView.page=Math.min(rpView.page,pages);
     const rows=visible.slice((rpView.page-1)*rpView.limit,rpView.page*rpView.limit);
+    const bulk=rpBatch.active;
+    const pickPage=`<th class="rp-pick" scope="col"><label><input id="rpSelectPage" type="checkbox" aria-label="全选本页">全选本页</label></th>`;
+    const pickRow=r=>`<td class="rp-pick"><label><input type="checkbox" data-rp-pick="${esc(rpRuleKey(r))}" aria-label="选择 ${esc(rpScope(r))}"></label></td>`;
+    const actions=r=>`<td><div class="rp-row-actions"><button type="button" data-action="rp-edit" data-id="${r.index}">编辑</button><button type="button" class="rp-delete" data-action="rp-delete" data-id="${r.index}">删除</button></div></td>`;
     return `<div class="rp-scroll" tabindex="0" aria-label="文案展示规则列表">
       <table class="rp-table rp-rules">
-        <thead><tr><th scope="col">应用</th><th scope="col">投放平台</th>${rpFields.map(group=>`<th scope="col">${group}</th><th scope="col" aria-label="${group}展示时段（UTC+8）">展示时段（UTC+8）</th>`).join('')}<th scope="col">操作</th></tr></thead>
+        <thead><tr>${bulk?pickPage:''}<th class="rp-app" scope="col">应用</th><th class="rp-media" scope="col">投放平台</th>${rpFields.map(group=>`<th class="rp-audience" scope="col">${group}</th><th scope="col" aria-label="${group}展示时段（UTC+8）">展示时段（UTC+8）</th>`).join('')}${bulk?'':'<th class="rp-operate" scope="col">操作</th>'}</tr></thead>
         <tbody>${rows.map(r=>`<tr>
-          <td>${r.app||'全部应用'}</td><td>${r.media||'全部平台'}</td>
+          ${bulk?pickRow(r):''}<td class="rp-app">${r.app||'全部应用'}</td><td class="rp-media">${r.media||'全部平台'}</td>
           ${r.v.map(rpRuleCells).join('')}
-          <td><div class="rp-row-actions"><button type="button" data-action="rp-edit" data-id="${r.index}">编辑</button><button type="button" class="rp-delete" data-action="rp-delete" data-id="${r.index}">删除</button></div></td>
+          ${bulk?'':actions(r)}
         </tr>`).join('')||`<tr><td colspan="7" class="rp-none">${rpState.rules.length?'没有符合筛选条件的规则':'尚未配置文案展示规则'}</td></tr>`}</tbody>
       </table></div>
       <div class="rp-foot">
@@ -2436,12 +2545,17 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       <label>投放平台<select id="rpMedia" class="rp-select">${rpOptions(rpMedia,media,trial?'自然流量 / 未识别':'全部平台')}</select></label>
     </div>`;
   }
+  function rpControls(i,value,bulk=false){
+    const choices=bulk?['keep','on','off','timed']:['on','off','timed'];
+    const selected=rpIsPeriod(value)?'timed':value;
+    return `<div class="rp-schedule-cell">
+      <div class="tpl-seg rp-choices" role="group" data-slot="${i}" aria-label="${rpFields[i]}">
+        ${choices.map(v=>`<button type="button" data-action="rp-set" data-id="${v}" aria-pressed="${v===selected}">${v==='keep'?'不修改':rpStates[v]}</button>`).join('')}
+      </div>${rpPeriodEditor(i,value)}</div>`;
+  }
   function rpEdit(index=-1){
     const r=rpState.rules[index]||{app:rpView.app==='*'?'':rpView.app,media:rpView.media==='*'?'':rpView.media,v:rpFields.map(()=>null)};
-    const buttons=i=>`<div class="rp-schedule-cell">
-      <div class="tpl-seg rp-choices" role="group" data-slot="${i}" aria-label="${rpFields[i]}">
-        ${['on','off','timed'].map(v=>`<button type="button" data-action="rp-set" data-id="${v}" aria-pressed="${v===(rpIsPeriod(r.v[i])?'timed':r.v[i])}">${rpStates[v]}</button>`).join('')}
-      </div>${rpPeriodEditor(i,r.v[i])}</div>`;
+    const buttons=i=>rpControls(i,r.v[i]);
     rpDialog(index<0?'新增文案展示规则':'编辑文案展示规则',
       `${rpPicker(r.app,r.media,false)}${rpMatrix(buttons)}`,
       rpCancel+rpButton('save-rule','保存规则','primary',index),'rp-editor');
@@ -2452,6 +2566,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     return {app:$('#rpApp').value,media:$('#rpMedia').value,v:rpFields.map((_,i)=>rpGetRule(i))};
   }
   function rpCheckScope(){
+    if($('.rp-bulk-editor')){
+      const values=rpFields.map((_,i)=>rpGetRule(i));
+      $('[data-action="rp-batch-save"]').disabled=values.every(v=>v==='keep')||values.some(v=>v!=='keep'&&!rpValidValue(v));
+      $('#rpError').textContent='';
+      return;
+    }
     const r=rpDraft(),idx=Number($('[data-action="rp-save-rule"]').dataset.id);
     const duplicate=rpState.rules.some((item,i)=>i!==idx&&item.app===r.app&&item.media===r.media);
     $('#rpError').textContent=duplicate?'该范围已有规则，请返回列表编辑原规则。':'';
@@ -2459,7 +2579,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   function rpSaveRule(idx){
     const r=rpDraft(),original=rpState.rules[idx];
     const fail=msg=>{$('#rpError').textContent=msg;};
-    if(!r.app&&!r.media)return fail('请至少指定一个应用或投放平台。');
     if(rpState.rules.some((x,i)=>i!==idx&&x.app===r.app&&x.media===r.media))return fail('该范围已有规则，请返回列表编辑原规则。');
     if(!rpCheckFields(r.v))return;
     if(![...rpApps,''].includes(r.app)||![...rpMedia,''].includes(r.media)||!rpValid(r.v))return fail('请选择有效的应用、平台和状态。');
@@ -2489,16 +2608,60 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const resolved=rpResolve(app,media,rpState,at);
     $('#rpResults').innerHTML=rpMatrix(i=>`<div class="rp-result" data-result="${i}" data-state="${resolved[i].value}">${rpStatus(resolved[i].value,true)}<small>${esc(resolved[i].source)}</small>${rpIsPeriod(resolved[i].setting)?`<div class="rp-span">${rpRangeText(resolved[i].setting)} · ${resolved[i].value==='on'?'时段内':'时段外'}</div>`:''}</div>`);
   }
+  function rpBatchDialog(remove){
+    if(!rpBatch.active||!rpBatch.picked.size||$('#modalRoot .modal'))return;
+    const rules=rpState.rules.filter(r=>rpBatch.picked.has(rpRuleKey(r))).sort((a,b)=>rpKind(a)-rpKind(b));
+    if(!rules.length||rules.length!==rpBatch.picked.size)return;
+    if(remove){
+      rpDialog('批量删除',
+        `确认删除选中的 <strong>${rules.length}</strong> 条规则？`,
+        rpCancel+rpButton('batch-remove','确认删除','danger'),'rp-confirm');
+    }else{
+      const list=`<ul class="rp-targets" aria-label="所选规则">${rules.map(r=>`<li>${esc(rpScope(r))}</li>`).join('')}</ul>`;
+      rpDialog('批量设置文案展示规则',
+        `<details class="rp-batch-scope"><summary>已选 ${rules.length} 条规则</summary>${list}</details>${rpMatrix(i=>rpControls(i,'keep',true))}`,
+        rpCancel+rpButton('batch-save','保存设置','primary','',true),'rp-editor');
+      $('#modalRoot .modal').classList.add('rp-bulk-editor');
+    }
+    // 确认操作只针对打开弹窗时选中的规则，不使用列表位置。
+    rpBatches.set($('#modalRoot .modal'),{remove,keys:new Set(rules.map(rpRuleKey))});
+  }
+  function rpBatchApply(remove){
+    const pending=rpBatches.get($('#modalRoot .modal'));
+    if(!rpBatch.active||!pending||pending.remove!==remove||!pending.keys.size)return;
+    const keys=pending.keys;
+    const next=M.copy(rpState);
+    if(remove){
+      next.rules=next.rules.filter(r=>!keys.has(rpRuleKey(r)));
+    }else{
+      const values=rpFields.map((_,i)=>rpGetRule(i));
+      if(values.every(v=>v==='keep')||values.some(v=>v!=='keep'&&!rpValidValue(v)))return;
+      next.rules.forEach(r=>{
+        if(keys.has(rpRuleKey(r)))r.v=values.map((v,i)=>v==='keep'?r.v[i]:M.copy(v));
+      });
+    }
+    rpCommit(next,(remove?'批量删除 ':'批量设置 ')+keys.size+' 条规则');
+  }
   function policyAction(key,id,target){
     if(ui.page!=='renewal')return;
     const idx=Number(id),r=rpState.rules[idx];
+    if(key==='batch'||key==='batch-exit'){
+      rpBatchReset();
+      rpBatch.active=key==='batch'&&rpState.rules.length>0;
+      renderKeep();rpFocusToolbar();return;
+    }
+    if(key==='batch-clear'){
+      rpBatch.picked.clear();rpBatchSync();rpFocusToolbar();return;
+    }
+    if(key==='batch-delete'||key==='batch-edit')return rpBatchDialog(key==='batch-delete');
+    if(key==='batch-remove'||key==='batch-save')return rpBatchApply(key==='batch-remove');
     if(key==='check')return rpCheck();
     if(key==='now'){$('#rpAt').value=rpClock();$('#rpAt').dataset.follow='yes';rpResult();return}
-    if(key==='reset'){Object.assign(rpView,{app:'*',media:'*',page:1});renderKeep();return}
+    if(key==='reset'){rpBatch.picked.clear();Object.assign(rpView,{app:'*',media:'*',page:1});renderKeep();return}
     if(key==='page'){rpView.page=Math.max(1,idx);renderKeep();return}
     if(key==='new'||key==='edit')return rpEdit(key==='new'?-1:idx);
     if(key==='set'){
-      if(!Object.hasOwn(rpStates,id))return;
+      if(!Object.hasOwn(rpStates,id)&&!(id==='keep'&&target.closest('.rp-bulk-editor')))return;
       target.parentElement.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===target)));
       const i=Number(target.parentElement.dataset.slot);
       $('[data-editor="'+i+'"]').hidden=id!=='timed';
@@ -2516,9 +2679,11 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   document.addEventListener('change',e=>{
     const id=e.target.id,value=e.target.value;
     if(ui.page!=='renewal')return;
+    if(id==='rpSelectPage'||e.target.hasAttribute('data-rp-pick'))return rpBatchPick(e.target);
     if(id==='rpAt'){e.target.dataset.follow='no';rpResult();return}
     if(e.target.dataset.rpPeriod!=null||e.target.dataset.rpTime!=null){rpTimeChange(e.target);return}
     if(id==='rpFilterApp'||id==='rpFilterMedia'){
+      rpBatch.picked.clear();
       rpView[id==='rpFilterApp'?'app':'media']=value;rpView.page=1;renderKeep();return;
     }
     if(id==='rpApp'||id==='rpMedia'){
@@ -2534,6 +2699,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     document.title=pages[ui.page].label+' · DramaVideo Backend';
     document.querySelectorAll('.sidebar [data-page]').forEach(b=>{const active=b.dataset.page===ui.page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     $('#view').innerHTML=pages[ui.page].render();
+    if(ui.page==='renewal'&&rpBatch.active)rpBatchSync();
   }
   function renderKeep(){const active=document.activeElement,id=active?.id,start=active?.selectionStart,end=active?.selectionEnd,x=window.scrollX,y=window.scrollY;render();if(id){const next=document.getElementById(id);next?.focus({preventScroll:true});if(next?.setSelectionRange&&typeof start==='number')try{next.setSelectionRange(start,end);}catch(_){}}window.scrollTo(x,y);}
   function navigate(requested,{fromLocation=false}={}){
@@ -2545,6 +2711,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       else history.pushState(null,'',hash);
     }
     closeModal();
+    rpBatchReset();
     ui.page=page;ui.search='';
     if(page==='products')ui.skuPage=1;
     render();window.scrollTo(0,0);
@@ -2565,6 +2732,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     openTemplateEditor({...M.copy(existing),recommendedSku:existing.recommendedSku||''},'编辑充值模板',tplListAudience(id));
   }
   const tplPaths={
+    batch:'M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9',
     swap:'M3 7h17l-4-4 M21 17H4l4 4',
     edit:'M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 4l4 4 m-10 6-1 4 4-1L22 8l-4-4z',
     delete:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
@@ -3432,7 +3600,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       return;
     }
     const root=$('#modalRoot'),catalog=$('#campaignCatalog');
-    if(!root.firstElementChild)return;
+    if(!root.firstElementChild){
+      if(e.key==='Escape'&&ui.page==='renewal'&&rpBatch.active&&!e.target.closest?.('input:not([type="checkbox"]),select,textarea')){
+        e.preventDefault();policyAction('batch-exit');
+      }
+      return;
+    }
     if(e.key==='Escape'){
       if(catalog?.open){e.preventDefault();closeCampaignCatalog();}
       else closeModal();
@@ -3440,7 +3613,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }
     if(e.key!=='Tab')return;
     const dialog=catalog?.open?catalog:root;
-    const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')]
+    const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),.rp-batch-scope summary')]
       .filter(el=>el.getClientRects().length);
     if(!controls.length)return;
     const first=controls[0],last=controls.at(-1);

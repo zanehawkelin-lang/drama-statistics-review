@@ -32,7 +32,8 @@ const amountList = rows => {
     .sort((a, b) => a.currency === b.currency ? 0 : a.currency === 'USD' ? -1 : b.currency === 'USD' ? 1 : a.currency.localeCompare(b.currency));
 };
 
-const bills = [], stops = [], periods = [];
+const bills = [], stops = [], periods = [], firstPayments = [];
+const seededSubscriptions = new Set();
 function makeBill(key, day, app, mode, extra = {}) {
   const index = APPS.indexOf(app);
   const currency = 'USD';
@@ -47,6 +48,13 @@ function makeBill(key, day, app, mode, extra = {}) {
     cycle: 1, dueAt: at(day, '08:00'),
     entitlementEnd: at(shiftDay(day, mode % 2 === 0 ? 7 : 30), '09:00'), attempts: [], ...extra,
   };
+  // Seed a separate purchase event for each demo subscription, outside the renewal feed.
+  const termDays = base.product === '7天会员' ? 7 : 30;
+  const purchaseKey = JSON.stringify([app,base.subscriptionId]);
+  if (!seededSubscriptions.has(purchaseKey)) {
+    firstPayments.push({app, subscriptionId: base.subscriptionId, paidAt: at(shiftDay(day, -termDays * base.cycle), '08:00')});
+    seededSubscriptions.add(purchaseKey);
+  }
   const attempt = (suffix, date, time, status, reason = '', nextAt = '') => ({
     id: `DEMO-ATT-${key}-${suffix}`, at: at(date, time), status, reason,
     amount: base.amount, currency: base.currency, nextAt,
@@ -97,6 +105,7 @@ for (let offset = 0; offset < 30; offset++) {
     }
     if ((offset + appIndex) % 3 === 0) {
       const key = `VOL-${day.replaceAll('-', '')}-${appIndex}`;
+      firstPayments.push({app, subscriptionId: `DEMO-SUB-${key}`, paidAt: at(shiftDay(day, -18), '09:00')});
       stops.push({
         id: `DEMO-STOP-${key}`, subscriptionId: `DEMO-SUB-${key}`, userId: String(810001 + (offset % 4)),
         app, platform: PLATFORMS[offset % 3], product: '30天会员', eventAt: at(day, '13:25'), stopType: 'voluntary',
@@ -174,7 +183,16 @@ periods.push(
 stops.push({...plannedPeriod, userId:'810203', subscriptionId:'DEMO-SUB-CANCELLED', id:'DEMO-STOP-CANCELLED',
   eventAt:at(demoYesterday,'19:00'), stopType:'voluntary', reason:'用户在本期应续时间前取消'});
 
-export const DEMO_DATA = {bills, stops, periods, asOf: AS_OF};
+// Only demonstrative fixtures. Missing first payments stay unknown in the model.
+firstPayments.push(
+  {app:'DramaVideo', subscriptionId:FIXTURE_IDS.voluntary, paidAt:at(shiftDay(demoToday,-17),'09:45')},
+  {app:'DramaVideo', subscriptionId:FIXTURE_IDS.manual, paidAt:at(shiftDay(demoToday,-19),'09:00')},
+  {app:'DramaVideo', subscriptionId:FIXTURE_IDS.service, paidAt:at(shiftDay(demoToday,-2),'09:00')},
+  {app:'DramaVideo', subscriptionId:'DEMO-SUB-DUE-200', paidAt:at(shiftDay(demoToday,-7),'00:00')},
+  {app:'DramaVideo', subscriptionId:'DEMO-SUB-DUE-201', paidAt:at(shiftDay(demoToday,-15),'08:00')},
+  {app:'DramaVideo', subscriptionId:'DEMO-SUB-CANCELLED', paidAt:at(shiftDay(demoToday,-7),'00:00')}
+);
+export const DEMO_DATA = {bills, stops, periods, firstPayments, asOf: AS_OF};
 export const cycleLabel = cycle => cycle ? (cycle === 1 ? '首次续订' : cycle === 2 ? '第二次续订' : '第 ' + cycle + ' 次续订') : '未关联账期';
 export function stopCategory(row) {
   if (row.reasonCode === 'refund_succeeded') return '退款成功后关闭';
@@ -182,16 +200,29 @@ export function stopCategory(row) {
   return reasonLabel(row.stopType);
 }
 
-export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeriods=[],asOf=AS_OF}={}) {
+export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeriods=[],firstPayments=[],asOf=AS_OF}={}) {
   const compound=(...parts)=>JSON.stringify(parts);
   const periodKey=row=>compound(row.app,row.subscriptionId,row.cycle);
   const billKey=row=>compound(row.app,row.billingId);
   const subKey=row=>compound(row.app,row.subscriptionId);
   const isVisible=time=>Boolean(time && time<=asOf);
+  // Scope first payments by app and subscription, independently of report dates.
+  const firstBySubscription=new Map();
+  for(const payment of firstPayments) {
+    if(!payment.app || !payment.subscriptionId || !isVisible(payment.paidAt))continue;
+    const key=subKey(payment), previous=firstBySubscription.get(key);
+    if(!previous || payment.paidAt<previous)firstBySubscription.set(key,payment.paidAt);
+  }
+  const firstTime=row=>firstBySubscription.get(subKey(row)) || '';
+  const periodsByKey=new Map(rawPeriods.map(row=>[periodKey(row),row]));
   const billsById=new Map();
   for(const row of rawBills) {
     if(row.purchaseType && row.purchaseType!=='auto_renewal')continue;
-    billsById.set(billKey(row),{...row,platform:row.platform || '未归因',attempts:uniqueAttempts(row.attempts || []).filter(a=>isVisible(a.at))});
+    const attempts=uniqueAttempts(row.attempts || []).filter(a=>isVisible(a.at));
+    const paid=attempts.find(a=>a.status==='成功');
+    billsById.set(billKey(row),{...row,platform:row.platform || '未归因',attempts,
+      firstPaidAt:firstTime(row),dueAt:periodsByKey.get(periodKey(row))?.dueAt || row.dueAt || '',
+      renewalPaidAt:paid?.at || '',paid});
   }
   const stopsBySubscription=new Map();
   for(const stop of [...rawStops].sort((a,b)=>a.eventAt.localeCompare(b.eventAt)||a.id.localeCompare(b.id))) {
@@ -199,21 +230,24 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
     if(stop.reasonCode==='refund_succeeded' && (stop.refund?.status!=='succeeded' || stop.refund.subscriptionId!==stop.subscriptionId || stop.refund.succeededAt>stop.eventAt))continue;
     const key=subKey(stop);
     if(stopsBySubscription.has(key))continue;
-    const bill=stop.billingId?billsById.get(billKey(stop)):null;
+    const linked=stop.billingId?billsById.get(billKey(stop)):null;
+    const bill=linked && linked.subscriptionId===stop.subscriptionId ? linked : null;
     const stopType=STOP_TYPES.some(item=>item.type===stop.stopType)?stop.stopType:'unknown';
     stopsBySubscription.set(key,{...bill,...stop,platform:stop.platform || bill?.platform || '未归因',
+      firstPaidAt:firstTime(stop),dueAt:bill?.dueAt || stop.dueAt || '',renewalPaidAt:bill?.renewalPaidAt || '',
       stopType,kind:'stopped',eventType:'stopped',outcome:'停止续费',
       status:reasonLabel(stopType),stopReason:reasonLabel(stopType),operator:stop.operator || '',nextAt:'',paidAmount:null,attempts:bill?.attempts || []});
   }
   const billsByPeriod=new Map([...billsById.values()].map(row=>[periodKey(row),row]));
   const initiatedPeriods=new Set([...billsById.values()].filter(row=>row.attempts.length || isVisible(row.initiatedAt)).map(periodKey));
   const duePeriods=[];
-  for(const [key,period] of new Map(rawPeriods.map(row=>[periodKey(row),row]))) {
+  for(const [key,period] of periodsByKey) {
     const stop=stopsBySubscription.get(subKey(period));
     if(!isVisible(period.dueAt) || period.activeAtDue===false || (stop && stop.eventAt<=period.dueAt))continue;
     const bill=(period.billingId && billsById.get(billKey(period))) || billsByPeriod.get(key);
     if(initiatedPeriods.has(key) || bill?.attempts.length || isVisible(bill?.initiatedAt) || isVisible(period.initiatedAt))continue;
     duePeriods.push({...period,platform:period.platform || bill?.platform || '未归因',
+      firstPaidAt:firstTime(period),renewalPaidAt:'',
       id:key,orderId:bill?.orderId || period.orderId || '',kind:'due',eventType:'due',outcome:'应续未扣款',
       eventAt:period.dueAt,paidAmount:null,attempts:[],nextAt:'',reason:'截至数据更新时间尚无扣款发起记录'});
   }
@@ -269,7 +303,7 @@ export function createModel({bills:rawBills=[],stops:rawStops=[],periods:rawPeri
         && (!range.provider || (a.provider || bill.provider || 'unknown')===range.provider)
         && (!range.lookupValue || range.lookupType!=='transactionId' || a.transactionId===range.lookupValue));
       if(!considered.length)continue;
-      const success=bill.attempts.find(a=>a.status==='成功');
+      const success=bill.paid;
       const recovered=!!success && bill.attempts.some(a=>a.status==='失败' && a.at<=success.at);
       const eventSuccess=considered.find(a=>a.status==='成功');
       const eventFailed=considered.filter(a=>a.status==='失败').at(-1);

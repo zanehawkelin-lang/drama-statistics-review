@@ -1,4 +1,4 @@
-import {APPS, PLATFORMS, AS_OF, DEFAULT_RANGE, summarize, recordsFor, dueRecords, cycleLabel, stopCategory} from './daily-data.js?v=d883a59ada1b';
+import {APPS, PLATFORMS, AS_OF, DEFAULT_RANGE, summarize, recordsFor, dueRecords, cycleLabel, stopCategory} from './daily-data.js?v=7c8eed7e7f03';
 
 const root = document.getElementById('renewal-review-root');
 const icons = {
@@ -209,7 +209,7 @@ const $=selector=>root.querySelector(selector);
   }
 function stopFactsMarkup(r) {
   const facts = [
-    ['停止时间', r.eventAt],
+    ...(!hasPeriod(r) ? [['首购支付时间', r.firstPaidAt]] : []),
     ['具体原因', recordReason(r, 'stopped')],
     ['操作人', r.operator || '—'],
   ];
@@ -231,16 +231,32 @@ function attemptsMarkup(r) {
       <ol class="attempt-list">${items}</ol>${r.nextAt ? `<p class="retry-next">下次计划重试 ${esc(r.nextAt)}</p>` : ''}
     </details>`;
   }
+function hasPeriod(r) {
+  return r.eventType!=='stopped' || Boolean(r.billingId || r.dueAt);
+}
+function paymentTimes(r) {
+  if(!hasPeriod(r))return '';
+  const fields=[
+    ['首购支付时间',r.firstPaidAt],
+    ['应续时间',r.dueAt],
+    ['续费支付时间',r.renewalPaidAt]
+  ];
+  return `<dl class="payment-times" aria-label="订阅与续费时间（UTC+8）">${fields.map(([label,value])=>
+    `<div><dt>${label}</dt><dd>${value ? `<time datetime="${esc(value.replace(' ','T'))}+08:00">${esc(value)}</time>` : '—'}</dd></div>`
+  ).join('')}</dl>`;
+}
 function recordMarkup(r){
     const stop=r.eventType==='stopped',due=r.eventType==='due',paid=r.eventType==='success';
-    const label=due?'应续时间':stop?'停止时间':paid?'成功时间':'失败时间';
+    const eventLabel=stop?'停止时间':r.eventType==='failed'?'失败时间':'';
     const price=paid?(r.paidAmount??r.amount):r.amount;
     const scope=[r.app,'投放平台 '+r.platform,'用户 ID '+r.userId,cycleLabel(r.cycle),(due?'计划服务商 ':'')+(r.provider || (due?'未分配':'服务商未记录'))];
-    return `<article class="record-card" data-record-id="${esc(r.id)}"><div class="record-time"><time>${esc(r.eventAt)}</time><span>${label}</span></div>
+    return `<article class="record-card" data-record-id="${esc(r.id)}">
+      ${eventLabel ? `<div class="record-time"><span>${eventLabel}</span><time>${esc(r.eventAt)}</time></div>` : ''}
       <div class="record-heading"><div class="record-title"><span class="status-pill ${r.outcome==='待重试'||due?'pending':esc(r.kind)}">${esc(r.outcome)}</span><strong>${esc(r.product)}</strong></div>
         ${stop||price==null?'':`<span class="record-price"><small>${due?'应续':paid?'实付':'请求'}</small> ${money(price)} <small>${esc(r.currency)}</small></span>`}</div>
       <div class="record-identity">${scope.map(v=>`<span>${esc(v)}</span>`).join('')}</div>
       <div class="record-identifiers">${r.orderId&&!stop?`<p>续费订单号 <span>${esc(r.orderId)}</span></p>`:''}<p>订阅号 <span>${esc(r.subscriptionId)}</span></p></div>
+      ${paymentTimes(r)}
       ${stop?`<dl class="record-facts stopped-facts">${stopFactsMarkup(r)}</dl>`:due?'<p class="due-note">扣款发起次数 0 次</p>':`${r.eventType==='failed'?`<p class="record-reason">本次失败原因 · ${esc(recordReason(r,'failed'))}</p>`:''}${attemptsMarkup(r)}`}</article>`;
   }
   function drawerTabs(){
@@ -336,10 +352,10 @@ function exportDays(){
     download(`自动续费每日统计_${filters.platform || '全部平台'}_${filters.start}_${filters.end}.csv`,rows);
   }
   function exportDetailRows(records,name){
-    const rows=[['记录类型','用户ID','所属应用','投放平台','订阅号','续费订单号','商品','续订期次','服务商（未扣款为计划服务商）','应续时间（UTC+8）','发生时间（UTC+8）','续费期结果','具体原因','金额类型','金额','币种','已知扣款次数','重试结果','会员权益到期时间','操作人','退款订单号','退款类型','退款金额','退款币种','退款成功时间','命中三方交易号']];
+    const rows=[['记录类型','用户ID','所属应用','投放平台','订阅号','续费订单号','商品','续订期次','服务商（未扣款为计划服务商）','首购支付时间（UTC+8）','应续时间（UTC+8）','续费支付时间（UTC+8）','发生时间（UTC+8）','续费期结果','具体原因','金额类型','金额','币种','已知扣款次数','重试结果','会员权益到期时间','操作人','退款订单号','退款类型','退款金额','退款币种','退款成功时间','命中三方交易号']];
     for(const r of records){
       const stop=r.eventType==='stopped',due=r.eventType==='due',paid=r.eventType==='success';
-      rows.push([stop?'停止续费':due?'应续未扣款':'续费订单',r.userId,r.app,r.platform,r.subscriptionId,r.orderId||'',r.product,cycleLabel(r.cycle),r.provider||'',r.dueAt||'',r.eventAt,r.outcome,recordReason(r,r.kind),stop?'':due?'应续金额':paid?'实付金额':'请求金额',stop?'':paid?(r.paidAmount??r.amount):r.amount,stop?'':r.currency,stop?'':r.attempts.length,retryLabels[r.retryState]||'',r.entitlementEnd||'',r.operator||'',r.refund?.orderId||'',r.refund?(r.refund.type==='partial'?'部分退款':'全额退款'):'',r.refund?.amount??'',r.refund?.currency||'',r.refund?.succeededAt||'',r.attempts.some(a=>a.transactionId===drawerQuery.lookupValue)&&drawerQuery.lookupType==='transactionId'?drawerQuery.lookupValue:'']);
+      rows.push([stop?'停止续费':due?'应续未扣款':'续费订单',r.userId,r.app,r.platform,r.subscriptionId,r.orderId||'',r.product,cycleLabel(r.cycle),r.provider||'',r.firstPaidAt||'',r.dueAt||'',r.renewalPaidAt||'',r.eventAt,r.outcome,recordReason(r,r.kind),stop?'':due?'应续金额':paid?'实付金额':'请求金额',stop?'':paid?(r.paidAmount??r.amount):r.amount,stop?'':r.currency,stop?'':r.attempts.length,retryLabels[r.retryState]||'',r.entitlementEnd||'',r.operator||'',r.refund?.orderId||'',r.refund?(r.refund.type==='partial'?'部分退款':'全额退款'):'',r.refund?.amount??'',r.refund?.currency||'',r.refund?.succeededAt||'',r.attempts.some(a=>a.transactionId===drawerQuery.lookupValue)&&drawerQuery.lookupType==='transactionId'?drawerQuery.lookupValue:'']);
     }
     download(name,rows);
   }

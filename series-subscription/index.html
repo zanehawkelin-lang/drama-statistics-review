@@ -604,7 +604,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   .sidebar .nav-item{justify-content:center;min-width:0;width:100%;padding-inline:2px;font-size:12px}
   .rp-page .rp-title{font-size:16px;line-height:23px;margin-bottom:10px}
 }
-.rp-heading,.rp-flex,.rp-filters,.rp-flag,.rp-foot,.rp-row-actions,.rp-filters label,.rp-effective{display:flex;align-items:center}
+.rp-heading,.rp-flex,.rp-filters,.rp-foot,.rp-row-actions,.rp-filters label{display:flex;align-items:center}
 .rp-heading{justify-content:space-between;flex-wrap:wrap;gap:12px}
 .rp-page,.rp-content{font:14px/1.55 Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sans-serif;color:#454b55;min-width:0}
 .rp-row-actions button,.rp-pagination button{background:transparent;border:0;color:var(--primary);padding:0;font:inherit}
@@ -616,25 +616,24 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .rp-card{background:#fff;border-radius:20px;margin:0 0 16px;padding:18px 22px}
 .rp-heading h2{font-size:16px;font-weight:600;line-height:26px;color:#30343b;margin:0}
 .rp-heading{min-height:32px}
-.rp-switch:disabled{cursor:not-allowed}
-.rp-flag{gap:10px;color:#535966;white-space:nowrap;font-size:13px}
-.rp-switch{width:38px;height:21px;display:inline-flex;align-items:center;flex:none;padding:0 2px;border:0;border-radius:15px;background:#b8c0cc;transition:background .15s ease-out}
-.rp-switch span{display:block;width:17px;height:17px;flex-shrink:0;background:white;border-radius:50%;box-shadow:0 1px 2px #0b1b3821;transition:transform .14s ease-out}
-.rp-switch[aria-checked=true]{background:#2b75fb}
-.rp-switch[aria-checked=true] span{transform:translateX(17px)}
-.rp-alert{color:#955611;background:#fff6e8;border:1px solid #fbe6c7;border-radius:8px;margin-top:13px;padding:9px 13px;font-size:13px}
 .rp-filters{flex-wrap:wrap;gap:12px 20px;margin:17px 0 16px}
 .rp-filters,.rp-filters label{font-size:13px;color:#555f6d}
 .rp-filters .rp-select{width:147px}
 .rp-filters label{gap:10px}
 .rp-priority{margin-left:auto;font-size:12px;color:#657184}
 .rp-scroll{max-width:100%;overflow:auto;border-radius:10px 10px 0 0;scrollbar-width:thin}
-.rp-table{border-spacing:0;border-collapse:separate;table-layout:fixed;width:100%;min-width:536px;color:#414957;font-size:14px;line-height:20px}
+.rp-table{border-spacing:0;border-collapse:separate;table-layout:fixed;width:100%;min-width:918px;color:#414957;font-size:14px;line-height:20px}
 .rp-table th,.rp-table td{border-bottom:1px solid #e9edf3;text-align:center;vertical-align:middle;white-space:nowrap;padding:12px 6px}
 .rp-table th{background:#f5f7fb;font-weight:500;color:#495568;font-size:13px;padding-block:12px}
-.rp-table th:first-child{width:24%}
-.rp-table th:nth-child(2){width:22%}
-.rp-table th:last-child{width:18%}
+.rp-table th:first-child{width:14%}
+.rp-table th:nth-child(2){width:13%}
+.rp-table th:nth-child(3),.rp-table th:nth-child(5){width:11%}
+.rp-table th:last-child{width:11%}
+.rp-table :is(th,td):is(:nth-child(3),:nth-child(5)){border-inline-start:1px solid #edf0f5}
+.rp-table .rp-window{font-size:13px;line-height:19px;font-variant-numeric:tabular-nums}
+.rp-window .rp-empty{color:#8490a0}
+.rp-window .rp-bounds{display:inline-grid;justify-items:end;text-align:right}
+.rp-editor .rp-matrix{margin-bottom:0}
 .rp-table :is(th,td):nth-child(-n+2):not([colspan]){text-align:left;padding-left:18px}
 .rp-table tbody tr:hover{background:#f8faff}
 .rp-status{display:inline-flex;gap:6px;align-items:center;font-size:13px;vertical-align:middle}
@@ -661,19 +660,15 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .rp-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-bottom:11px}
 .rp-pickers label{display:grid;gap:6px;min-width:0;color:#404856}
 .rp-pickers .rp-select{width:100%;height:35px;border-radius:18px}
-.rp-hint{font-size:13px;color:#687487}
 .rp-matrix{display:grid;grid-template-columns:minmax(96px,35%) minmax(0,1fr);grid-auto-rows:auto;border:1px solid #e9edf4;border-radius:12px;margin:16px 0;overflow:hidden;min-width:0}
 .rp-cell{display:flex;align-items:center;justify-content:center;border-bottom:1px solid #e9edf4;min-height:62px;min-width:0;padding:12px 6px;text-align:center}
 .rp-cell:nth-last-child(-n+2){border:0}
 .rp-cell.rp-label{font-size:13px;font-weight:500;color:#556070;background:#f5f8fc;min-height:38px;padding:8px}
 .rp-cell.rp-aud{font-size:13px;color:#343e4e;font-weight:500}
 .rp-cell .tpl-seg button{font-size:13px;height:30px;padding:6px 13px}
-.rp-cell .rp-flag{font-size:13px}
 .rp-result small{display:block;color:#626f81;font-size:12px;overflow-wrap:anywhere;line-height:18px;margin-top:3px}
 .rp-result .rp-status{font-size:14px;font-weight:500}
 #rpError:not(:empty){font-size:13px;line-height:20px;color:#c03939;margin-top:12px}
-.rp-effective{margin-top:12px;gap:6px 18px;flex-wrap:wrap;background:#f1f6ff;border-radius:9px;font-size:12px;padding:10px 12px;color:#395884}
-.rp-effective span{color:#205ebc;font-weight:600}
 @media(max-width:1230px){
   .rp-priority{margin:0;flex-basis:100%}
 }
@@ -706,24 +701,12 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   .rp-filters .tpl-btn{grid-column:2;grid-row:3;justify-self:end}
   .rp-cell .tpl-seg button{padding-inline:6px}
 }
-@media(prefers-reduced-motion:reduce){
-  .rp-switch,.rp-switch span{transition:none}
-}
-
-
-
 /* 付费面板配置 · 东八区定时开启 */
-.rp-title-row,.rp-clock,.rp-clock-btn,.rp-time-help,.rp-trial,.rp-schedule-cell,.rp-time-editor{display:flex;align-items:center}
-.rp-title-row{flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:0 4px 0 0;margin-bottom:14px}
-.rp-title-row .rp-title{margin-bottom:0}
-.rp-clock,.rp-clock-btn,.rp-time-help{gap:6px;font-size:13px}
-.rp-clock{color:#647084;white-space:nowrap}
-.rp-clock time{color:#374a67;font-weight:500;font-variant-numeric:tabular-nums}
+.rp-clock-btn,.rp-trial,.rp-schedule-cell,.rp-time-editor{display:flex;align-items:center}
+.rp-clock-btn{gap:6px}
 .rp-clock-btn{background:transparent;font:inherit;font-size:13px;color:var(--primary);padding:4px 0;border:0;white-space:nowrap;line-height:22px}
 .rp-clock-btn:hover:not(:disabled){color:#1758c7}
 .rp-clock-btn:disabled{color:#818da1;cursor:not-allowed}
-.rp-period-summary{display:grid;justify-items:center;gap:3px;white-space:normal;line-height:1.5}
-.rp-period-summary small{display:block;color:#546379;font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .modal.rp-editor{width:684px}
 .modal.rp-check{width:635px}
 .rp-editor .rp-matrix{grid-template-columns:minmax(98px,25%) minmax(0,1fr)}
@@ -741,9 +724,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 .rp-times input::-webkit-calendar-picker-indicator,.rp-trial input::-webkit-calendar-picker-indicator{cursor:pointer}
 .rp-span{color:#3567b1;font-size:12px;line-height:18px;overflow-wrap:anywhere}
 .rp-span.invalid{color:#b74235}
-.rp-time-help{align-items:flex-start;font-size:13px;color:#525f73;line-height:21px;margin:4px 0 8px}
-.rp-time-help[hidden]{display:none!important}
-.rp-time-help svg{flex:none;margin-top:3px;color:#527fbd}
 .rp-trial{flex-wrap:wrap;gap:8px 14px;margin:16px 0}
 .rp-trial label{color:#404856;font-size:13px}
 .rp-trial input{flex:1 1 190px;max-width:255px}
@@ -764,7 +744,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
  .rp-trial input{max-width:100%}
 }
 @media(max-width:395px){
- .rp-clock{font-size:12px}
  .rp-value .rp-choices button{font-size:12px;padding-inline:7px}
  .rp-trial{gap:6px}
  .rp-times{gap:7px}
@@ -773,122 +752,9 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
 
 
 
-.rp-page .gp-hint{color:#667286;font-size:13px;line-height:21px;margin:10px 0 0}
-.rp-page .gp-grid{margin-top:14px;color:#454f5c}
-.rp-page .gp-grid .rp-defaults{display:block;margin:0;padding:0;border:0}
-.gp-thead,.gp-row{display:grid;align-items:center;grid-template-columns:minmax(96px,14%) minmax(120px,15%) minmax(0,1fr) minmax(104px,15%);column-gap:14px;padding:0 16px}
-.gp-thead{min-height:38px;background:#f5f7fb;color:#515e70;font-size:13px;border-radius:9px 9px 0 0}
-.gp-thead span:last-child{text-align:center;line-height:17px}
-.gp-row{min-height:58px;border-bottom:1px solid #e9edf3;padding-block:12px}
-.gp-row h3{margin:0;color:#394453;font-size:14px;line-height:24px;font-weight:500}
-.gp-switch-wrap,.gp-status,.gp-savebar,.gp-line,.gp-range{display:flex;align-items:center;gap:10px}
-.gp-line,.gp-savebar,.gp-status{flex-wrap:wrap}
-.gp-switch-wrap{white-space:nowrap;font-size:13px}
-.gp-status{justify-content:center;gap:4px 8px}
-.gp-status small{color:#6d788a;font-size:12px}
-.gp-setting,.gp-line,.gp-range{min-width:0}
-.gp-line .rp-select{font-size:13px;min-width:140px}
-.gp-range{max-width:100%;gap:8px;font-size:13px;color:#7a8593}
-.gp-range input{min-width:0;width:131px;border:1px solid #d9dee7;color:#364557;background:#fff;height:33px;border-radius:8px;outline:none;padding:0 7px;font:13px Avenir,Arial,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
-.gp-range input:focus{border-color:var(--primary);box-shadow:0 0 0 2px #2b75fb14}
-.gp-range input::-webkit-calendar-picker-indicator{cursor:pointer}
-.gp-once input{width:214px}
-.gp-caption{font-size:12px;color:#6d788a;margin-top:6px;line-height:18px}
-.gp-caption:empty,.gp-savebar[hidden]{display:none!important}
-.gp-savebar{padding:12px 0;border-bottom:1px solid #e9edf3;justify-content:space-between;gap:10px 22px;font-size:13px;color:#3869ae}
-.gp-savebar .rp-flex{margin-left:auto}
-.gp-caption.gp-unsaved,.gp-unsaved{color:#3068b5;font-size:13px}
-.gp-caption.invalid,.gp-savebar .invalid{color:#be3e3a}
-.gp-pause{display:inline-flex;margin-left:8px;padding:2px 8px;border-radius:6px;color:#8a5712;background:#fff4e0;line-height:18px;font-size:12px;font-weight:400}
-@media(max-width:960px){
-  .gp-thead,.gp-row{grid-template-columns:86px 106px minmax(0,1fr) 88px;gap:10px;padding-inline:10px}
-  .gp-range{flex-wrap:wrap}
-  .gp-status{flex-direction:column}
-}
-@media(max-width:720px){
-  .gp-thead{display:none}
-  .gp-row{grid-template-columns:minmax(76px,1fr) auto;gap:10px 8px;padding-inline:0;border-top:1px solid #e9edf3;border-bottom:0}
-  .gp-switch-wrap{justify-self:end}
-  .gp-setting{grid-column:1/-1}
-  .gp-status{grid-column:1/-1;flex-direction:row;justify-content:flex-start}
-  .gp-status:before{content:"当前默认效果";font-size:12px;color:#687589}
-  .gp-line .rp-select{width:100%}
-  .gp-range{width:100%}
-  .gp-daily{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-  .gp-daily input{width:100%}
-  .gp-once{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
-  .gp-once input{width:100%}
-  .gp-once span{text-align:center;font-size:12px}
-  .rp-page .gp-grid .rp-defaults{border-bottom:1px solid #e9edf3}
-}
-
-
-
-.gp-toggle-confirm[hidden]{display:none!important}
-.gp-toggle-confirm{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;background:#f3f7ff;border:1px solid #deebfc;padding:9px 14px;margin-top:10px;border-radius:9px;font-size:13px;line-height:21px;color:#344661}
-.gp-toggle-confirm strong{font-weight:500}
-.gp-toggle-confirm span{color:#65768e;margin-inline-start:6px}
-.gp-toggle-confirm .rp-flex{margin-left:auto;flex-shrink:0}
-.gp-toggle-confirm .tpl-btn{height:30px;min-height:30px;font-size:13px}
-@media(max-width:960px){.gp-toggle-confirm{margin-top:0}}
-@media(max-width:720px){.gp-toggle-confirm span{display:block;margin:2px 0 0}}
-
-/* 全局生效模式 */
-.rp-page .rp-title-row{gap:10px 18px;padding-right:0}
-.rp-title-group,.rp-page-tools,.rp-mode-badge,.rp-override{display:flex;align-items:center}
-.rp-title-group{gap:12px;flex-wrap:wrap}
-.rp-page .rp-title-group .rp-title{margin:0 0 0 3px}
-.rp-mode-badge{display:inline-flex;gap:6px;border-radius:6px;background:#e5f7ef;color:#10734c;white-space:nowrap;padding:3px 9px;font-size:12px;font-weight:500;line-height:18px}
-.rp-mode-badge i{display:block;width:6px;height:6px;border-radius:50%;background:#21b579}
-.rp-mode-badge[data-mode=on]{background:#fff1d9;color:#945300}
-.rp-mode-badge[data-mode=off]{background:#ffe9e8;color:#b53437}
-.rp-mode-badge[data-mode=on] i{background:#eb9208}
-.rp-mode-badge[data-mode=off] i{background:#e24c50}
-.rp-page-tools{gap:16px;flex-wrap:wrap;margin-left:auto}
-#rpModeButton{font-size:13px;gap:7px;color:#2668da;border-color:#ccddfa;padding-inline:14px}
-#rpModeButton:hover{border-color:#9ebbfc;background:#f3f7ff}
-.rp-override{align-items:flex-start;gap:8px;padding:11px 16px;border:1px solid #f6dfb3;border-radius:12px;margin-bottom:14px;background:#fff9ee;color:#795719;font-size:13px;line-height:21px}
-.rp-override svg{flex:none;margin-top:2px}
-.rp-override strong{font-weight:500;margin-right:4px}
-.rp-override[data-mode=off]{background:#fff4f3;border-color:#f8d5d4;color:#9b3434}
-.rp-paused{color:#747f90}
-.rp-paused :is(.rp-status,.rp-period-summary small,.gp-switch-label,h3,.gp-caption,.rp-row-actions button:disabled){color:#717b8b}
-.rp-paused .rp-status i{background:#adb6c3}
-.rp-paused .rp-switch[aria-checked=true]{background:#95a3b8}
-.rp-paused .rp-switch[aria-checked=false]{background:#d1d7df}
-.rp-paused .gp-line :is(input,select):disabled{background-color:#f6f7fa;border-color:#e1e5eb;opacity:1;color:#727e91;-webkit-text-fill-color:#727e91;cursor:not-allowed}
-.rp-page[data-mode]:not([data-mode=auto]) .rp-heading .tpl-btn.primary:disabled{background:#eef1f5;border-color:#e3e7ee;color:#929cac}
-@media(max-width:720px){.rp-paused.gp-grid .gp-status:before{content:"配置状态"}}
-.modal.rp-mode-dialog{width:536px}
-.rp-mode-choices{display:grid;gap:10px}
-.rp-mode-choice{display:flex;align-items:flex-start;gap:10px;cursor:pointer;border:1px solid #e1e5ec;border-radius:10px;padding:11px 14px;line-height:21px;background:#fff}
-.rp-mode-choice:hover{border-color:#bdd3ff}
-.rp-mode-choice:has(:checked){border-color:#568df3;background:#f5f9ff}
-.rp-mode-choice:has(:focus-visible){outline:2px solid #b9d2fc;outline-offset:2px}
-.rp-mode-choice input[type=radio]{accent-color:#2b75fb;width:15px;height:15px;flex:none;margin:3px 0 0;cursor:pointer}
-.rp-mode-choice strong{font-size:14px;font-weight:500;color:#2f3947}
-.rp-mode-choice input:checked+span strong{color:#205eca}
-.rp-mode-choice small{line-height:18px;font-size:12px;margin-left:9px;padding:2px 6px;border-radius:5px;color:#556780;background:#e8edf5}
-.rp-mode-desc{display:block;margin-top:3px;font-size:13px;color:#647185}
-#rpModeImpact{font-size:13px;line-height:20px;margin:14px 0 0;color:#637187}
-#rpModeImpact[data-mode=on]{color:#945300}
-#rpModeImpact[data-mode=off]{color:#ae3737}
-#rpModeImpact[data-mode=auto]{color:#2d60a1}
-@media(max-width:850px){
-  .rp-title-group{gap:8px}
-  .rp-page-tools{gap:10px}
-}
 @media(max-width:635px){
-  .rp-title-row .rp-page-tools{width:100%;justify-content:space-between;gap:6px}
-  .rp-title-row .rp-clock{gap:4px}
-  .rp-title-group{row-gap:4px}
-  .rp-title-row .rp-mode-badge{padding:2px 7px}
-  #rpModeButton{font-size:12px;height:30px;padding-inline:10px;gap:5px}
-  .rp-mode-choice{padding:10px;gap:8px}
   .rp-heading .rp-actions{gap:8px;flex-wrap:wrap}
 }
-
-
 </style>
 </head>
 <body>
@@ -2281,13 +2147,13 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const rpMedia=['Meta','AppLovin','Snapchat','TikTok','Google Ads','Pinterest','NewsBreak'];
   const rpFields=['未支付用户','已支付用户'];
   const rpStates={on:'开启',off:'关闭',timed:'定时开启'};
-  const rpModes={auto:'按规则生效',on:'强制全部展示',off:'强制全部隐藏'};
   const rpKey='dv-series-renewal-policy-v28';
   const rpPair=(a,b)=>[a,b].join('|');
   function rpSample(){
-    return {rev:0,force:'auto',defaults:['on','on'],rules:[
+    return {rev:0,rules:[
       {app:'DramaVideo',media:'Snapchat',v:['off','on']},
       {app:'Dramuzi',media:'AppLovin',v:['on','on']},
+      {app:'Prutora',media:'Pinterest',v:[{period:'daily',start:'09:00',end:'18:00'},{period:'daily',start:'22:00',end:'02:00'}]},
       {app:'',media:'Meta',v:['on','off']},
       {app:'',media:'TikTok',v:['on','on']},
       {app:'DramaVideo',media:'',v:['off','on']},
@@ -2326,17 +2192,27 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if(p.period==='daily')return '每天 '+p.start+' – '+(p.end<p.start?'次日 ':'')+p.end;
     return p.start.replace('T',' ')+' 至 '+(p.start.slice(0,10)===p.end.slice(0,10)?p.end.slice(11):p.end.replace('T',' '));
   }
-  const rpTimeHelp='定时按东八区（UTC+8）计算，开始时展示，结束时隐藏。';
   const rpTimeIcon='<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5.4v5l3.3 1.9"/></svg>';
-  const rpNowLabel=()=>rpClock().slice(11);
   function rpTimeTag(v,at){
-    if(rpState.force!=='auto')return '<span class="rp-status rp-off">定时已暂停</span>';
     const state=rpEvaluate(v,at);
     return `<span class="rp-status rp-${state}"><i></i>当前${rpStates[state]}</span>`;
   }
-  function rpSlotSummary(v){
-    if(!rpIsPeriod(v))return rpStatus(v);
-    return `<div class="rp-period-summary"><span data-rp-live data-period="${v.period}" data-start="${v.start}" data-end="${v.end}">${rpTimeTag(v,rpClock())}</span><small>${rpRangeText(v)}</small></div>`;
+  function rpRuleCells(v){
+    if(!rpIsPeriod(v)){
+      const text=v==='on'?'全天':'<span class="rp-empty">—</span>';
+      return `<td>${rpStatus(v)}</td><td class="rp-window">${text}</td>`;
+    }
+    const {period,start,end}=v;
+    const live=`<span data-rp-live data-period="${period}" data-start="${start}" data-end="${end}">${rpTimeTag(v,rpClock())}</span>`;
+    let windowText;
+    if(period==='daily'){
+      windowText=`每天 ${start}–${end<start?'次日 ':''}${end}`;
+    }else if(start.slice(0,10)===end.slice(0,10)){
+      windowText=`${start.slice(0,10)}<br>${start.slice(11)}–${end.slice(11)}`;
+    }else{
+      windowText=`<span class="rp-bounds"><span>${start.replace('T',' ')}</span><span>至 ${end.replace('T',' ')}</span></span>`;
+    }
+    return `<td>${live}</td><td class="rp-window">${windowText}</td>`;
   }
   function rpPeriodEditor(i,value){
     const p=rpIsPeriod(value)?value.period:'daily';
@@ -2352,7 +2228,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const defaultDate=rpClock().slice(11)>='18:00'?new Date(Date.now()+32*3600000).toISOString().slice(0,10):date;
     const start=v?.period===period?v.start:daily?'09:00':defaultDate+'T09:00';
     const end=v?.period===period?v.end:daily?'18:00':defaultDate+'T18:00';
-    const field=(which,label,t)=>`<label><span>${label}</span><input id="rp${which}${i}" data-rp-time="${i}" aria-label="${rpFields[i]}${label}（东八区）" type="${daily?'time':'datetime-local'}" step="60" value="${t}" required></label>`;
+    const field=(which,label,t)=>`<label><span>${label}（UTC+8）</span><input id="rp${which}${i}" data-rp-time="${i}" aria-label="${rpFields[i]}${label}（东八区）" type="${daily?'time':'datetime-local'}" step="60" value="${t}" required></label>`;
     return `<div class="rp-times ${daily?'rp-days':'rp-dates'}">${field('Start','开始时间',start)}${field('End','结束时间',end)}</div>`;
   }
   function rpReadSlot(i){
@@ -2368,7 +2244,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const value=rpGetRule(i);
     const issue=rpTimeIssue(value);
     el.classList.toggle('invalid',!!issue);
-    el.textContent=issue||(rpIsPeriod(value)?rpRangeText(value)+' 开启':'');
+    el.textContent=issue;
   }
   function rpCheckFields(list){
     const missing=list.findIndex(v=>v==null);
@@ -2398,19 +2274,16 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }
     $('#rpError').textContent='';
     rpShowTime(i);
-    if($('#rpRange'))rpExplainEdit();
+    rpCheckScope();
   }
   function rpRefreshClock(){
     if(ui.page!=='renewal')return;
-    const at=rpClock(),clock=$('#rpClock');
-    gpFeedback();
-    if(clock)clock.textContent=at.slice(11);
+    const at=rpClock();
     document.querySelectorAll('[data-rp-live]').forEach(el=>{el.innerHTML=rpTimeTag(el.dataset,at)});
     const picker=$('#rpAt');
     if(picker&&picker.dataset.follow==='yes'&&document.activeElement!==picker){
       picker.value=at;rpResult();
     }
-    if($('#rpInlineResult')&&!$('#rpError')?.textContent)rpExplainEdit();
   }
   function rpTick(){
     rpRefreshClock();
@@ -2421,7 +2294,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   window.addEventListener('pageshow',rpRefreshClock);
   document.addEventListener('input',e=>{
     if(ui.page!=='renewal')return;
-    if(e.target.dataset.gpTime!=null){gpChange(Number(e.target.dataset.gpTime),e.target.dataset.part,e.target.value);return}
     if(e.target.id==='rpAt'){e.target.dataset.follow='no';rpResult()}
     else if(e.target.dataset.rpTime!=null)rpTimeChange(e.target);
   });
@@ -2435,7 +2307,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if(!s.rules.some(r=>r.v.includes(legacy)))return;
     const byScope=new Map(s.rules.map(r=>[rpPair(r.app,r.media),r.v]));
     function snapshot(app,media){
-      const rows=[byScope.get(rpPair(app,media)),byScope.get(rpPair('',media)),byScope.get(rpPair(app,'')),s.defaults];
+      const rows=[byScope.get(rpPair(app,media)),byScope.get(rpPair('',media)),byScope.get(rpPair(app,'')),['on','on']];
       return rpFields.map((_,i)=>rows.find(v=>v&&v[i]!==legacy)[i]);
     }
     const fixed=s.rules.map(r=>({...r,v:snapshot(r.app,r.media)}));
@@ -2454,49 +2326,39 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   function rpRead(){
     try {
       const s=JSON.parse(localStorage.getItem(rpKey)||'null');
-      if(!s||!Number.isSafeInteger(s.rev)||!Object.hasOwn(rpModes,s.force)||!rpValid(s.defaults)||!Array.isArray(s.rules))return rpSample();
+      if(!s||!Number.isSafeInteger(s.rev)||!Array.isArray(s.rules))return rpSample();
       if(!s.rules.every(r=>r&&(r.app||r.media)&&[...rpApps,''].includes(r.app)&&[...rpMedia,''].includes(r.media)&&Array.isArray(r.v)&&r.v.length===rpFields.length)||
          new Set(s.rules.map(r=>rpPair(r.app,r.media))).size!==s.rules.length)return rpSample();
       rpUpgradeRules(s);
       if(!s.rules.every(r=>rpValid(r.v)))return rpSample();
-      return s;
+      return {rev:s.rev,rules:s.rules};
     }catch{return rpSample()}
   }
   let rpState=rpRead();
   const rpView={app:'*',media:'*',page:1,limit:10,trialApp:'DramaVideo',trialMedia:'Snapchat',modalRev:-1};
-  const rpWritable=()=>rpState.force==='auto';
   const rpScope=r=>(r.app||'全部应用')+' × '+(r.media||'全部平台');
   const rpKind=r=>r.app&&r.media?0:r.media?1:2;
-  // 每次命中一条完整规则，两类用户读取同一条规则的各自状态。自然流量仅匹配应用和全局。
+  // 每次命中一条完整规则，两类用户读取同一条规则的各自状态。自然流量仅匹配应用，未命中时展示文案。
   function rpResolve(app,media,state=rpState,at=rpClock()){
-    if(state.force!=='auto')return rpFields.map(()=>({value:state.force,source:'全局强制控制 · '+rpModes[state.force]}));
     const find=(a,m)=>state.rules.find(r=>r.app===a&&r.media===m);
     const rule=(app&&media&&find(app,media))||(media&&find('',media))||(app&&find(app,''));
-    const source=!rule?'全局默认配置':rule.app&&rule.media?'应用 + 平台 · '+rpScope(rule):rule.media?'平台 · '+rule.media:'应用 · '+rule.app;
-    return (rule?rule.v:state.defaults).map(setting=>({value:rpEvaluate(setting,at),setting,source}));
+    const source=!rule?'未命中规则，默认展示':rule.app&&rule.media?'应用 + 平台 · '+rpScope(rule):rule.media?'平台 · '+rule.media:'应用 · '+rule.app;
+    return (rule?rule.v:['on','on']).map(setting=>({value:rpEvaluate(setting,at),setting,source}));
   }
-  function rpCommit(next,title,clearGlobal=false,toggleIndex=null){
+  function rpCommit(next,title){
     if(ui.page!=='renewal')return;
     if(rpView.modalRev!==rpState.rev||rpRead().rev!==rpState.rev){
-      gpView.draft=null;rpState=rpRead();closeModal();renderKeep();toast('配置已更新，请核对后重新操作。',true);return;
+      rpState=rpRead();closeModal();renderKeep();toast('配置已更新，请核对后重新操作。',true);return;
     }
     next.rev=rpState.rev+1;
     try{localStorage.setItem(rpKey,JSON.stringify(next))}catch{toast('保存失败，请检查浏览器存储空间。',true);return}
-    if(clearGlobal)gpView.draft=null;
     rpState=next;
-    if(toggleIndex!==null&&gpView.draft){
-      gpView.draft[toggleIndex]=gpOriginal(toggleIndex);
-      if(!gpDirty())gpView.draft=null;
-    }
     closeModal();renderKeep();
-    if(toggleIndex!==null)$('#gpToggle'+toggleIndex)?.focus({preventScroll:true});
-    if(title==='切换模式')$('#rpModeButton')?.focus({preventScroll:true});
     toast(title+'成功');
   }
   window.addEventListener('storage',e=>{
     if(e.key!==rpKey)return;
-    if(gpDirty())toast('其他窗口修改了配置，已重新载入最新版本。',true);
-    gpView.draft=null;rpState=rpRead();
+    rpState=rpRead();
     if(ui.page==='renewal'){
       if($('#modalRoot .modal')){closeModal();toast('配置已在其他窗口更新，请重新核对。',true)}
       renderKeep();
@@ -2514,213 +2376,14 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     return `<span class="rp-status rp-${v}"><i></i>${result?(v==='on'?'展示':'隐藏'):rpStates[v]}</span>`;
   }
 
-  // 编辑内容与已生效配置分开，筛选、查询以及切换菜单时均不丢失未保存的时段。
-  const gpView={draft:null};
-  function gpOriginal(i){
-    const value=rpState.defaults[i],remembered=rpState.savedTimes?.[i];
-    const time=rpIsPeriod(value)?value:(rpIsPeriod(remembered)&&!rpTimeIssue(remembered)?remembered:null);
-    return {enabled:value!=='off',period:value==='on'||!time?'all':time.period,
-      daily:time?.period==='daily'?M.copy(time):null,
-      once:time?.period==='once'?M.copy(time):null};
-  }
-  function gpRows(){return gpView.draft||rpFields.map((_,i)=>gpOriginal(i))}
-  function gpTime(row){return row.period==='all'?null:row[row.period]}
-  function gpValue(row){return !row.enabled?'off':gpTime(row)||'on'}
-  function gpDiff(row,i){
-    const original=gpOriginal(i);
-    const eq=(a,b)=>a?.period===b?.period&&a?.start===b?.start&&a?.end===b?.end;
-    return row.enabled!==original.enabled||!eq(gpTime(row),gpTime(original));
-  }
-  function gpDirty(){return !!gpView.draft&&gpView.draft.some(gpDiff)}
-  function gpOutcome(value,at=rpClock()){
-    if(!rpWritable())return '<span class="rp-status rp-off"><i></i>已暂停</span>';
-    const current=rpEvaluate(value,at);
-    let why='';
-    if(rpIsPeriod(value)){
-      if(value.period==='once'&&at>=value.end)why='已结束';
-      else if(value.period==='once'&&at<value.start)why='未开始';
-      else if(current==='off')why='时段外';
-      else why='时段内';
-    }
-    return `<span class="rp-status rp-${current}" data-outcome="${current}"><i></i>${current==='on'?'展示':'隐藏'}</span>${why?`<small>${why}</small>`:''}`;
-  }
-  function gpNextTime(period){
-    const now=rpClock(),date=now.slice(11)>='18:00'?new Date(Date.now()+32*3600000).toISOString().slice(0,10):now.slice(0,10);
-    return period==='once'?{period,start:date+'T09:00',end:date+'T18:00'}:{period:'daily',start:'09:00',end:'18:00'};
-  }
-  function gpTimeInputs(i,row){
-    const p=gpTime(row);
-    if(!p)return '';
-    const input=(key,label)=>`<input id="gp${key}${i}" aria-label="${rpFields[i]}${label}（东八区）" data-gp-time="${i}"${rpWritable()?'':' disabled'} data-part="${key.toLowerCase()}" type="${p.period==='daily'?'time':'datetime-local'}" step="60" value="${esc(p[key.toLowerCase()])}" required>`;
-    return `<div class="gp-range gp-${p.period}">${input('Start','开始时间')}<span>至</span>${input('End','结束时间')}</div>`;
-  }
-  function gpRow(i,row){
-    const label=rpFields[i],now=rpState.defaults[i],timed=row.period!=='all';
-    return `<div class="gp-row" data-gp-row="${i}">
-      <h3>${label}</h3>
-      <div class="gp-switch-wrap">
-        <button type="button" id="gpToggle${i}" class="rp-switch" role="switch" aria-checked="${row.enabled}" aria-controls="gpConfirm${i}" aria-label="${label}自动续费文案" data-action="rp-defaults" data-id="${i}"${rpWritable()?'':' disabled'}><span></span></button>
-        <span class="gp-switch-label">${row.enabled?(timed?'启用定时':'启用'):'停用'}</span>
-      </div>
-      <div class="gp-setting">
-        <div class="gp-line">
-          <select id="gpPeriod${i}" data-gp-period="${i}"${rpWritable()?'':' disabled'} class="rp-select" aria-label="${label}展示时段">
-            ${opt('all','全天',row.period)}${opt('daily','每天定时',row.period)}${opt('once','指定起止时间',row.period)}
-          </select>
-          ${gpTimeInputs(i,row)}
-        </div>
-        <div class="gp-caption" id="gpCaption${i}" aria-live="polite"></div>
-      </div>
-      <div class="gp-status" id="gpStatus${i}">${gpOutcome(now)}</div>
-      <div id="gpConfirm${i}" class="gp-toggle-confirm" hidden role="group" aria-labelledby="gpPrompt${i}" data-gp-confirm="${i}"></div>
-    </div>`;
-  }
-  function gpGlobal(){
-    const forced=!rpWritable();
-    return `<div class="rp-heading">${rpSectionTitle('rpGlobalHeading','全局默认配置')}</div>
-      ${forced?'':'<p class="gp-hint">未命中差异化规则时，使用以下默认配置。展示时段按东八区计算。</p>'}
-      <div class="gp-grid${forced?' rp-paused':''}">
-        <div class="gp-thead"><span>用户类型</span><span>文案开关</span><span>展示时段（UTC+8）</span><span id="gpOutcomeLabel">当前默认效果</span></div>
-        <div class="rp-defaults">${gpRows().map((row,i)=>gpRow(i,row)).join('')}</div>
-      </div>
-      <div class="gp-savebar" id="gpSaveBar" hidden>
-        <span id="gpPending" role="status"></span>
-        <div class="rp-flex">${rpButton('discard-default','取消修改')}${rpButton('save-default','保存展示时段','primary')}</div>
-      </div>`;
-  }
-  function gpFeedback(){
-    if(!$('#gpSaveBar'))return;
-    const label=$('#gpOutcomeLabel');
-    label.textContent=!rpWritable()?'配置状态':gpDirty()?'当前效果（已保存）':'当前默认效果';
-    const rows=gpRows(),at=rpClock();
-    let invalid=false;
-    rows.forEach((row,i)=>{
-      const timed=gpTime(row),dirty=gpDiff(row,i),issue=rpTimeIssue(timed);
-      const caption=$('#gpCaption'+i);
-      const preview=gpValue(row);
-      const messages=[];
-      if(issue){invalid=true;messages.push(issue)}
-      else{
-        if(timed&&timed.period==='daily'&&timed.start>timed.end)messages.push('跨天，次日 '+timed.end+' 结束');
-        if(timed&&!row.enabled)messages.push('已停用，保留时段');
-        if(dirty)messages.push('保存后此刻'+(rpEvaluate(preview,at)==='on'?'展示':'隐藏'));
-      }
-      caption.textContent=messages.join(' · ');
-      caption.classList.toggle('invalid',!!issue);
-      caption.classList.toggle('gp-unsaved',dirty);
-      $('#gpStatus'+i).innerHTML=gpOutcome(rpState.defaults[i],at);
-    });
-    $('#gpSaveBar').hidden=!gpDirty()||!!gpPendingToggle();
-    $('#gpPending').textContent=invalid?'请检查时段设置。':'修改尚未生效，查询结果仍按已保存的配置计算。';
-    $('#gpPending').classList.toggle('invalid',invalid);
-    $('[data-action="rp-save-default"]').disabled=invalid||!rpWritable();
-  }
-  // 开关只请求确认，不预改开关或时段。确认时只提交当前行，另一行的时段草稿继续保留。
-  function gpPendingToggle(){return $('.gp-toggle-confirm:not([hidden])')}
-  function gpCancelToggle(focus=false){
-    const box=gpPendingToggle();
-    if(!box)return;
-    box.hidden=true;
-    box.replaceChildren();
-    gpFeedback();
-    if(focus)$('#gpToggle'+box.dataset.gpConfirm)?.focus({preventScroll:true});
-  }
-  function gpAskToggle(i){
-    const box=$('#gpConfirm'+i);
-    if(!box||!rpWritable())return;
-    if(!box.hidden)return gpCancelToggle(true);
-    gpCancelToggle();
-    const row=gpRows()[i],time=gpTime(row),issue=rpTimeIssue(time);
-    if(issue){gpFeedback();toast(issue,true);return}
-    const name=rpFields[i],action=row.enabled?'停用':'启用',dirty=gpDiff(row,i);
-    const schedule=time?rpRangeText(time)+'（东八区）':'全天';
-    let detail=row.enabled?(time?'保留原时段，重新启用时恢复。':''):schedule+'展示。';
-    if(dirty)detail='同时保存本行时段「'+schedule+'」。';
-    box.innerHTML=`<div id="gpPrompt${i}" aria-live="polite"><strong>确认${action}${name}的自动续费文案？</strong>${detail?`<span>${esc(detail)}</span>`:''}</div>
-      <div class="rp-flex">${rpButton('cancel-toggle','取消','',i)}${rpButton('confirm-toggle','确认'+action,'primary',i)}</div>`;
-    box.hidden=false;
-    gpFeedback();
-    box.querySelector('button').focus({preventScroll:true});
-  }
-  function gpConfirmToggle(i){
-    const box=gpPendingToggle();
-    if(!box||box.dataset.gpConfirm!==String(i)||!rpWritable())return;
-    const row=M.copy(gpRows()[i]);
-    if(rpTimeIssue(gpTime(row)))return gpCancelToggle(true);
-    const next=M.copy(rpState);
-    row.enabled=!row.enabled;
-    next.defaults[i]=gpValue(row);
-    next.savedTimes=rpFields.map((_,k)=>gpTime(k===i?row:gpOriginal(k)));
-    rpView.modalRev=rpState.rev;
-    rpCommit(next,(row.enabled?'启用':'停用')+rpFields[i]+'文案',false,i);
-  }
-  document.addEventListener('click',e=>{
-    if(ui.page==='renewal'&&!e.target.closest('.gp-toggle-confirm,[data-action="rp-defaults"]'))gpCancelToggle();
-  },true);
-  function gpChange(i,action,value){
-    if(!rpWritable()||!rpFields[i])return;
-    gpCancelToggle();
-    if(!gpView.draft)gpView.draft=gpRows();
-    const row=gpView.draft[i];
-    if(action==='period'){
-      if(!['all','once','daily'].includes(value))return;
-      row.period=value;
-      if(value!=='all'&&!row[value])row[value]=gpNextTime(value);
-    }else{
-      if(!['start','end'].includes(action)||!gpTime(row))return;
-      gpTime(row)[action]=value;
-      gpFeedback();return;
-    }
-    const id='#gpPeriod'+i;
-    $('[data-gp-row="'+i+'"]').outerHTML=gpRow(i,row);
-    $(id).focus({preventScroll:true});
-    gpFeedback();
-  }
-  function gpSave(){
-    if(!gpDirty()||!rpWritable())return;
-    const next=M.copy(rpState),rows=gpRows();
-    if(rows.some(row=>rpTimeIssue(gpTime(row))))return gpFeedback();
-    next.defaults=rows.map(gpValue);
-    next.savedTimes=rows.map(gpTime);
-    if(!rpValid(next.defaults))return;
-    rpView.modalRev=rpState.rev;
-    rpCommit(next,'保存展示时段',true);
-  }
-  function gpDiscard(){
-    gpView.draft=null;
-    renderKeep();
-  }
-
-
-  const rpPriority='应用 + 平台 ＞ 指定平台 ＞ 指定应用 ＞ 全局默认';
-  function rpPageHeader(){
-    const mode=rpState.force,forced=mode!=='auto';
-    return `<div class="rp-title-row">
-      <div class="rp-title-group"><h1 class="rp-title">自动续费文案配置</h1>
-        <span id="rpCurrentMode" class="rp-mode-badge" data-mode="${mode}" role="status"><i aria-hidden="true"></i>${rpModes[mode]}</span>
-      </div>
-      <div class="rp-page-tools">
-        <div class="rp-clock">${rpTimeIcon} 东八区（UTC+8）<time id="rpClock">${rpNowLabel()}</time></div>
-        <button id="rpModeButton" type="button" class="tpl-btn" data-action="rp-mode" aria-haspopup="dialog">${tplIcon('swap',16)}切换模式</button>
-      </div>
-    </div>
-    ${forced?`<div class="rp-override" data-mode="${mode}" role="status">${tplIcon('info',17)}
-      <div><strong>所有应用、所有投放平台均对未支付和已支付用户${mode==='on'?'展示':'隐藏'}自动续费文案。</strong>切回「按规则生效」后，原有规则和时段将按东八区时间恢复生效。</div></div>`:''}`;
-  }
-  function rpSectionTitle(id,title){
-    return `<h2 id="${id}">${title}${rpWritable()?'':'<span class="gp-pause">已暂停</span>'}</h2>`;
-  }
+  const rpPriority='应用 + 平台 ＞ 指定平台 ＞ 指定应用';
   function renderRenewal(){
-    const forced=!rpWritable();
-    return `<div class="rp-page" data-mode="${rpState.force}">
-      ${rpPageHeader()}
-      <section class="rp-card" aria-labelledby="rpGlobalHeading">
-        ${gpGlobal()}
-      </section>
+    return `<div class="rp-page">
+      <h1 class="rp-title">自动续费文案配置</h1>
       <section class="rp-card" aria-labelledby="rpRulesHeading">
         <div class="rp-heading">
-          ${rpSectionTitle('rpRulesHeading','差异化配置')}
-          <div class="rp-flex rp-actions">${rpButton('check',tplIcon('search',15)+'查询生效结果')}${rpButton('new',tplIcon('plus',16)+'新增规则','primary','',forced)}</div>
+          <h2 id="rpRulesHeading">文案展示规则</h2>
+          <div class="rp-flex rp-actions">${rpButton('check',tplIcon('search',15)+'查询生效结果')}${rpButton('new',tplIcon('plus',16)+'新增规则','primary')}</div>
         </div>
         <div class="rp-filters">
           <label>应用<select id="rpFilterApp" class="rp-select">${rpOptions(rpApps,rpView.app,'仅全应用规则',true)}</select></label>
@@ -2736,14 +2399,14 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     const visible=rpState.rules.map((r,index)=>({...r,index})).filter(r=>(rpView.app==='*'||rpView.app===r.app)&&(rpView.media==='*'||rpView.media===r.media)).sort((a,b)=>rpKind(a)-rpKind(b));
     const pages=Math.max(1,Math.ceil(visible.length/rpView.limit));rpView.page=Math.min(rpView.page,pages);
     const rows=visible.slice((rpView.page-1)*rpView.limit,rpView.page*rpView.limit);
-    return `<div class="rp-scroll" tabindex="0" aria-label="差异化规则列表">
-      <table class="rp-table rp-rules${rpState.force==='auto'?'':' rp-paused'}">
-        <thead><tr><th scope="col">应用</th><th scope="col">投放平台</th>${rpFields.map(group=>`<th scope="col">${group}</th>`).join('')}<th scope="col">操作</th></tr></thead>
+    return `<div class="rp-scroll" tabindex="0" aria-label="文案展示规则列表">
+      <table class="rp-table rp-rules">
+        <thead><tr><th scope="col">应用</th><th scope="col">投放平台</th>${rpFields.map(group=>`<th scope="col">${group}</th><th scope="col" aria-label="${group}展示时段（UTC+8）">展示时段（UTC+8）</th>`).join('')}<th scope="col">操作</th></tr></thead>
         <tbody>${rows.map(r=>`<tr>
           <td>${r.app||'全部应用'}</td><td>${r.media||'全部平台'}</td>
-          ${r.v.map(v=>`<td>${rpSlotSummary(v)}</td>`).join('')}
-          <td><div class="rp-row-actions"><button type="button" data-action="rp-edit" data-id="${r.index}"${rpWritable()?'':' disabled'}>编辑</button><button type="button" class="rp-delete" data-action="rp-delete" data-id="${r.index}"${rpWritable()?'':' disabled'}>删除</button></div></td>
-        </tr>`).join('')||`<tr><td colspan="5" class="rp-none">${rpState.rules.length?'没有符合筛选条件的规则':'尚未配置差异化规则'}</td></tr>`}</tbody>
+          ${r.v.map(rpRuleCells).join('')}
+          <td><div class="rp-row-actions"><button type="button" data-action="rp-edit" data-id="${r.index}">编辑</button><button type="button" class="rp-delete" data-action="rp-delete" data-id="${r.index}">删除</button></div></td>
+        </tr>`).join('')||`<tr><td colspan="7" class="rp-none">${rpState.rules.length?'没有符合筛选条件的规则':'尚未配置文案展示规则'}</td></tr>`}</tbody>
       </table></div>
       <div class="rp-foot">
         <div class="rp-flex rp-pagination">
@@ -2767,38 +2430,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       ${rpFields.map((group,i)=>`<div class="rp-cell rp-aud">${group}</div><div class="rp-cell rp-value">${cell(i)}</div>`).join('')}
     </div>`;
   }
-  function rpModeDialog(){
-    const descriptions={
-      auto:'优先匹配差异化规则，未命中时使用全局默认配置。',
-      on:'所有应用和投放平台对两类用户始终展示自动续费文案。',
-      off:'所有应用和投放平台对两类用户始终隐藏自动续费文案。'
-    };
-    const choices=Object.entries(rpModes).map(([mode,name])=>{
-      const current=mode===rpState.force;
-      return `<label class="rp-mode-choice" data-option="${mode}">
-        <input type="radio" name="rpMode" value="${mode}" ${current?'checked autofocus':''}>
-        <span><strong>${name}</strong>${current?'<small>当前模式</small>':''}
-          <span class="rp-mode-desc">${descriptions[mode]}</span></span></label>`;
-    }).join('');
-    rpDialog('切换全局生效模式',
-      `<div class="rp-mode-choices" role="radiogroup" aria-labelledby="modalTitle">${choices}</div>
-       <p id="rpModeImpact" aria-live="polite"></p>`,
-      rpCancel+rpButton('confirm-mode','确认切换','primary','',true),'rp-mode-dialog');
-    rpPreviewMode();
-  }
-  function rpChosenMode(){return $('.rp-mode-dialog input[name="rpMode"]:checked')?.value}
-  function rpPreviewMode(){
-    const mode=rpChosenMode();
-    if(!Object.hasOwn(rpModes,mode))return;
-    const change=mode!==rpState.force,restore=mode==='auto';
-    const button=$('.rp-mode-dialog [data-action="rp-confirm-mode"]'),impact=$('#rpModeImpact');
-    button.disabled=!change;
-    button.textContent=change?(restore?'确认恢复按规则生效':mode==='on'?'确认全部展示':'确认全部隐藏'):'确认切换';
-    impact.dataset.mode=change?mode:'current';
-    impact.textContent=!change?'仅影响商品卡片上的文案展示，不改变扣款规则。':
-      restore?'确认后，系统将按东八区当前时间重新执行已保存的默认配置、展示时段和差异化规则。':
-      '确认后立即对未支付和已支付用户生效。原有配置和时段将暂停并保留。';
-  }
   function rpPicker(app,media,trial){
     return `<div class="rp-pickers">
       <label>应用<select id="rpApp" class="rp-select">${rpOptions(rpApps,app,trial?'':'全部应用')}</select></label>
@@ -2811,41 +2442,24 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       <div class="tpl-seg rp-choices" role="group" data-slot="${i}" aria-label="${rpFields[i]}">
         ${['on','off','timed'].map(v=>`<button type="button" data-action="rp-set" data-id="${v}" aria-pressed="${v===(rpIsPeriod(r.v[i])?'timed':r.v[i])}">${rpStates[v]}</button>`).join('')}
       </div>${rpPeriodEditor(i,r.v[i])}</div>`;
-    rpDialog(index<0?'新增差异化规则':'编辑差异化规则',
-      `${rpPicker(r.app,r.media,false)}
-        <p class="rp-hint" id="rpRange"></p>
-        ${rpMatrix(buttons)}
-        <p class="rp-time-help">${rpTimeIcon}<span>${rpTimeHelp}</span></p>
-        <div id="rpInlineResult" aria-live="polite"></div>`,
+    rpDialog(index<0?'新增文案展示规则':'编辑文案展示规则',
+      `${rpPicker(r.app,r.media,false)}${rpMatrix(buttons)}`,
       rpCancel+rpButton('save-rule','保存规则','primary',index),'rp-editor');
     rpFields.forEach((_,i)=>rpShowTime(i));
-    rpExplainEdit();
+    rpCheckScope();
   }
   function rpDraft(){
     return {app:$('#rpApp').value,media:$('#rpMedia').value,v:rpFields.map((_,i)=>rpGetRule(i))};
   }
-  function rpExplainEdit(){
+  function rpCheckScope(){
     const r=rpDraft(),idx=Number($('[data-action="rp-save-rule"]').dataset.id);
-    $('#rpError').textContent='';
-    const all=!r.app&&!r.media;
     const duplicate=rpState.rules.some((item,i)=>i!==idx&&item.app===r.app&&item.media===r.media);
-    $('#rpRange').textContent=all?'请至少指定一个应用或投放平台。':r.app&&r.media?'只适用于 '+rpScope(r)+' 的流量。':r.media?'适用于所有应用的 '+r.media+' 流量，优先于单独指定应用的规则。':'适用于 '+r.app+' 的所有平台，含自然流量。指定平台的规则优先。';
-    $('.rp-editor .rp-time-help').hidden=!r.v.some(rpIsPeriod);
-    if(duplicate)$('#rpError').textContent='该范围已有规则，请返回列表编辑原规则。';
-    const result=$('#rpInlineResult');
-    result.innerHTML='';
-    if(r.app&&r.media&&!duplicate&&rpValid(r.v)){
-      const draft=M.copy(rpState);
-      if(idx>=0)draft.rules.splice(idx,1);
-      draft.rules.push(r);
-      const effective=rpResolve(r.app,r.media,draft);
-      result.innerHTML=`<div class="rp-effective"><span>保存后生效（东八区 ${rpNowLabel()}）</span>${rpFields.map((group,i)=>`<div>${group}　${rpStates[effective[i].value]}</div>`).join('')}</div>`;
-    }
+    $('#rpError').textContent=duplicate?'该范围已有规则，请返回列表编辑原规则。':'';
   }
   function rpSaveRule(idx){
     const r=rpDraft(),original=rpState.rules[idx];
     const fail=msg=>{$('#rpError').textContent=msg;};
-    if(!r.app&&!r.media)return fail('如需修改全部应用和投放平台的默认值，请使用上方「全局默认配置」。');
+    if(!r.app&&!r.media)return fail('请至少指定一个应用或投放平台。');
     if(rpState.rules.some((x,i)=>i!==idx&&x.app===r.app&&x.media===r.media))return fail('该范围已有规则，请返回列表编辑原规则。');
     if(!rpCheckFields(r.v))return;
     if(![...rpApps,''].includes(r.app)||![...rpMedia,''].includes(r.media)||!rpValid(r.v))return fail('请选择有效的应用、平台和状态。');
@@ -2857,14 +2471,13 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }
     const sorted=next.rules.filter(x=>(rpView.app==='*'||rpView.app===x.app)&&(rpView.media==='*'||rpView.media===x.media)).sort((a,b)=>rpKind(a)-rpKind(b));
     rpView.page=1+Math.floor(sorted.indexOf(r)/rpView.limit);
-    rpCommit(next,original?'修改差异化规则':'新增差异化规则');
+    rpCommit(next,original?'修改文案展示规则':'新增文案展示规则');
   }
   function rpCheck(){
     const a=rpView.app&&rpView.app!=='*'?rpView.app:rpView.trialApp;
     const m=rpView.media&&rpView.media!=='*'?rpView.media:rpView.trialMedia;
     rpDialog('查询生效结果',`${rpPicker(a,m,true)}
       <div class="rp-trial"><label for="rpAt">查询时间（东八区）</label><input id="rpAt" type="datetime-local" step="60" data-follow="yes" value="${rpClock()}"><button class="rp-clock-btn" type="button" data-action="rp-now">${rpTimeIcon}当前时间</button></div>
-      ${gpDirty()?'<p class="gp-unsaved">全局修改尚未保存，以下是当前已生效的结果。</p>':''}
       <div id="rpResults" aria-live="polite"></div>`,rpClose,'rp-check');
     rpResult();
   }
@@ -2883,45 +2496,26 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     if(key==='now'){$('#rpAt').value=rpClock();$('#rpAt').dataset.follow='yes';rpResult();return}
     if(key==='reset'){Object.assign(rpView,{app:'*',media:'*',page:1});renderKeep();return}
     if(key==='page'){rpView.page=Math.max(1,idx);renderKeep();return}
-    if(key==='mode'){
-      if(gpDirty()){$('#gpSaveBar').scrollIntoView({block:'nearest'});toast('请先保存或取消展示时段的修改。',true);return}
-      return rpModeDialog();
-    }
-    if(key==='confirm-mode'){
-      const mode=rpChosenMode();
-      if(!Object.hasOwn(rpModes,mode)||mode===rpState.force||gpDirty())return;
-      const next=M.copy(rpState);next.force=mode;
-      return rpCommit(next,'切换模式');
-    }
-    if(!rpWritable())return;
-    if(key==='defaults')return gpAskToggle(idx);
-    if(key==='cancel-toggle')return gpCancelToggle(true);
-    if(key==='confirm-toggle')return gpConfirmToggle(idx);
-    if(key==='save-default')return gpSave();
-    if(key==='discard-default')return gpDiscard();
     if(key==='new'||key==='edit')return rpEdit(key==='new'?-1:idx);
     if(key==='set'){
       if(!Object.hasOwn(rpStates,id))return;
       target.parentElement.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===target)));
       const i=Number(target.parentElement.dataset.slot);
       $('[data-editor="'+i+'"]').hidden=id!=='timed';
-      rpShowTime(i);rpExplainEdit();return;
+      rpShowTime(i);rpCheckScope();return;
     }
     if(key==='save-rule')return rpSaveRule(idx);
-    if(key==='delete'&&r)return rpDialog('确认删除差异化规则？',
-      `<p>删除「${esc(rpScope(r))}」后，相关流量将按下一条匹配规则或全局默认配置展示文案。</p>`,
+    if(key==='delete'&&r)return rpDialog('确认删除文案展示规则？',
+      `<p>删除「${esc(rpScope(r))}」后，将重新匹配其他规则。若未命中任何规则，默认展示文案。</p>`,
       rpCancel+rpButton('remove','确认删除','danger',idx),'rp-confirm');
     if(key==='remove'&&r){
       const next=M.copy(rpState);next.rules.splice(idx,1);
-      return rpCommit(next,'删除差异化规则');
+      return rpCommit(next,'删除文案展示规则');
     }
   }
   document.addEventListener('change',e=>{
     const id=e.target.id,value=e.target.value;
     if(ui.page!=='renewal')return;
-    if(e.target.name==='rpMode')return rpPreviewMode();
-    if(e.target.dataset.gpTime!=null){gpChange(Number(e.target.dataset.gpTime),e.target.dataset.part,value);return}
-    if(e.target.dataset.gpPeriod!=null){gpChange(Number(e.target.dataset.gpPeriod),'period',value);return}
     if(id==='rpAt'){e.target.dataset.follow='no';rpResult();return}
     if(e.target.dataset.rpPeriod!=null||e.target.dataset.rpTime!=null){rpTimeChange(e.target);return}
     if(id==='rpFilterApp'||id==='rpFilterMedia'){
@@ -2929,7 +2523,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     }
     if(id==='rpApp'||id==='rpMedia'){
       if($('#rpResults'))rpResult();
-      else if($('#rpRange'))rpExplainEdit();
+      else if($('.rp-editor'))rpCheckScope();
     }
   });
 
@@ -2940,7 +2534,6 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
     document.title=pages[ui.page].label+' · DramaVideo Backend';
     document.querySelectorAll('.sidebar [data-page]').forEach(b=>{const active=b.dataset.page===ui.page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     $('#view').innerHTML=pages[ui.page].render();
-    if(ui.page==='renewal')gpFeedback();
   }
   function renderKeep(){const active=document.activeElement,id=active?.id,start=active?.selectionStart,end=active?.selectionEnd,x=window.scrollX,y=window.scrollY;render();if(id){const next=document.getElementById(id);next?.focus({preventScroll:true});if(next?.setSelectionRange&&typeof start==='number')try{next.setSelectionRange(start,end);}catch(_){}}window.scrollTo(x,y);}
   function navigate(requested,{fromLocation=false}={}){
@@ -3839,12 +3432,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
       return;
     }
     const root=$('#modalRoot'),catalog=$('#campaignCatalog');
-    if(!root.firstElementChild){
-      if(e.key==='Escape'&&ui.page==='renewal'&&gpPendingToggle()){
-        e.preventDefault();gpCancelToggle(true);
-      }
-      return;
-    }
+    if(!root.firstElementChild)return;
     if(e.key==='Escape'){
       if(catalog?.open){e.preventDefault();closeCampaignCatalog();}
       else closeModal();
@@ -3863,7 +3451,7 @@ html,body {font-family:Avenir,Helvetica,Arial,"Microsoft Yahei","PingFang SC",sa
   const headSearch=$('#dvMenuSearch');
   headSearch.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||event.isComposing||!headSearch.value.trim())return;
-    if(/续费|文案|全局|差异化/.test(headSearch.value)){navigate('renewal');headSearch.value='';headSearch.blur();return;}
+    if(/续费|文案|展示规则|付费面板/.test(headSearch.value)){navigate('renewal');headSearch.value='';headSearch.blur();return;}
     const match=Array.from(document.querySelectorAll('.sidebar [data-page]')).find(el=>el.textContent.includes(headSearch.value.trim()));
     if(match){navigate(match.dataset.page);headSearch.value='';headSearch.blur();}else toast('未找到匹配的管理页面',true);
   });
